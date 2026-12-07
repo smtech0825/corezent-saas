@@ -303,7 +303,7 @@ export default function OrderTable({ orders, totalRevenueLabel }: Props) {
                             {badge.label}
                           </span>
                         </td>
-                        {/* 결제방법 — 계좌이체 입금 대기 행에는 [결제 확인] 버튼 + 수동 발송 안내 */}
+                        {/* 결제방법 — 계좌이체 입금 대기 행에는 [결제 확인] 버튼 + 발급 방식 안내(지니워크=자동) */}
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           {isBank ? (
                             <div className="flex flex-col gap-1.5 items-start">
@@ -318,7 +318,7 @@ export default function OrderTable({ orders, totalRevenueLabel }: Props) {
                                     {confirming === o.id ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
                                     결제 확인
                                   </button>
-                                  <span className="text-[10px] text-caution whitespace-nowrap">라이선스 수동 발송 필요</span>
+                                  <span className="text-[10px] text-caution whitespace-nowrap">{o.productName.includes('지니워크') ? '확인 시 라이선스 자동 발급' : '라이선스 수동 발송 필요'}</span>
                                 </>
                               )}
                             </div>

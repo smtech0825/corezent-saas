@@ -214,9 +214,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             ))
           )}
           {/* 계좌이체 지니워크 주문 — 앱 등록 재확인 + 안내 메일 다시 보내기 */}
-          {paymentMethod === 'bank_transfer' && order.status === 'paid' && licenses.length > 0
+          {paymentMethod === 'bank_transfer' && order.status === 'paid'
             && (product?.slug ?? '').toLowerCase().includes('geniework') && (
-            <ResendLicenseButton orderId={order.id as string} />
+            <ResendLicenseButton orderId={order.id as string} hasKeys={licenses.length > 0} />
           )}
         </section>
 
