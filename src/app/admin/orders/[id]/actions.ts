@@ -14,6 +14,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAdminActivity } from '@/lib/adminActivityLog'
+import { resendBankTransferLicense } from '@/lib/bank-transfer-license'
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
 
@@ -168,4 +169,34 @@ export async function cancelSubscriptionForOrder(orderId: string): Promise<Actio
 
   revalidatePath(`/admin/orders/${orderId}`)
   return { ok: true }
+}
+
+/**
+ * @함수명: resendLicenseMail
+ * @설명: 계좌이체 지니워크 주문의 키를 앱 DB에 빠짐없이 등록하고 안내 메일을 다시 보냅니다.
+ *        새 키는 만들지 않습니다(이미 발급한 키만). 고객이 메일을 못 받았다고 할 때도 씁니다.
+ * @매개변수: orderId - 내부 orders.id (UUID)
+ * @반환값: { ok: true, message } 또는 { ok: false, error }
+ */
+export async function resendLicenseMail(orderId: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  const auth = await assertAdmin()
+  if (!auth.ok) return { ok: false, error: '권한이 없습니다.' }
+
+  const result = await resendBankTransferLicense(orderId)
+  if (!result.ok) return { ok: false, error: result.error }
+
+  await logAdminActivity({
+    adminUserId: auth.userId,
+    action: 'order.resend_license',
+    targetType: 'order',
+    targetId: orderId,
+    detail: { licenses: result.issued, keys: result.keyHeads, warnings: result.warnings },
+  })
+  revalidatePath(`/admin/orders/${orderId}`)
+  return {
+    ok: true,
+    message: result.warnings.length
+      ? result.warnings.join(' / ')
+      : `라이선스 ${result.issued}개를 앱 DB에서 확인하고 안내 메일을 다시 보냈습니다.`,
+  }
 }

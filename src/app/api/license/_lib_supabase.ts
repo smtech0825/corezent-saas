@@ -384,13 +384,13 @@ export async function resetHwidsForKeyGenieWork(
   }
 }
 
-/** 신규 라이선스 INSERT (LS 웹훅에서 호출). 중복은 무시. */
+/** 신규 라이선스 INSERT (LS 웹훅·계좌이체 발급에서 호출). 중복은 무시. */
 export async function insertLicense(input: {
   licenseKey: string
   tier:       Tier
   buyerEmail: string
   expiresAt:  string | null
-  source:     'lemon_squeezy' | 'manual'
+  source:     'lemon_squeezy' | 'manual' | 'bank_transfer'
   product:    SupabaseProduct
 }): Promise<void> {
   // tier 누락 방어 — tier 없이 발급하면 HWID 한도를 결정할 수 없어 조용히 넘기지 않고 명시적 에러.

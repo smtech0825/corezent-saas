@@ -13,6 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { formatMoney } from '@/lib/money'
 import OrderActions from './OrderActions'
 import OrgInfoSection from './OrgInfoSection'
+import ResendLicenseButton from './ResendLicenseButton'
 import PageContainer from '@/components/common/PageContainer'
 
 export const dynamic = 'force-dynamic'
@@ -74,14 +75,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   // 마이그레이션 미적용이어도 상세 페이지 자체는 뜨고, 수량은 "—"·할인 행은 숨김 처리된다.
   let orderQuantity: number | null = null
   let discountAmount = 0
+  let paymentMethod: string | null = null
   const { data: extraCols } = await admin
     .from('orders')
-    .select('quantity, discount_amount')
+    .select('quantity, discount_amount, payment_method')
     .eq('id', id)
     .maybeSingle()
   if (extraCols) {
     orderQuantity = (extraCols.quantity as number) ?? null
     discountAmount = Number(extraCols.discount_amount ?? 0)
+    paymentMethod = (extraCols.payment_method as string) ?? null
   }
 
   // 기관 구매 정보(061 마이그레이션 컬럼) — 같은 best-effort 관례. 미적용이면 폼 대신 안내만
@@ -164,7 +167,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </Row>
           )}
           <Row label="통화">{(order.currency as string) ?? '—'}</Row>
-          <Row label="결제수단">—</Row>
+          <Row label="결제수단">{paymentMethod === 'bank_transfer' ? '계좌이체' : paymentMethod === 'card' ? '카드' : '—'}</Row>
           <Row label="LS order_id"><span className="font-mono text-xs">{(order.lemon_squeezy_order_id as string) ?? '—'}</span></Row>
           <Row label="주문일시">{fmtDateTime(order.created_at as string)}</Row>
           <Row label="상태">{badge.label}</Row>
@@ -209,6 +212,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 </span>
               </div>
             ))
+          )}
+          {/* 계좌이체 지니워크 주문 — 앱 등록 재확인 + 안내 메일 다시 보내기 */}
+          {paymentMethod === 'bank_transfer' && order.status === 'paid' && licenses.length > 0
+            && (product?.slug ?? '').toLowerCase().includes('geniework') && (
+            <ResendLicenseButton orderId={order.id as string} />
           )}
         </section>
 

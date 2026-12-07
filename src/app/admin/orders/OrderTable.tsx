@@ -94,9 +94,9 @@ export default function OrderTable({ orders, totalRevenueLabel }: Props) {
   // 계좌이체 입금 확인 진행 상태(주문 id)
   const [confirming, setConfirming] = useState<string | null>(null)
 
-  // 계좌이체 입금 확인 — status=paid + deposit_confirmed_at 기록(라이선스는 수동 발송)
+  // 계좌이체 입금 확인 — status=paid + deposit_confirmed_at 기록. 지니워크는 라이선스 발급·안내 메일까지 자동
   async function confirmDeposit(orderId: string) {
-    if (!window.confirm('입금을 확인하고 결제 완료로 처리할까요?\n라이선스는 수동으로 발송해야 합니다.')) return
+    if (!window.confirm('입금을 확인하고 결제 완료로 처리할까요?\n지니워크 주문은 라이선스가 자동 발급되고 고객에게 안내 메일(가이드 PDF 첨부)이 갑니다.\n다른 제품은 라이선스를 직접 보내 주세요.')) return
     setConfirming(orderId)
     try {
       const res = await fetch('/api/admin/orders/confirm-deposit', {
@@ -104,10 +104,19 @@ export default function OrderTable({ orders, totalRevenueLabel }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId }),
       })
+      const body = (await res.json().catch(() => ({}))) as { error?: string; issued?: number; warnings?: string[] }
       if (!res.ok) {
-        window.alert('확인 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+        window.alert(body.error ?? '확인 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.')
         setConfirming(null)
         return
+      }
+      const warnings = body.warnings ?? []
+      if (body.issued || warnings.length) {
+        window.alert([
+          body.issued ? `라이선스 ${body.issued}개를 발급했습니다.` : '결제 완료로 처리했습니다.',
+          ...warnings.map((w) => `⚠ ${w}`),
+          ...(warnings.length ? [] : ['고객에게 안내 메일을 보냈습니다.']),
+        ].join('\n'))
       }
       router.refresh()
     } catch {
