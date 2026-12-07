@@ -150,6 +150,8 @@ CoreZent_SaaS/
 │   │   ├── sheets.ts          # ⭐ CoreZent 라이선스 시트 (LS 웹훅 동기화)
 │   │   ├── email.ts           # nodemailer + HTML 템플릿
 │   │   ├── admin-notify.ts    # ⭐신규(문서 반영) 관리자 알림 단일 창구 — `notifyAdmin`/`notifyNewOrder`/`notifyNewTicket`, front_settings notify_* 스위치·30분 중복 억제
+│   │   ├── bank-transfer-license.ts # ⭐신규 계좌이체 지니워크 라이선스 자동 발급 — `confirmDepositAndIssue`(조건부 UPDATE로 1회만 발급·키 생성·본체 licenses·앱 DB 등록·안내 메일)·`resendBankTransferLicense`(새 키 없이 앱 등록 재확인+재발송). 서버 전용
+│   │   ├── license-mail.ts    # ⭐신규 계좌이체 라이선스 한국어 안내 메일 — 키·만료일·시작 4단계·설치 링크(최신 변경 이력 download_urls.windows)·가이드 PDF 2개 첨부
 │   │   ├── front-defaults.ts  # ⭐신규(문서 반영) 랜딩 문구(front_content) 한국어 예비값 단일 출처 — HeroSection·CTASection·Navbar·admin/content 편집기 공용
 │   │   ├── contact-rate-limit.ts # ⭐신규 IP 분당 요청 제한 — `/api/contact`에서 이동, `/api/quote`와 카운터 공유(RPC `check_contact_rate_limit`)
 │   │   ├── quote-constants.ts # ⭐신규 `QUOTE_MIN_PC`(=10) — 폼(QuoteForm)·API(/api/quote) 공용 단일 출처
@@ -164,6 +166,7 @@ CoreZent_SaaS/
 │   │       └── indexing.ts    # ⭐신규 서버 전용 — `submitToIndexNow`/`submitToGoogleIndexing`/`submitUrlsToSearchEngines`
 │   │
 │   ├── assets/
+│   │   ├── guides/           # ⭐신규 지니워크 빠른 시작 가이드·사용 설명서(HTML 원본 + PDF) — 계좌이체 안내 메일 첨부. `outputFileTracingIncludes`에 confirm-deposit·admin/orders/[id] 두 경로 등록. 사용 설명서 HTML은 /manual(보관함 manuals)에도 같은 파일을 올린다
 │   │   └── quotation/         # ⭐신규 견적서 PDF 전용 자산 — next.config.ts `outputFileTracingIncludes`로 서버리스 번들에 명시 포함
 │   │       ├── corp-stamp.png       # 투명 배경 법인 도장 PNG
 │   │       └── fonts/
@@ -374,7 +377,7 @@ LS Webhook → /api/webhooks/lemonsqueezy
      → 관리자에게 새 주문 알림 메일(front_settings.notify_new_order가 'false'가 아니면)
 ```
 
-> 계좌이체(무통장 입금) 주문은 `api/orders/bank-transfer/route.ts`가 별도 처리 — 라이선스는 자동 발급되지 않고, `notifyNewOrder`가 "입금 확인 후 수동 발급 필요"를 알리면 관리자가 `/admin/orders`에서 확인 후 발급한다.
+> 계좌이체(무통장 입금) 주문은 `api/orders/bank-transfer/route.ts`가 `pending_deposit`으로 만든다. 관리자가 `/admin/orders`에서 [입금 확인]을 누르면 `api/admin/orders/confirm-deposit` → `lib/bank-transfer-license.ts`가 **지니워크만** 자동 발급한다(2026-12-07~): 조건부 UPDATE(pending_deposit→paid, 한 요청만 이김) → 키 `GW-XXXX-XXXX-XXXX` 수량만큼 → 본체 `licenses`(실패 시 입금 대기로 되돌림) → 지니워크 DB `license_keys`(source=`bank_transfer`, 월간 +1개월·연간 +1년) → 고객 안내 메일(`lib/license-mail.ts`, 가이드 PDF 첨부). 앱 DB 등록이 실패하면 고객 메일을 보류(인증 안 되는 키 안내 방지)하고 경고+관리자 알림, 주문 상세 [라이선스 메일 다시 보내기]로 마저 처리(키가 0개인 결제 완료 주문은 같은 자리 [라이선스 발급하고 메일 보내기]). 옵션·상품 조회 실패나 등급 없는(none) 옵션은 상태를 바꾸기 전에 멈추거나 상태만 바꾼다. 만료일은 한국 달력 기준. **다른 제품은 예전처럼 상태만** 바꾸고 라이선스는 직접 보낸다.
 
 ### 3.2 데스크톱 앱 → 라이선스 검증 (GeniePost / Google Sheets 경로)
 
@@ -795,6 +798,7 @@ npm run lint   # ESLint
 | 2026-08-13 | 기관 견적서 발급 시스템 — 견적 요청 접수(`/api/quote` + `/public-sector` QuoteForm, BotID·rate limit 공유·honeypot)와 관리자 목록·PDF 발급(`/admin/quotes` + IssueQuoteForm, `@react-pdf/renderer`로 나눔고딕·도장 합성) 신규, `quote_requests`/`quote_issues`(060, RLS 켜고 정책 없음=서버 전용) 및 `orders` 기관 정보 4컬럼(061) 마이그레이션 추가, 주문 상세 `OrgInfoSection`(기관명·사업자번호·담당자·세금계산서번호), 문의·견적 공용 rate limit을 `lib/contact-rate-limit.ts`로 분리(로직 변화 없음, 카운터 공유), `front_settings`에 `company_*` 7종(견적서 공급자 정보)·`notify_new_order`/`notify_new_ticket`(알림 스위치) 키 추가. 겸사 문서 반영: 이전 라운드에 배포된 관리자 알림 단일 창구(`lib/admin-notify.ts`)·랜딩 문구 예비값 단일 출처(`lib/front-defaults.ts`)를 최초로 §2·§6에 기재, §2.4의 삭제된 `LicenseCopyButton` 참조를 실제 공용 `CopyButton`으로 정정, 문의 Rate Limit 설명을 실제 구현(Supabase RPC)에 맞게 정정 | 신규 16 · 수정 6(+문서 정정 3곳) · 마이그레이션 2(060·061) |
 | 2026-08-14 | 계정 셀프서비스 — 결제수단 변경 전용 화면 서명 주소 발급(`/api/subscriptions/portal`, 24시간 유효라 매번 재발급, `update_payment_method`만 열어 요금제 변경 미동기화 위험 차단) + 이메일 변경(`EmailChangeSection`, Supabase Auth `updateUser` 확인 메일 방식). `BillingTable`은 `lsSubscriptionId` 있으면 상태 무관 버튼 노출, `auth/callback`은 `type` 유니언에 `email_change` 추가, `lib/auth-error.ts`에 `isEmailInUse()` 추가 | 신규 4 · 수정 4 |
 | 2026-08-14 | 문의 첨부 공용화·사용자 목록 CSV·문의 유형 — 비회원 문의 첨부 UI를 공용 부품(`AttachmentField`+중립 모듈 `lib/attachment.ts`)로 추출해 대시보드 `TicketForm`(문의 유형·첨부 포함, 서버 액션 결과값으로 실패 표시)과 공유, 관리자 사용자 목록을 서버 페이지네이션(`query.ts` 단일 출처)으로 전환하고 CSV 내보내기(`CsvExportButton`, `admin_activity_log` 반출 기록 선행) 추가, 관리자 문의 목록·상세에 유형 표시·첨부 서명 URL 제공, `support_tickets.category`(6종 CHECK)·`support_replies` 첨부 3칸 + 비공개 storage 버킷 `support-attachments`(062, 대표님 적용 대기) 추가, `next.config.ts`에 `serverActions.bodySizeLimit '6mb'` 설정 | 신규 7 · 수정 7 · 마이그레이션 1(062, 적용 대기) |
+| 2026-12-07 | 계좌이체 지니워크 라이선스 자동 발급 + 0.19.3 반영 | `lib/bank-transfer-license.ts`·`lib/license-mail.ts`·`src/assets/guides/` 신규, confirm-deposit 라우트·주문 목록/상세(다시 보내기 버튼)·`insertLicense` source 타입 확장. DB: 상품 설명·홈 문구 기능 37→38가지·검사(4)·계약서 검토, 변경 이력 v0.17.0~v0.19.3(설치 링크), /manual 0.19.3판. 같은 날 판 정렬 보조키(version) |
 
 ---
 

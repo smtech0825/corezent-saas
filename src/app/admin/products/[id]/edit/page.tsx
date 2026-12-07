@@ -79,6 +79,8 @@ export default async function EditProductPage({
     .select('id, version, release_date, is_latest, download_urls, checksums, content')
     .eq('product_id', id)
     .order('release_date', { ascending: false })
+    // 같은 날 나온 판(예: v0.19.1·v0.19.2)은 판 이름 역순 — 날짜만으로는 순서가 정해지지 않는다
+    .order('version', { ascending: false })
 
   const changelogs = (rawChangelogs ?? []).map((c: any) => ({
     id:            c.id as string,

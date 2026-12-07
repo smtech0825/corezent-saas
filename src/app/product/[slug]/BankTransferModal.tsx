@@ -166,7 +166,7 @@ export default function BankTransferModal({
             입금 대기 주문 완료
           </button>
           <p className="text-[11px] text-ink-faint text-center -mt-2">
-            완료 후 3일 이내 입금해 주세요. 대시보드 · 결제에서 안내를 다시 확인할 수 있습니다.
+            완료 후 3일 이내 입금해 주세요. 입금이 확인되면 라이선스 키를 가입 이메일로 보내 드립니다. 대시보드 · 결제에서 안내를 다시 확인할 수 있습니다.
           </p>
         </div>
       </div>

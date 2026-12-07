@@ -36,6 +36,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'license.revoke':              '라이선스 회수',
   'order.refund':                '주문 환불 처리',
   'order.confirm_deposit':       '입금 확인',
+  'order.resend_license':        '라이선스 메일 다시 보내기',
   'order.org_info_update':       '기관 정보 수정',
   'order.amount_scale_warning':  '주문 금액 단위 경고',
   'subscription.cancel':         '구독 취소',

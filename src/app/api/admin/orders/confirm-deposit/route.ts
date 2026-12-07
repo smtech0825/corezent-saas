@@ -1,15 +1,16 @@
 /**
  * @파일: api/admin/orders/confirm-deposit/route.ts
  * @설명: 계좌이체 입금 확인(관리자 전용) — pending_deposit 주문을 status='paid'로 전환하고
- *        deposit_confirmed_at을 기록한다. 라이선스는 자동 발급하지 않는다(운영자 수동 발송).
- *        같은 orders 행이므로 사용자 대시보드에는 별도 동기화 없이 자동 반영된다.
+ *        deposit_confirmed_at을 기록한다. 지니워크 주문이면 라이선스 발급·앱 DB 등록·안내 메일까지
+ *        이어서 처리한다(lib/bank-transfer-license.ts). 다른 제품은 예전처럼 상태만 바꾼다.
+ *        같은 orders·licenses 행이므로 사용자 대시보드에는 별도 동기화 없이 자동 반영된다.
  */
 
-import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/require-admin'
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { logAdminActivity } from '@/lib/adminActivityLog'
+import { confirmDepositAndIssue } from '@/lib/bank-transfer-license'
 
 export async function POST(request: Request) {
   try {
@@ -21,43 +22,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
     }
 
-    const admin = createAdminClient()
-
-    // 계좌이체 & 입금 대기 주문만 확인 가능(다른 상태·카드 주문 오확인 방지)
-    const { data: order, error: fetchErr } = await admin
-      .from('orders')
-      .select('id, status, payment_method')
-      .eq('id', orderId)
-      .maybeSingle()
-    if (fetchErr || !order) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    }
-    if (order.payment_method !== 'bank_transfer' || order.status !== 'pending_deposit') {
-      return NextResponse.json({ error: '입금 대기 상태의 계좌이체 주문이 아닙니다.' }, { status: 400 })
+    const result = await confirmDepositAndIssue(orderId)
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: result.status })
     }
 
-    const { error: updErr } = await admin
-      .from('orders')
-      .update({ status: 'paid', deposit_confirmed_at: new Date().toISOString() })
-      .eq('id', orderId)
-    if (updErr) {
-      console.error('[confirm-deposit] update error:', updErr)
-      return NextResponse.json({ error: '확인 처리에 실패했습니다.' }, { status: 500 })
-    }
-
-    // 감사 기록(실패해도 본 처리는 이미 성공 — 헬퍼가 조용히 넘어감)
+    // 감사 기록(실패해도 본 처리는 이미 성공 — 헬퍼가 조용히 넘어감). 키는 앞 8자만.
     await logAdminActivity({
       adminUserId: gate.userId,
       action: 'order.confirm_deposit',
       targetType: 'order',
       targetId: orderId,
-      detail: { from: order.status, to: 'paid' },
+      detail: { from: 'pending_deposit', to: 'paid', licenses: result.issued, keys: result.keyHeads, warnings: result.warnings },
     })
 
     revalidatePath('/admin/orders')
-    return NextResponse.json({ ok: true })
+    revalidatePath('/admin/licenses')
+    return NextResponse.json({ ok: true, issued: result.issued, warnings: result.warnings })
   } catch (err) {
-    console.error('[confirm-deposit]', err)
-    return NextResponse.json({ error: 'Server error' }, { status: 500 })
+    console.error('[confirm-deposit]', err instanceof Error ? err.message : String(err))
+    return NextResponse.json({ error: '서버 오류가 발생했습니다.' }, { status: 500 })
   }
 }

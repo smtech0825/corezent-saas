@@ -240,7 +240,7 @@ export async function notifyNewTicket(input: {
  *        제목에 주문 번호와 사건 종류가 들어가므로 같은 주문의 재전송만 30분 창에서 걸러진다.
  *        스위치 front_settings.notify_license_issue('false'일 때만 끔, 기본 켜짐).
  *        ⚠️ 키는 호출부가 이미 앞 8자로 잘라 넘긴다(전문 금지).
- * @매개변수: event - 기록 분류(license_issue_skipped 등) / orderId - LS 주문 번호 / detail - 사유·조치 안내
+ * @매개변수: event - 기록 분류(license_issue_skipped 등) / orderId - 주문 번호(LS 주문 번호 또는 '계좌이체 XXXXXXXX') / detail - 사유·조치 안내
  */
 export async function notifyLicenseIssue(input: {
   event: string
@@ -255,7 +255,7 @@ export async function notifyLicenseIssue(input: {
       html: adminAlertHtml(
         '라이선스 발급 누락 — 수동 조치 필요',
         [
-          ['LS 주문 번호', escapeHtml(order), true],
+          ['주문 번호', escapeHtml(order), true],
           ['발생 시각', new Date().toISOString()],
           ['종류', escapeHtml(input.event)],
           ['사유·조치', escapeHtml(input.detail)],
