@@ -61,7 +61,8 @@ export async function loadKeyContext(gw: GwClient, licenseKey: string): Promise<
   let subPeriodEnd: string | null = null
   const orderId = (lic.data?.order_id as string | null) ?? null
   if (orderId) {
-    const { data: subs, error: subErr } = await site.from('subscriptions').select('id, current_period_end').eq('order_id', orderId).limit(1)
+    const { data: subs, error: subErr } = await site.from('subscriptions').select('id, current_period_end').eq('order_id', orderId)
+      .order('current_period_end', { ascending: false, nullsFirst: false }).limit(1)
     if (subErr) {
       console.error('[gw-admin] 구독 연결 조회 실패:', subErr.message)
       return null

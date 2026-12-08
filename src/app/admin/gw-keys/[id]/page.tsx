@@ -104,7 +104,9 @@ export default async function GwKeyDetailPage({ params }: { params: Promise<{ id
             {ctx.orgName !== null && <>기관 키입니다(<b className="text-ink">{ctx.orgName}</b>). </>}
             {ctx.site && <>사이트 구매로 만들어진 키입니다(사이트 쪽 상태: {ctx.site.status}). </>}
             {ctx.hasSubscription && <>카드 구독에 연결돼 있습니다. </>}
-            {ctx.orgName === null && !ctx.site && <>사이트 주문과 연결되지 않은 키입니다(직접 발급).</>}
+            {ctx.orgName === null && !ctx.site && (row.ls_order_id
+              ? <>결제사 주문 번호는 있는데 사이트 주문을 찾지 못한 키입니다.</>
+              : <>사이트 주문과 연결되지 않은 키입니다(직접 발급).</>)}
           </p>
         )}
       </div>

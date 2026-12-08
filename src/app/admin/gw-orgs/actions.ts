@@ -78,9 +78,12 @@ export async function bulkIssueOrgs(common: OrgLicenseInput, orgNames: string[])
   if (!gw) return fail(GW_ENV_MISSING)
 
   // 같은 이름이 이미 있으면 막는다 — 응답이 끊겨 [발급]을 다시 눌렀을 때 같은 기관에 키가 두 개 생기지 않게
-  const { data: dup, error: dupErr } = await gw.from('gw_org_licenses').select('org_name').in('org_name', names)
+  // ponytail: 기관명을 전부 읽어 서버에서 비교한다(이름을 주소에 실으면 100곳에서 주소가 너무 길어진다).
+  // 한 번에 1,000줄까지 읽으니, 기관이 1,000곳을 넘으면 나눠 읽도록 바꿀 것.
+  const { data: dup, error: dupErr } = await gw.from('gw_org_licenses').select('org_name').range(0, 999)
   if (dupErr) return dbFailure('기관명 중복 확인', dupErr)
-  const taken = [...new Set((dup ?? []).map((d) => String(d.org_name)))]
+  const existing = new Set((dup ?? []).map((d) => String(d.org_name).trim()))
+  const taken = names.filter((s) => existing.has(s))
   if (taken.length > 0) {
     return fail(`이미 같은 이름의 기관 라이선스가 있습니다: ${taken.slice(0, 5).join(', ')}${taken.length > 5 ? ` 외 ${taken.length - 5}곳` : ''}. 이 줄을 지우고 다시 눌러 주세요. 같은 기관에 하나 더 발급하려면 「기관 1곳 발급」 화면을 쓰세요.`)
   }

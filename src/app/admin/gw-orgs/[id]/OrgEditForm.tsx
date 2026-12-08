@@ -67,7 +67,7 @@ export default function OrgEditForm({ id, initial, initialStatus, storedLeft, st
   /** 저장 — 충전·상태 변경·키 값 변경은 각각 먼저 확인받는다 */
   async function handleSave() {
     if (pending || hasErr) return
-    if (extraTouched && !confirm(`추가 패키지를 충전합니다.\n\n총액 ${won(Number(input.extra_package_krw) || 0)} · 남은 개월 ${input.extra_months_left.trim() || '0'}개월\n이번 달부터 다시 세고, 이번 달 한도가 바로 바뀝니다.\n\n계속할까요?`)) return
+    if (extraTouched && !confirm(`추가 패키지를 충전합니다.\n\n총액 ${won(Number(input.extra_package_krw) || 0)} · 남은 개월 ${touched.months ? `${input.extra_months_left.trim() || '0'}개월` : '지금 남은 개월 그대로'}\n이번 달부터 다시 세고, 이번 달 한도가 바로 바뀝니다.\n\n계속할까요?`)) return
     if (status !== initialStatus && status !== 'active' && !confirm(`상태를 ${status}(으)로 바꿉니다.\n\n이 기관의 AI 크레딧 사용이 바로 멈춥니다. 계속할까요?`)) return
     if (keyDiff.length > 0 && !confirm(`저장하면 이 기관의 키(앱 인증에 쓰는 값)도 함께 바뀝니다.\n\n${keyDiff.join('\n')}\n\n계속할까요?`)) return
 
@@ -101,6 +101,7 @@ export default function OrgEditForm({ id, initial, initialStatus, storedLeft, st
           extra_package_krw: '이 칸이나 남은 개월을 바꾸면 충전으로 저장됩니다(이번 달부터 다시 셉니다).',
           extra_months_left: `지금 남은 개월입니다. 표에는 ${storedLeft}개월(기준 달 ${storedBaseMonth ?? '없음'})로 저장돼 있고, 달이 지날 때마다 서버가 줄여서 셉니다.`,
           contact_email: '키의 구매자 메일(buyer_email)도 같은 값으로 맞춥니다.',
+          contract_end: '키 만료는 종료일 다음 날 17:59:59(한국 시간)로 들어갑니다 — 발급 DB 함수가 넣는 값과 같습니다.',
         }}
       />
 

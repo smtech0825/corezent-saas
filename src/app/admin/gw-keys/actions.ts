@@ -161,7 +161,8 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
   const log: Record<string, { from: unknown; to: unknown }> = {}
   const put = (col: string, from: unknown, to: unknown) => { changes[col] = to; log[col] = { from, to } }
 
-  if (email !== (row.buyer_email ?? null)) put('buyer_email', row.buyer_email, email)
+  // 기관 키의 메일은 기관 화면이 담당자 메일로 맞춘다 — 여기서 바꾸면 다음 기관 저장 때 되돌아간다
+  if (lock !== 'org' && email !== (row.buyer_email ?? null)) put('buyer_email', row.buyer_email, email)
   if ((patch.plan || null) !== (row.plan ?? null)) put('plan', row.plan, patch.plan || null)
   if (patch.isActive !== row.is_active) put('is_active', row.is_active, patch.isActive)
 
@@ -206,7 +207,7 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
   if (Object.keys(changes).length === 0 && !mirrorExpiry) return { status: 'ok', created: { changed: [], warnings } }
   // 결제사 키인데 사이트 줄을 못 찾으면 회수 표시를 세울 곳이 없다 — 숨기지 않고 알린다
   if (changes.is_active === false && !ctx.site && row.ls_order_id) {
-    warnings.push('사이트 주문과의 연결을 찾지 못한 키입니다. 구독 키라면 다음 결제 때 다시 켜질 수 있으니, 관리자 → 라이선스에서도 회수해 주세요.')
+    warnings.push('사이트 주문과의 연결을 찾지 못한 키입니다. 구독 키라면 다음 결제 때 다시 켜질 수 있으니, 결제사(레몬스퀴지)에서 구독 상태를 확인해 주세요.')
   }
 
   // ① 중지·다시 사용 — 사이트 구매 키면 본체를 먼저 맞춘다
@@ -237,6 +238,7 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
 
   // ③ 만료일 — 사이트 구매 키면 본체에도 같은 값(고객 화면·안내 메일이 본체 값을 본다)
   if (mirrorExpiry && ctx.site) {
+    log['licenses.expires_at'] = { from: ctx.site.expiresAt, to: finalExpiry }
     const { error } = await site.from('licenses').update({ expires_at: finalExpiry }).eq('id', ctx.site.licenseId)
     if (error) {
       console.error('[gw-keys] 본체 만료일 맞추기 실패:', error.message)

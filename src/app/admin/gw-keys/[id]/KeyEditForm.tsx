@@ -94,13 +94,13 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
 
       {lock === 'org' && (
         <div className={`${NOTE_INFO} mb-4`}>
-          기관 키라 <b className="text-ink">PC 수와 만료일은 기관 화면에서</b> 바꿉니다(계약 PC 수·계약 종료일과 함께 맞춰집니다).{' '}
+          기관 키라 <b className="text-ink">PC 수·만료일·구매자 메일은 기관 화면에서</b> 바꿉니다(계약 PC 수·종료일·담당자 메일과 함께 맞춰집니다).{' '}
           {orgHref && <Link href={orgHref} className="text-pen hover:underline">기관 라이선스 수정으로 →</Link>}
         </div>
       )}
       {lock === 'sub' && (
         <div className={`${NOTE_INFO} mb-4`}>
-          카드 구독에 연결된 키라 <b className="text-ink">PC 수와 만료일은 잠겨 있습니다</b>. 결제사가 갱신할 때마다 이 값을 덮어쓰기 때문입니다.
+          카드 구독에 연결된 키(또는 결제사 주문 번호는 있는데 사이트 주문을 찾지 못한 키)라 <b className="text-ink">PC 수와 만료일은 잠겨 있습니다</b>. 결제사가 갱신할 때마다 이 값을 덮어쓰기 때문입니다.
           기간을 더 드려야 하면 새 키를 하나 발급해 주세요. 중지·다시 사용은 여기서 할 수 있습니다.
         </div>
       )}
@@ -109,7 +109,8 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
         <div>
           <label className={LABEL_CLS} htmlFor="ke-email">구매자 메일 (buyer_email)</label>
           <input id="ke-email" type="email" value={patch.email} onChange={(e) => set('email', e.target.value)}
-            placeholder="비워 둘 수 있습니다" className={INPUT_CLS} />
+            placeholder="비워 둘 수 있습니다" disabled={lock === 'org'} className={INPUT_CLS} />
+          {lock === 'org' && <p className={HINT_CLS}>기관 화면의 담당자 메일을 따릅니다</p>}
         </div>
 
         <div>

@@ -123,7 +123,8 @@ export default function BulkOrgForm() {
       </div>
 
       <OrgFieldGrid input={input} onChange={(key, value) => setInput((p) => ({ ...p, [key]: value }))}
-        marks={marks} hide={HIDDEN} idPrefix="bo" />
+        marks={marks} hide={HIDDEN} idPrefix="bo"
+        notes={{ contract_end: '키 만료는 종료일 다음 날 17:59:59(한국 시간)로 들어갑니다 — 발급 DB 함수가 넣는 값과 같습니다.' }} />
 
       <div className={CARD_CLS}>
         <h2 className={CARD_TITLE_CLS}>검산 (기관 한 곳 기준)</h2>
