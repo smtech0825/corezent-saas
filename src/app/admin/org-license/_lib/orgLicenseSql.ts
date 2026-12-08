@@ -4,6 +4,8 @@
  *        ⚠️ 정본은 prompts/기관라이선스_발급_DB.html — 대표님이 실제로 쓰시는 파일이다.
  *        계산식·SQL 문장을 "글자 단위로 그대로" 옮겼다(검증 하네스로 3케이스 대조).
  *        절대 "더 낫게" 고치지 말 것 — 값이 하나라도 달라지면 실패다.
+ *        고칠 일이 생기면 정본 HTML과 이 파일을 함께 고치고 `node scripts/check-org-license-sql.mjs`로
+ *        대조한다(2026-12-08 대표님 지시로 등록 SQL의 만료 줄 하나를 그렇게 고쳤다 — 종료일 밤 23:59:59 한국 시간).
  *        화면(SQL 만들기)과 Wave 2의 바로 발급·미리보기가 전부 이 모듈만 쓴다(사본 금지).
  *        이 모듈은 순수 계산만 한다 — DB에 읽고 쓰는 코드가 없다.
  */
@@ -213,7 +215,7 @@ export function buildRegisterSql(input: OrgLicenseInput, limit: number, per: num
 "    pc_count || 'pc',\n"+
 "    'manual',\n"+
 "    NULLIF(contact_email, ''),\n"+
-"    (contract_end + 1) AT TIME ZONE 'Asia/Seoul' - INTERVAL '1 second',\n"+
+"    ((contract_end + 1)::timestamp AT TIME ZONE 'Asia/Seoul') - INTERVAL '1 second',\n"+
 '    TRUE,\n'+
 "    'geniework'\n"+
 '  FROM 입력값\n'+
