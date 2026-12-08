@@ -16,7 +16,7 @@ import { DEFAULT_INPUT } from '@/app/admin/org-license/_lib/orgLicenseFields'
 import {
   BTN_PRIMARY, BTN_SECONDARY, INPUT_CLS, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK, NOTE_WARN,
 } from '@/app/admin/gw-keys/_lib/formUi'
-import { csvCell, kstDateTime, orgExpiryIso } from '@/app/admin/gw-keys/_lib/keyRules'
+import { csvCell, kstDateTime, kstEndOfDayIso } from '@/app/admin/gw-keys/_lib/keyRules'
 import OrgFieldGrid from '../_components/OrgFieldGrid'
 import { bulkIssueOrgs, type BulkOrgResult } from '../actions'
 
@@ -44,8 +44,8 @@ export default function BulkOrgForm() {
     .filter((m) => !(HIDDEN as readonly string[]).includes(m.field))
   const hasErr = marks.some((m) => m.kind === 'err')
   const pv = calcPreview(input)
-  // 키 만료는 발급 함수가 실제로 넣는 값으로 보여 준다(종료일 다음 날 17:59:59 한국 시간)
-  const expIso = orgExpiryIso(input.contract_end.trim())
+  // 키 만료 — 발급 함수가 넣는 값과 같다(종료일 밤 23:59:59 한국 시간)
+  const expIso = kstEndOfDayIso(input.contract_end.trim())
   const ready = namesOk && !hasErr
 
   /** 발급 — 확인 창을 거치고, 처리 중에는 버튼을 잠근다 */
@@ -124,7 +124,7 @@ export default function BulkOrgForm() {
 
       <OrgFieldGrid input={input} onChange={(key, value) => setInput((p) => ({ ...p, [key]: value }))}
         marks={marks} hide={HIDDEN} idPrefix="bo"
-        notes={{ contract_end: '키 만료는 종료일 다음 날 17:59:59(한국 시간)로 들어갑니다 — 발급 DB 함수가 넣는 값과 같습니다.' }} />
+        notes={{ contract_end: '키는 종료일 밤 23:59:59(한국 시간)까지 쓸 수 있습니다.' }} />
 
       <div className={CARD_CLS}>
         <h2 className={CARD_TITLE_CLS}>검산 (기관 한 곳 기준)</h2>
