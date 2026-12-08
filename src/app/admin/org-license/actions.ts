@@ -144,10 +144,10 @@ export async function issueOrgLicense(input: OrgLicenseInput): Promise<AdminActi
   } catch { /* 확인 조회 실패 — 화면은 확인 SQL 안내로 폴백 */ }
 
   // 서버 계산 함수로 한도 확인 시도 — 정본 확인 SQL의 핵심(앱이 실제로 보는 값과 대조).
-  // 이 함수는 대표님이 DB에서 직접 만든 것이라 인자 이름을 저장소에서 알 수 없다 —
-  // 통상 이름(license_key)으로 한 번 시도하고, 실패하면 null(화면이 확인 SQL로 안내).
+  // 인자 이름은 p_key다(2026-12-08 운영 DB에서 확인 — 그전에는 license_key로 불러 늘 실패했다).
+  // 실패하면 null(화면이 확인 SQL로 안내).
   try {
-    const { data: lim, error: limErr } = await gw.rpc('gw_org_monthly_limit', { license_key: key })
+    const { data: lim, error: limErr } = await gw.rpc('gw_org_monthly_limit', { p_key: key })
     if (!limErr && typeof lim === 'number') result.serverMonthlyLimit = lim
   } catch { /* 읽기 시도일 뿐 — 실패해도 무해 */ }
 
