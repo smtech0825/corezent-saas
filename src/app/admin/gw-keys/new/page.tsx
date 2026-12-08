@@ -13,6 +13,7 @@ import BulkKeyForm from './BulkKeyForm'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: '개인 라이선스 추가' }
 
+/** 개인 라이선스 추가 화면 */
 export default async function GwKeysNewPage() {
   await requireAdminOrThrow()
 

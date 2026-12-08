@@ -1291,6 +1291,8 @@ async function handleSubscriptionCancelled(payload: LSWebhookPayload) {
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
+      // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
+      .neq('status', 'revoked')
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     // 키별 라우팅: 양쪽 DB(공유+GW)에서 키를 찾아 그 DB로 비활성화, 없으면 GeniePost(Sheets)
@@ -1357,6 +1359,8 @@ async function handlePaymentFailed(payload: LSWebhookPayload) {
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
+      // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
+      .neq('status', 'revoked')
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     for (const lic of licInfo.licenses) {

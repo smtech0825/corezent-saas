@@ -60,6 +60,7 @@ export const ORG_STATUS_OPTIONS = [
   { value: 'unpaid', label: 'unpaid (미납)' },
   { value: 'terminated', label: 'terminated (해지)' },
 ] as const
+/** 상태 값이 네 가지 중 하나인지 */
 export const isOrgStatus = (s: unknown): boolean => ORG_STATUS_OPTIONS.some((o) => o.value === s)
 
 /**

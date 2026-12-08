@@ -54,12 +54,35 @@ export function isYmd(value: unknown): boolean {
 /**
  * @함수명: kstEndOfDayIso
  * @설명: 한국 날짜의 그날 밤 23:59:59를 저장용 시각(ISO)으로 바꿉니다.
- *        기관 발급 SQL의 `(contract_end + 1) AT TIME ZONE 'Asia/Seoul' - 1초`와 같은 값입니다.
+ *        개인 라이선스에 쓴다. 기관 키는 값이 다르다 — orgExpiryIso를 쓸 것.
  * @반환값: ISO 문자열, 날짜가 올바르지 않으면 null
  */
 export function kstEndOfDayIso(ymd: string): string | null {
   if (!isYmd(ymd)) return null
   return new Date(`${ymd}T23:59:59+09:00`).toISOString()
+}
+
+/**
+ * @함수명: orgExpiryIso
+ * @설명: 기관 키의 만료 시각 — 기관 발급 DB 함수(issue_org_license)가 실제로 넣는 값과 같다.
+ *        ★ 그 함수의 식 `(contract_end + 1) AT TIME ZONE 'Asia/Seoul' - 1초`는 DB 세션 시간대가
+ *          UTC라 「종료일 다음 날 08:59:59 UTC」(= 한국 다음 날 17:59:59)가 된다(2026-12-08 운영 DB
+ *          기관 10곳 전부 이 값). 「종료일 밤 23:59:59」가 아니다. 여기서 임의로 바로잡으면
+ *          이미 발급된 키의 만료가 저장할 때마다 18시간 당겨지므로, DB가 넣는 값을 그대로 따른다.
+ * @반환값: ISO 문자열, 날짜가 올바르지 않으면 null
+ */
+export function orgExpiryIso(ymd: string): string | null {
+  if (!isYmd(ymd)) return null
+  return new Date(new Date(`${ymd}T08:59:59Z`).getTime() + 86_400_000).toISOString()
+}
+
+/**
+ * @함수명: csvCell
+ * @설명: CSV 한 칸 — 따옴표로 감싸고, 엑셀이 수식으로 읽는 첫 글자(= + - @)는 앞에 '를 붙여 막는다.
+ */
+export function csvCell(value: string): string {
+  const s = /^[=+\-@]/.test(value) ? `'${value}` : value
+  return `"${s.replace(/"/g, '""')}"`
 }
 
 /** 저장된 시각을 한국 날짜('YYYY-MM-DD')로 — 값이 없으면 빈 문자열 */

@@ -13,7 +13,7 @@ import CopyButton from '@/components/common/CopyButton'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
 import { bulkIssueKeys, type BulkKeyInput, type BulkKeyResult } from '../actions'
-import { pcTier, addMonthsYmd, isYmd, kstDateTime } from '../_lib/keyRules'
+import { pcTier, addMonthsYmd, isYmd, kstDateTime, csvCell } from '../_lib/keyRules'
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLS, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK } from '../_lib/formUi'
 
 const INITIAL: BulkKeyInput = { count: '1', pc: '1', expiryMode: 'months', expiryDate: '', months: '12', email: '', plan: '' }
@@ -50,7 +50,7 @@ export default function BulkKeyForm({ today }: { today: string }) {
   /** CSV 내려받기 — 엑셀에서 한글이 깨지지 않게 BOM을 붙인다 */
   function downloadCsv(r: BulkKeyResult) {
     const exp = r.expiresAt ? kstDateTime(r.expiresAt) : ''
-    const lines = ['license_key,tier,expires_at_kst,buyer_email', ...r.keys.map((k) => `${k},${r.tier},${exp},${input.email.trim()}`)]
+    const lines = ['license_key,tier,expires_at_kst,buyer_email', ...r.keys.map((k) => [k, r.tier, exp, input.email.trim()].map(csvCell).join(','))]
     const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url

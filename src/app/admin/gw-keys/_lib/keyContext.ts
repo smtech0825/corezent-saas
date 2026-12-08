@@ -19,15 +19,24 @@ export interface KeyContext {
   site: { licenseId: string; status: string; orderId: string | null; expiresAt: string | null } | null
   /** 카드 구독에 연결된 키인지 — true면 만료일·PC 수는 결제사가 정한다 */
   hasSubscription: boolean
+  /** 구독의 현재 결제 기간 끝(결제사가 알려 준 값) — 중지했던 구독 키를 다시 켤 때 만료일을 맞추는 데 쓴다 */
+  subPeriodEnd: string | null
 }
 
 /** 만료일·PC 수를 이 화면에서 못 바꾸는 사유 — 'org'=기관 화면에서, 'sub'=결제사가 관리 */
 export type TermsLock = 'org' | 'sub' | null
 
-/** 만료일·PC 수 잠금 판정 — 기관 키가 먼저(기관 화면이 두 표를 함께 맞춘다) */
-export function termsLockOf(ctx: KeyContext): TermsLock {
+/**
+ * @함수명: termsLockOf
+ * @설명: 만료일·PC 수 잠금 판정 — 기관 키가 먼저(기관 화면이 두 표를 함께 맞춘다).
+ *        결제사 주문 번호가 있는데 사이트 쪽 줄을 못 찾은 키도 잠근다 — 구독 키일 수 있는데
+ *        확인할 길이 없어서다(키 교체 뒤 동기화가 실패한 경우).
+ * @매개변수: ctx - 연결 상태 / lsOrderId - license_keys.ls_order_id
+ */
+export function termsLockOf(ctx: KeyContext, lsOrderId: string | null): TermsLock {
   if (ctx.orgName !== null) return 'org'
-  return ctx.hasSubscription ? 'sub' : null
+  if (ctx.hasSubscription) return 'sub'
+  return !ctx.site && lsOrderId ? 'sub' : null
 }
 
 /**
@@ -49,14 +58,16 @@ export async function loadKeyContext(gw: GwClient, licenseKey: string): Promise<
   }
 
   let hasSubscription = false
+  let subPeriodEnd: string | null = null
   const orderId = (lic.data?.order_id as string | null) ?? null
   if (orderId) {
-    const { data: subs, error: subErr } = await site.from('subscriptions').select('id').eq('order_id', orderId).limit(1)
+    const { data: subs, error: subErr } = await site.from('subscriptions').select('id, current_period_end').eq('order_id', orderId).limit(1)
     if (subErr) {
       console.error('[gw-admin] 구독 연결 조회 실패:', subErr.message)
       return null
     }
     hasSubscription = (subs ?? []).length > 0
+    subPeriodEnd = (subs?.[0]?.current_period_end as string | null | undefined) ?? null
   }
 
   return {
@@ -70,5 +81,6 @@ export async function loadKeyContext(gw: GwClient, licenseKey: string): Promise<
         }
       : null,
     hasSubscription,
+    subPeriodEnd,
   }
 }

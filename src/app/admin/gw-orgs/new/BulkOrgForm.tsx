@@ -16,11 +16,15 @@ import { DEFAULT_INPUT } from '@/app/admin/org-license/_lib/orgLicenseFields'
 import {
   BTN_PRIMARY, BTN_SECONDARY, INPUT_CLS, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK, NOTE_WARN,
 } from '@/app/admin/gw-keys/_lib/formUi'
+import { csvCell, kstDateTime, orgExpiryIso } from '@/app/admin/gw-keys/_lib/keyRules'
 import OrgFieldGrid from '../_components/OrgFieldGrid'
 import { bulkIssueOrgs, type BulkOrgResult } from '../actions'
 
 /** 여러 곳 발급에서는 받지 않는 칸 — 키는 서버가 만들고, 나머지는 기관마다 달라 발급 뒤에 넣는다 */
-const HIDDEN = ['license_key', 'org_name', 'biz_reg_no', 'contract_doc_no', 'contact_name', 'contact_phone', 'contact_email'] as const
+const HIDDEN = [
+  'license_key', 'org_name', 'biz_reg_no', 'contract_doc_no', 'contact_name', 'contact_phone', 'contact_email',
+  'ai_workspace_id', 'workspace_limit_usd',
+] as const
 const MAX = 100
 
 export default function BulkOrgForm() {
@@ -29,6 +33,7 @@ export default function BulkOrgForm() {
   const [pending, setPending] = useState(false)
   const [results, setResults] = useState<BulkOrgResult['issued']>([])
   const [stopped, setStopped] = useState<string | null>(null)
+  const [unsure, setUnsure] = useState<string | null>(null)
 
   const names = namesText.split('\n').map((s) => s.trim()).filter(Boolean)
   const duplicated = new Set(names).size !== names.length
@@ -39,6 +44,8 @@ export default function BulkOrgForm() {
     .filter((m) => !(HIDDEN as readonly string[]).includes(m.field))
   const hasErr = marks.some((m) => m.kind === 'err')
   const pv = calcPreview(input)
+  // 키 만료는 발급 함수가 실제로 넣는 값으로 보여 준다(종료일 다음 날 17:59:59 한국 시간)
+  const expIso = orgExpiryIso(input.contract_end.trim())
   const ready = namesOk && !hasErr
 
   /** 발급 — 확인 창을 거치고, 처리 중에는 버튼을 잠근다 */
@@ -52,14 +59,14 @@ export default function BulkOrgForm() {
     if (res.status !== 'ok' || !res.created) return
     setResults((prev) => [...prev, ...res.created!.issued])
     setStopped(res.created.stoppedAt)
+    setUnsure(res.created.unsure)
     // 남은 기관명만 입력칸에 남긴다(전부 됐으면 비운다) — 같은 기관을 두 번 발급하지 않게
     setNamesText(res.created.remaining.join('\n'))
   }
 
-  /** CSV 내려받기 — 엑셀에서 한글이 깨지지 않게 BOM을 붙이고, 기관명의 쉼표·따옴표를 감싼다 */
+  /** CSV 내려받기 — 엑셀에서 한글이 깨지지 않게 BOM을 붙이고, 칸마다 감싼다(csvCell) */
   function downloadCsv() {
-    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
-    const lines = ['org_name,license_key', ...results.map((r) => `${esc(r.orgName)},${r.key}`)]
+    const lines = ['org_name,license_key', ...results.map((r) => `${csvCell(r.orgName)},${csvCell(r.key)}`)]
     const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
@@ -77,6 +84,11 @@ export default function BulkOrgForm() {
           {stopped && (
             <div className={`${NOTE_WARN} mb-3`}>
               「{stopped}」에서 멈췄습니다. 그 앞까지는 발급됐고, 남은 기관명은 아래 입력칸에 그대로 두었습니다. 입력값을 확인한 뒤 다시 [발급]을 눌러 이어서 진행해 주세요.
+            </div>
+          )}
+          {unsure && (
+            <div className={`${NOTE_WARN} mb-3`}>
+              「{unsure}」는 발급됐는지 확인하지 못했습니다. 기관 라이선스 목록에서 이 이름을 먼저 찾아보고, 없을 때만 아래 입력칸에 다시 넣어 주세요. 그 뒤의 기관명은 입력칸에 그대로 두었습니다.
             </div>
           )}
           <div className="overflow-x-auto max-h-80 overflow-y-auto border border-rule rounded-md">
@@ -119,7 +131,7 @@ export default function BulkOrgForm() {
           <div><dt className="text-xs text-ink-faint">이번 달 한도</dt><dd className="text-ink font-semibold">{won(pv.limit)}</dd></div>
           <div><dt className="text-xs text-ink-faint">1인당 이번 달 몫</dt><dd className="text-ink font-semibold">{won(pv.per)}</dd></div>
           <div><dt className="text-xs text-ink-faint">등록될 대수 (tier)</dt><dd className="text-ink font-semibold">{pv.tier || '—'}</dd></div>
-          <div><dt className="text-xs text-ink-faint">키 만료 (한국 시간)</dt><dd className="text-ink font-semibold">{pv.exp || '—'}</dd></div>
+          <div><dt className="text-xs text-ink-faint">키 만료 (한국 시간)</dt><dd className="text-ink font-semibold">{expIso ? kstDateTime(expIso) : '—'}</dd></div>
         </dl>
       </div>
 

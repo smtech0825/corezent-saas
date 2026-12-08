@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {
   pcTier, tierPcCount, isYmd, kstEndOfDayIso, kstYmd, kstDateTime, kstToday, kstMonth, addMonthsYmd, keyState,
+  orgExpiryIso, csvCell,
 } from '../src/app/admin/gw-keys/_lib/keyRules.ts'
 
 // PC 수 ↔ tier — 앱 DB 제약(^[0-9]{1,4}pc$) 안쪽만
@@ -46,5 +47,17 @@ assert.equal(keyState(true, null, now), 'active')
 assert.equal(keyState(true, '2026-12-08T02:59:59Z', now), 'expired')
 assert.equal(keyState(true, '2026-12-20T00:00:00Z', now), 'soon')
 assert.equal(keyState(true, '2027-06-01T00:00:00Z', now), 'active')
+
+// 기관 키 만료 — 발급 DB 함수가 실제로 넣는 값(종료일 다음 날 08:59:59 UTC). 운영 DB 실측값과 대조
+assert.equal(orgExpiryIso('2027-08-31'), '2027-09-01T08:59:59.000Z')
+assert.equal(orgExpiryIso('2027-07-29'), '2027-07-30T08:59:59.000Z')
+assert.equal(orgExpiryIso('2027-12-31'), '2028-01-01T08:59:59.000Z')
+assert.equal(orgExpiryIso('bad'), null)
+
+// CSV 칸 — 감싸기·따옴표 겹치기·수식 첫 글자 막기
+assert.equal(csvCell('GW-AAAA'), '"GW-AAAA"')
+assert.equal(csvCell('가, "나"'), '"가, ""나"""')
+assert.equal(csvCell('=1+1'), `"'=1+1"`)
+assert.equal(csvCell('@x'), `"'@x"`)
 
 console.log('라이선스 규칙 검사 통과')

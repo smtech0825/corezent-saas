@@ -22,6 +22,7 @@ export const metadata = { title: '개인 라이선스 수정' }
 
 interface HwidRow { hwid: string; device_name: string | null; created_at: string }
 
+/** 개인 라이선스 상세 화면 — 한 줄의 모든 칸·등록 PC·연결 상태를 읽어 수정 폼과 함께 그린다 */
 export default async function GwKeyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminOrThrow()
   const id = parseRowId((await params).id)
@@ -54,7 +55,7 @@ export default async function GwKeyDetailPage({ params }: { params: Promise<{ id
   const multiplier = Number(cfg.data?.lifetime_pc_multiplier ?? NaN)
   const lifetimeCap = pc !== null && Number.isFinite(multiplier) ? Math.floor(pc * multiplier) : null
 
-  const lock = ctx ? termsLockOf(ctx) : null
+  const lock = ctx ? termsLockOf(ctx, row.ls_order_id) : null
   const st = KEY_STATE_VIEW[keyState(row.is_active, row.expires_at)]
 
   const cells: [string, string, React.ReactNode][] = [

@@ -53,6 +53,7 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
     setPatch((p) => ({ ...p, expiryMode: 'date', expiryDate: addMonthsYmd(base, n) }))
   }
 
+  /** 저장 — PC 수를 줄이거나 중지할 때는 먼저 확인받고, 서버가 돌려준 경고를 그대로 보여 준다 */
   async function handleSave() {
     if (pending) return
     const nextPc = Number(patch.pc)
@@ -74,6 +75,7 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
     router.refresh()
   }
 
+  /** 등록 PC 전체 초기화 — 되돌릴 수 없어 확인을 거친다 */
   async function handleReset() {
     if (pending) return
     if (!confirm(`이 키에 등록된 PC ${hwidCount}대를 전부 지울까요?\n\n지운 뒤에는 각 PC에서 다시 인증해야 합니다. 고객의 초기화 횟수는 쓰지 않습니다.`)) return

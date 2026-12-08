@@ -23,6 +23,7 @@ import {
 /** 한 번에 만들 수 있는 개수 */
 const MAX_BULK = 100
 
+/** 실패 결과 한 줄 만들기 */
 const fail = (reason: string) => ({ status: 'failed' as const, reason })
 
 /** 메일 칸 확인 — 비우면 null, 형식이 틀리면 undefined */
@@ -96,11 +97,12 @@ export async function bulkIssueKeys(input: BulkKeyInput): Promise<AdminActionRes
     if (error && (error as { code?: string }).code === '23505' && attempt === 0) continue
 
     // 응답이 끊겼어도 실제로는 들어갔을 수 있다 — 다시 읽어 전부 있으면 성공으로 본다(키를 잃지 않게)
-    const { data: after } = await gw.from('license_keys').select('license_key').in('license_key', keys)
-    if ((after ?? []).length === count) break
-    if ((after ?? []).length > 0) {
-      console.error('[gw-keys] 대량 발급 일부만 확인됨:', (after ?? []).length, '/', count)
-      return fail('발급 결과를 확인하지 못했습니다. 목록에서 방금 시각으로 만들어진 키가 있는지 먼저 봐 주세요.')
+    const { data: after, error: afterErr } = await gw.from('license_keys').select('license_key').in('license_key', keys)
+    if (!afterErr && (after ?? []).length === count) break
+    // 다시 읽지 못했거나 일부만 보이면 "실패"라고 단정하지 않는다 — 다시 누르면 키가 두 벌 생긴다
+    if (afterErr || (after ?? []).length > 0) {
+      console.error('[gw-keys] 대량 발급 결과 확인 불가:', afterErr?.message ?? `${(after ?? []).length} / ${count}`)
+      return fail('발급 결과를 확인하지 못했습니다. 다시 누르기 전에 목록에서 방금 시각으로 만들어진 키가 있는지 먼저 봐 주세요.')
     }
     return dbFailure('개인 라이선스 발급', error)
   }
@@ -148,7 +150,8 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
 
   const ctx = await loadKeyContext(gw, row.license_key)
   if (!ctx) return fail('이 키의 연결 상태(기관·구독)를 확인하지 못해 저장하지 않았습니다. 잠시 후 다시 시도해 주세요.')
-  const lock = termsLockOf(ctx)
+  const lock = termsLockOf(ctx, row.ls_order_id)
+  if (typeof patch.isActive !== 'boolean') return fail('사용 여부 값이 올바르지 않습니다.')
 
   const email = parseEmail(patch.email)
   if (email === undefined) return fail('구매자 메일 형식이 맞지 않습니다.')
@@ -163,9 +166,12 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
   if (patch.isActive !== row.is_active) put('is_active', row.is_active, patch.isActive)
 
   if (!lock) {
-    const tier = pcTier(patch.pc)
-    if (!tier) return fail('PC 수는 1~9,999 사이 정수로 넣어 주세요.')
-    if (tier !== row.tier) put('tier', row.tier, tier)
+    // PC 수가 원래 비어 있는 키(결제 대기)는 비워 둔 채로 메일·결제 주기만 고칠 수 있다
+    if (!(row.tier === null && String(patch.pc ?? '').trim() === '')) {
+      const tier = pcTier(patch.pc)
+      if (!tier) return fail('PC 수는 1~9,999 사이 정수로 넣어 주세요.')
+      if (tier !== row.tier) put('tier', row.tier, tier)
+    }
 
     // 날짜를 그대로 둔 채 저장하면 만료 시각을 건드리지 않는다(결제 시각 그대로인 값을 밤 12시로 밀지 않게)
     if (patch.expiryMode === 'none') {
@@ -183,32 +189,55 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
     return fail('PC 수가 비어 있는 키(결제 대기 중)는 다시 사용으로 바꿀 수 없습니다.')
   }
 
+  // 중지해 둔 동안에는 결제사 갱신이 만료일을 늘리지 않는다(되살림 방지). 그래서 구독 키를
+  // 다시 켤 때는 구독의 현재 결제 기간 끝으로 만료일을 맞춘다 — 안 그러면 켜도 만료 상태다
+  const msOf = (iso: string | null) => (iso ? new Date(iso).getTime() : null)
+  if (changes.is_active === true && lock === 'sub' && ctx.subPeriodEnd && row.expires_at
+    && (msOf(ctx.subPeriodEnd) ?? 0) > (msOf(row.expires_at) ?? 0)) {
+    put('expires_at', row.expires_at, ctx.subPeriodEnd)
+  }
+
+  // 사이트(본체) 만료일을 앱 값에 맞춰야 하는지 — 앱은 이미 바뀌었고 본체만 실패했던 경우도
+  // 다시 저장하면 맞춰지도록, "이번에 바꿨는지"가 아니라 "두 값이 다른지"로 판단한다
+  const finalExpiry = 'expires_at' in changes ? (changes.expires_at as string | null) : row.expires_at
+  const mirrorExpiry = ctx.site !== null && (!lock || 'expires_at' in changes) && msOf(finalExpiry) !== msOf(ctx.site.expiresAt)
+
   const warnings: string[] = []
-  if (Object.keys(changes).length === 0) return { status: 'ok', created: { changed: [], warnings } }
+  if (Object.keys(changes).length === 0 && !mirrorExpiry) return { status: 'ok', created: { changed: [], warnings } }
+  // 결제사 키인데 사이트 줄을 못 찾으면 회수 표시를 세울 곳이 없다 — 숨기지 않고 알린다
+  if (changes.is_active === false && !ctx.site && row.ls_order_id) {
+    warnings.push('사이트 주문과의 연결을 찾지 못한 키입니다. 구독 키라면 다음 결제 때 다시 켜질 수 있으니, 관리자 → 라이선스에서도 회수해 주세요.')
+  }
 
   // ① 중지·다시 사용 — 사이트 구매 키면 본체를 먼저 맞춘다
   const site = createAdminClient()
+  let siteStatusChanged = false
   if ('is_active' in changes && ctx.site) {
     const next = patch.isActive ? 'active' : 'revoked'
     const needs = patch.isActive ? ctx.site.status === 'revoked' : ctx.site.status !== 'revoked'
     if (needs) {
       const { error } = await site.from('licenses').update({ status: next }).eq('id', ctx.site.licenseId)
       if (error) return dbFailure('사이트 라이선스 상태 변경', error)
+      siteStatusChanged = true
     }
   }
 
   // ② 앱 DB — 바뀐 칸만 한 문장으로. 바뀐 줄이 정확히 1개인지 확인한다
-  const { data: done, error: writeErr } = await gw.from('license_keys').update(changes).eq('id', rowId).select('id')
-  if (writeErr || (done ?? []).length !== 1) {
-    const code = (writeErr as { code?: string } | null)?.code
-    if (code === '23514') return fail('앱 DB 제약에 걸렸습니다. PC 수(1~9,999)와 결제 주기 값을 확인해 주세요.')
-    console.error('[gw-keys] 수정 실패:', writeErr?.message ?? '바뀐 줄 없음')
-    return fail('앱 DB에 저장하지 못했습니다. 잠시 후 같은 값으로 다시 저장해 주세요.')
+  if (Object.keys(changes).length > 0) {
+    const { data: done, error: writeErr } = await gw.from('license_keys').update(changes).eq('id', rowId).select('id')
+    if (writeErr || (done ?? []).length !== 1) {
+      // 본체 상태는 이미 바뀌었을 수 있다 — 두 곳이 어긋난 채 남지 않게 꼭 다시 저장하도록 알린다
+      const tail = siteStatusChanged ? ' ⚠ 사이트 쪽 상태는 이미 바뀌었습니다. 반드시 같은 값으로 다시 저장해 주세요.' : ''
+      const code = (writeErr as { code?: string } | null)?.code
+      if (code === '23514') return fail(`앱 DB 제약에 걸렸습니다. PC 수(1~9,999)와 결제 주기 값을 확인해 주세요.${tail}`)
+      console.error('[gw-keys] 수정 실패:', writeErr?.message ?? '바뀐 줄 없음')
+      return fail(`앱 DB에 저장하지 못했습니다. 잠시 후 같은 값으로 다시 저장해 주세요.${tail}`)
+    }
   }
 
   // ③ 만료일 — 사이트 구매 키면 본체에도 같은 값(고객 화면·안내 메일이 본체 값을 본다)
-  if ('expires_at' in changes && ctx.site) {
-    const { error } = await site.from('licenses').update({ expires_at: changes.expires_at }).eq('id', ctx.site.licenseId)
+  if (mirrorExpiry && ctx.site) {
+    const { error } = await site.from('licenses').update({ expires_at: finalExpiry }).eq('id', ctx.site.licenseId)
     if (error) {
       console.error('[gw-keys] 본체 만료일 맞추기 실패:', error.message)
       warnings.push('앱에는 반영됐지만 고객 화면의 만료일은 바꾸지 못했습니다. 같은 값으로 다시 저장해 주세요.')
@@ -218,7 +247,9 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
   await logLicenseAction('license.app_update', maskSecret(row.license_key, 8), {
     changes: log, site_linked: ctx.site !== null, ...(warnings.length ? { warnings } : {}),
   })
-  return { status: 'ok', created: { changed: Object.keys(changes), warnings } }
+  const changed = Object.keys(changes)
+  if (mirrorExpiry && !changed.includes('expires_at')) changed.push('사이트 쪽 만료일')
+  return { status: 'ok', created: { changed, warnings } }
 }
 
 // ─── 등록 PC 초기화 ──────────────────────────────────────────────────────────

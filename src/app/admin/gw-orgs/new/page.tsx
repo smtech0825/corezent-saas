@@ -13,6 +13,7 @@ import BulkOrgForm from './BulkOrgForm'
 export const dynamic = 'force-dynamic'
 export const metadata = { title: '기관 라이선스 여러 곳 발급' }
 
+/** 기관 라이선스 여러 곳 발급 화면 */
 export default async function GwOrgsNewPage() {
   await requireAdminOrThrow()
 
@@ -23,7 +24,7 @@ export default async function GwOrgsNewPage() {
         <h1 className="text-2xl font-bold text-ink font-serif mt-1">기관 라이선스 여러 곳 발급</h1>
         <p className="text-sm text-ink-soft mt-1">
           같은 계약 조건으로 기관 1~100곳에 한 번에 발급합니다. 키는 기관마다 자동으로 만들어집니다.
-          사업자번호·담당자처럼 기관마다 다른 값은 발급한 뒤 목록에서 줄을 눌러 넣습니다.
+          사업자번호·담당자·AI 워크스페이스처럼 기관마다 다른 값은 발급한 뒤 목록에서 줄을 눌러 넣습니다.
         </p>
       </div>
       <BulkOrgForm />

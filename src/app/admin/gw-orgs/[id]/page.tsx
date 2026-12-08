@@ -30,6 +30,7 @@ function shown(col: OrgColumn, row: OrgRow): string {
   return String(val)
 }
 
+/** 기관 라이선스 상세 화면 — 한 줄의 22칸과 서버 계산 값(이번 달 한도·남은 개월)을 읽어 수정 폼과 함께 그린다 */
 export default async function GwOrgDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminOrThrow()
   const id = parseRowId((await params).id)
@@ -111,7 +112,8 @@ export default async function GwOrgDetailPage({ params }: { params: Promise<{ id
       {leftNow === null ? (
         <div className={NOTE_WARN}>추가분 남은 개월을 확인하지 못해 수정 폼을 열지 않았습니다. 잠시 후 새로 고쳐 주세요.</div>
       ) : (
-        <OrgEditForm id={id} initial={rowToInput(org, leftNow)} initialStatus={org.status} storedLeft={org.extra_months_left} storedBaseMonth={org.extra_base_month} />
+        <OrgEditForm id={id} initial={rowToInput(org, leftNow)} initialStatus={org.status} storedLeft={org.extra_months_left} storedBaseMonth={org.extra_base_month}
+          keyNow={{ tier: (keyRow.tier as string | null) ?? null, expiresAt: (keyRow.expires_at as string | null) ?? null, email: (keyRow.buyer_email as string | null) ?? null }} />
       )}
     </PageContainer>
   )

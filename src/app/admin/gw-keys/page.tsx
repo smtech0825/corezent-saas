@@ -45,6 +45,7 @@ type ListRow = KeyRow & {
 const TH = 'text-left px-3 py-2.5 text-xs text-ink-faint font-medium whitespace-nowrap'
 const TD = 'px-3 py-2.5 whitespace-nowrap'
 
+/** 개인 라이선스 목록 화면 — 주소의 검색·필터·쪽 번호로 서버에서 읽어 그린다 */
 export default async function GwKeysPage({
   searchParams,
 }: {
@@ -86,7 +87,7 @@ export default async function GwKeysPage({
     if (state === 'stopped') query = query.eq('is_active', false)
     if (state === 'expired') query = query.eq('is_active', true).lt('expires_at', nowIso)
     if (state === 'soon') query = query.eq('is_active', true).gte('expires_at', nowIso).lt('expires_at', soonIso)
-    if (state === 'active') query = query.eq('is_active', true).or(`expires_at.is.null,expires_at.gte."${nowIso}"`)
+    if (state === 'active') query = query.eq('is_active', true).or(`expires_at.is.null,expires_at.gte."${soonIso}"`)
     if (like) query = query.or(`license_key.ilike.%${like}%,buyer_email.ilike.%${like}%`)
 
     const { data, error, count } = await query.range(offset, offset + PAGE_SIZE - 1)
