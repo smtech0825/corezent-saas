@@ -17,6 +17,7 @@ import { FilterPills, makeListHref, firstParam as first } from '@/app/admin/_com
 import { gwClient, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow } from './_lib/gwDb'
 import { keyState, kstDateTime, KEY_STATE_VIEW, SOON_DAYS } from './_lib/keyRules'
 import { BTN_PRIMARY } from './_lib/formUi'
+import { searchKeys } from './search-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: '개인 라이선스' }
@@ -118,7 +119,8 @@ export default async function GwKeysPage({
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <FilterPills basePath={BASE_PATH} label="구분" options={KIND_OPTIONS} current={kind} paramKey="kind" params={params} />
         <FilterPills basePath={BASE_PATH} label="상태" options={STATE_OPTIONS} current={state} paramKey="state" params={params} />
-        <form action={BASE_PATH} method="get" className="flex items-center gap-1.5">
+        {/* 검색어는 주소가 아니라 요청 본문으로 보낸다 — 키 전체를 넣으면 상세 화면으로 바로 간다(search-actions.ts) */}
+        <form action={searchKeys} className="flex items-center gap-1.5">
           {kind && <input type="hidden" name="kind" value={kind} />}
           {state && <input type="hidden" name="state" value={state} />}
           <input type="search" name="q" defaultValue={q} placeholder="키·메일 검색" aria-label="개인 라이선스 검색"

@@ -1042,17 +1042,22 @@ async function handleSubscriptionUpdated(payload: LSWebhookPayload) {
   // 라이선스 조회 (Sheets 업데이트 + DB 동기화) — 수량 N 주문이면 N개 전부
   const licInfo = await findLicensesByLsSubId(lsSubId)
 
+  // 본체 licenses 갱신이 실패했는지 — 실패를 삼키면 고객 화면 만료일만 옛값으로 남는다
+  let siteLicenseError: string | null = null
+
   // 구독 갱신 시 → license.expires_at 동기화 + (GenieStock: Supabase / GeniePost: Sheets) 갱신
   // 동기화 실패는 삼키지 않고 상위로 전파 → 웹훅 500 → LS 재전송(멱등 UPDATE라 재전송 안전).
   if (attrs.renews_at && licInfo) {
     // DB license.expires_at를 구독 갱신일과 동기화 (주문의 모든 라이선스 공통)
-    await admin
+    const { error: licSyncErr } = await admin
       .from('licenses')
       // 상태는 활성일 때만 되살린다 — expired 통지가 뒤늦게 와도 대시보드가 '활성'으로 돌아가지 않게
       .update({ expires_at: attrs.renews_at, ...(newStatus === 'active' ? { status: 'active' } : {}) })
       .eq('order_id', licInfo.orderId)
       // 관리자가 회수·중지한 키는 건드리지 않는다 — 조건이 없으면 다음 갱신 통지가 회수를 되살린다
       .neq('status', 'revoked')
+    // 여기서 바로 멈추지 않는다 — 앱 DB·시트 동기화와 플랜 변경은 예전처럼 끝까지 하고, 맨 끝에서 알린다
+    if (licSyncErr) siteLicenseError = licSyncErr.message
 
     // 키별 라우팅: 어느 라이선스 DB(공유+GW)에 있는지 찾아 그 DB로 동기화, 없으면 GeniePost(Sheets)
     for (const lic of licInfo.licenses) {
@@ -1085,6 +1090,9 @@ async function handleSubscriptionUpdated(payload: LSWebhookPayload) {
   // ── 플랜 변경 갈래(추가) — 위 기존 갱신·동기화 흐름은 그대로 두고, 통지에 실린
   //    variant가 우리 기록과 다를 때만 옵션행·라이선스 대수를 따라 바꾼다.
   await syncPlanChangeIfNeeded(payload)
+
+  // 본체 만료일 맞추기가 실패했으면 500으로 알린다 → 결제사 재전송(같은 값 UPDATE라 다시 받아도 안전)
+  if (siteLicenseError) throw new Error(`라이선스 만료일 동기화 실패(본체): ${siteLicenseError}`)
 }
 
 /**
@@ -1286,13 +1294,16 @@ async function handleSubscriptionCancelled(payload: LSWebhookPayload) {
 
   // 연결된 라이선스 상태도 expired로 변경 (수량 N 주문이면 N개 전부)
   const licInfo = await findLicensesByLsSubId(lsSubId)
+  // 본체 licenses 상태 변경이 실패했는지 — 앱 DB·시트 비활성화는 예전처럼 끝까지 하고, 맨 끝에서 알린다
+  let siteLicenseError: string | null = null
   if (licInfo) {
-    await admin
+    const { error: licErr } = await admin
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
       // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
       .neq('status', 'revoked')
+    if (licErr) siteLicenseError = licErr.message
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     // 키별 라우팅: 양쪽 DB(공유+GW)에서 키를 찾아 그 DB로 비활성화, 없으면 GeniePost(Sheets)
@@ -1308,6 +1319,9 @@ async function handleSubscriptionCancelled(payload: LSWebhookPayload) {
       }
     }
   }
+
+  // 본체 상태를 못 바꿨으면 500으로 알린다 → 결제사 재전송(같은 값 UPDATE라 다시 받아도 안전)
+  if (siteLicenseError) throw new Error(`라이선스 만료 처리 실패(본체): ${siteLicenseError}`)
 }
 
 // ─── subscription_payment_failed 핸들러 ──────────────────────────────────────
@@ -1354,13 +1368,16 @@ async function handlePaymentFailed(payload: LSWebhookPayload) {
   // 연결된 라이선스 상태도 expired로 변경 + (GenieStock: Supabase / GeniePost: Sheets) 중지
   // (수량 N 주문이면 N개 전부)
   const licInfo = await findLicensesByLsSubId(lsSubId)
+  // 본체 licenses 상태 변경이 실패했는지 — 앱 DB·시트 비활성화는 예전처럼 끝까지 하고, 맨 끝에서 알린다
+  let siteLicenseError: string | null = null
   if (licInfo) {
-    await admin
+    const { error: licErr } = await admin
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
       // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
       .neq('status', 'revoked')
+    if (licErr) siteLicenseError = licErr.message
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     for (const lic of licInfo.licenses) {
@@ -1378,6 +1395,9 @@ async function handlePaymentFailed(payload: LSWebhookPayload) {
 
   // 추천 커미션 반전(갱신 인보이스 대상). 실패한 갱신은 보통 적립 전이라 no-op이나, 매칭 시 reversed.
   await reverseCommissionsBySource('subscription_renewal', invoiceId)
+
+  // 본체 상태를 못 바꿨으면 500으로 알린다 → 결제사 재전송(같은 값 UPDATE라 다시 받아도 안전)
+  if (siteLicenseError) throw new Error(`결제 실패 라이선스 만료 처리 실패(본체): ${siteLicenseError}`)
 }
 
 // ─── subscription_paused / unpaused 핸들러 ───────────────────────────────────

@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import {
   pcTier, tierPcCount, isYmd, kstEndOfDayIso, kstYmd, kstDateTime, kstToday, kstMonth, addMonthsYmd, keyState,
-  csvCell,
 } from '../src/app/admin/gw-keys/_lib/keyRules.ts'
+import { csvCell } from '../src/lib/csv.ts'
 
 // PC 수 ↔ tier — 앱 DB 제약(^[0-9]{1,4}pc$) 안쪽만
 assert.equal(pcTier('30'), '30pc')

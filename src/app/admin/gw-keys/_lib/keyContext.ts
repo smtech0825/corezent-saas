@@ -9,6 +9,7 @@
  *        서버 전용.
  */
 
+import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { GwClient } from './gwDb'
 

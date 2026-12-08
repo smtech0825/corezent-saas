@@ -16,7 +16,8 @@ import { DEFAULT_INPUT } from '@/app/admin/org-license/_lib/orgLicenseFields'
 import {
   BTN_PRIMARY, BTN_SECONDARY, INPUT_CLS, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK, NOTE_WARN,
 } from '@/app/admin/gw-keys/_lib/formUi'
-import { csvCell, kstDateTime, kstEndOfDayIso } from '@/app/admin/gw-keys/_lib/keyRules'
+import { csvCell } from '@/lib/csv'
+import { kstDateTime, kstEndOfDayIso } from '@/app/admin/gw-keys/_lib/keyRules'
 import OrgFieldGrid from '../_components/OrgFieldGrid'
 import { bulkIssueOrgs, type BulkOrgResult } from '../actions'
 

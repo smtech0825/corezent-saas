@@ -7,13 +7,14 @@
  *        키는 이 화면을 벗어나도 목록에서 다시 볼 수 있다(앱 DB에 그대로 있다).
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import CopyButton from '@/components/common/CopyButton'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
-import { bulkIssueKeys, type BulkKeyInput, type BulkKeyResult } from '../actions'
-import { pcTier, addMonthsYmd, isYmd, kstDateTime, csvCell } from '../_lib/keyRules'
+import { csvCell } from '@/lib/csv'
+import { bulkIssueKeys, type BulkKeyInput, type BulkKeyResult } from './actions'
+import { pcTier, addMonthsYmd, isYmd, kstDateTime } from '../_lib/keyRules'
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT_CLS, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK } from '../_lib/formUi'
 
 const INITIAL: BulkKeyInput = { count: '1', pc: '1', expiryMode: 'months', expiryDate: '', months: '12', email: '', plan: '' }
@@ -22,6 +23,9 @@ export default function BulkKeyForm({ today }: { today: string }) {
   const [input, setInput] = useState<BulkKeyInput>(INITIAL)
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState<BulkKeyResult | null>(null)
+  // 발급 요청 번호 — 성공할 때까지 같은 번호를 쓴다. 응답을 못 받고 다시 눌러도 서버가 같은 요청임을 알아보고
+  // 두 번 만들지 않는다(new/actions.ts). 성공하면 비워서 다음 발급은 새 번호를 받는다.
+  const requestId = useRef<string | null>(null)
 
   const set = <K extends keyof BulkKeyInput>(key: K, value: BulkKeyInput[K]) => setInput((p) => ({ ...p, [key]: value }))
 
@@ -42,9 +46,13 @@ export default function BulkKeyForm({ today }: { today: string }) {
     const when = input.expiryMode === 'none' ? '기한 없음' : `${endYmd} 밤 12시까지`
     if (!confirm(`개인 라이선스 ${count}개를 지금 발급할까요?\n\nPC 수: ${input.pc}대\n만료: ${when}\n\n앱 DB에 바로 등록됩니다.`)) return
     setPending(true)
-    const res = await runAdminAction('개인 라이선스 발급', () => bulkIssueKeys(input))
+    const rid = (requestId.current ??= crypto.randomUUID())
+    const res = await runAdminAction('개인 라이선스 발급', () => bulkIssueKeys(input, rid))
     setPending(false)
-    if (res.status === 'ok' && res.created) setDone(res.created)
+    if (res.status === 'ok' && res.created) {
+      requestId.current = null
+      setDone(res.created)
+    }
   }
 
   /** CSV 내려받기 — 엑셀에서 한글이 깨지지 않게 BOM을 붙인다 */

@@ -2,7 +2,8 @@
 
 /**
  * @파일: admin/gw-keys/actions.ts
- * @설명: 개인 라이선스(앱 DB license_keys) 추가·수정 서버 기능 — 대량 발급, 한 줄 수정, 등록 PC 초기화.
+ * @설명: 개인 라이선스(앱 DB license_keys) 수정 서버 기능 — 한 줄 수정, 등록 PC 초기화.
+ *        (대량 발급은 new/actions.ts)
  *        ★ 쓰는 곳은 지니워크 라이선스 전용 DB다. 표 구조는 바꾸지 않고 값만 넣고 고친다.
  *        ★ 사이트 구매로 만들어진 키(본체 licenses에 같은 키가 있음)는 중지·다시 사용과 만료일을
  *          본체에도 맞춘다 — 본체의 '회수됨' 표시가 결제 웹훅이 키를 되살리지 못하게 막는 표시다.
@@ -12,107 +13,15 @@
 
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { newGenieWorkKey } from '@/lib/bank-transfer-license'
 import { maskSecret } from '@/lib/mask'
 import { gwClient, logLicenseAction, parseRowId, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow } from './_lib/gwDb'
 import { loadKeyContext, termsLockOf } from './_lib/keyContext'
 import {
-  pcTier, tierPcCount, kstEndOfDayIso, kstYmd, kstToday, addMonthsYmd, EMAIL_RE, PLAN_VALUES,
+  pcTier, tierPcCount, kstEndOfDayIso, kstYmd, parseEmail, PLAN_VALUES,
 } from './_lib/keyRules'
-
-/** 한 번에 만들 수 있는 개수 */
-const MAX_BULK = 100
 
 /** 실패 결과 한 줄 만들기 */
 const fail = (reason: string) => ({ status: 'failed' as const, reason })
-
-/** 메일 칸 확인 — 비우면 null, 형식이 틀리면 undefined */
-function parseEmail(raw: string): string | null | undefined {
-  const s = String(raw ?? '').trim()
-  if (s === '') return null
-  return s.length <= 254 && EMAIL_RE.test(s) ? s : undefined
-}
-
-// ─── 대량 발급 ───────────────────────────────────────────────────────────────
-
-export interface BulkKeyInput {
-  /** 개수(1~100) */ count: string
-  /** PC 수(1~9999) */ pc: string
-  /** 만료 방식 — 없음 / 날짜 지정 / 오늘부터 N개월 */ expiryMode: 'none' | 'date' | 'months'
-  expiryDate: string
-  months: string
-  /** 구매자 메일(선택 — 전체에 같은 값) */ email: string
-  /** 결제 주기(선택) */ plan: string
-}
-
-export interface BulkKeyResult { keys: string[]; tier: string; expiresAt: string | null }
-
-/**
- * @함수명: bulkIssueKeys
- * @설명: 개인 라이선스 키를 1~100개 한 번에 만듭니다. 한 문장으로 넣으므로 전부 들어가거나
- *        하나도 들어가지 않습니다. 키는 암호학적 난수(GW-XXXX-XXXX-XXXX)입니다.
- * @반환값: ok(만든 키 목록) / forbidden / failed(한국어 사유)
- */
-export async function bulkIssueKeys(input: BulkKeyInput): Promise<AdminActionResult<BulkKeyResult>> {
-  const denied = await guardAdmin()
-  if (denied) return denied
-
-  const count = Number(String(input.count ?? '').trim())
-  if (!Number.isInteger(count) || count < 1 || count > MAX_BULK) return fail(`개수는 1~${MAX_BULK} 사이 정수로 넣어 주세요.`)
-  const tier = pcTier(input.pc)
-  if (!tier) return fail('PC 수는 1~9,999 사이 정수로 넣어 주세요.')
-  const email = parseEmail(input.email)
-  if (email === undefined) return fail('구매자 메일 형식이 맞지 않습니다.')
-  if (!(PLAN_VALUES as readonly string[]).includes(input.plan)) return fail('결제 주기 값이 올바르지 않습니다.')
-
-  let expiresAt: string | null = null
-  if (input.expiryMode === 'date') {
-    expiresAt = kstEndOfDayIso(input.expiryDate)
-    if (!expiresAt) return fail('만료일을 날짜로 골라 주세요.')
-  } else if (input.expiryMode === 'months') {
-    const months = Number(String(input.months ?? '').trim())
-    if (!Number.isInteger(months) || months < 1 || months > 120) return fail('개월 수는 1~120 사이 정수로 넣어 주세요.')
-    expiresAt = kstEndOfDayIso(addMonthsYmd(kstToday(), months))
-  } else if (input.expiryMode !== 'none') {
-    return fail('만료 방식을 골라 주세요.')
-  }
-  // 이미 지난 날짜로 새 키를 만드는 것은 실수다(만들자마자 만료)
-  if (expiresAt && new Date(expiresAt).getTime() < Date.now()) return fail('만료일이 이미 지났습니다. 오늘 이후 날짜로 골라 주세요.')
-
-  const gw = gwClient()
-  if (!gw) return fail(GW_ENV_MISSING)
-
-  // 겹치는 키가 나오면(확률은 사실상 0) 전부 새로 뽑아 한 번만 다시 넣는다 — 최종 방어는 DB 유일 제약
-  let keys: string[] = []
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const set = new Set<string>()
-    while (set.size < count) set.add(newGenieWorkKey())
-    keys = [...set]
-    const rows = keys.map((k) => ({
-      license_key: k, tier, source: 'manual', buyer_email: email, expires_at: expiresAt,
-      is_active: true, product: 'geniework', plan: input.plan || null,
-    }))
-    const { data, error } = await gw.from('license_keys').insert(rows).select('license_key')
-    if (!error && (data ?? []).length === count) break
-    if (error && (error as { code?: string }).code === '23505' && attempt === 0) continue
-
-    // 응답이 끊겼어도 실제로는 들어갔을 수 있다 — 다시 읽어 전부 있으면 성공으로 본다(키를 잃지 않게)
-    const { data: after, error: afterErr } = await gw.from('license_keys').select('license_key').in('license_key', keys)
-    if (!afterErr && (after ?? []).length === count) break
-    // 다시 읽지 못했거나 일부만 보이면 "실패"라고 단정하지 않는다 — 다시 누르면 키가 두 벌 생긴다
-    if (afterErr || (after ?? []).length > 0) {
-      console.error('[gw-keys] 대량 발급 결과 확인 불가:', afterErr?.message ?? `${(after ?? []).length} / ${count}`)
-      return fail('발급 결과를 확인하지 못했습니다. 다시 누르기 전에 목록에서 방금 시각으로 만들어진 키가 있는지 먼저 봐 주세요.')
-    }
-    return dbFailure('개인 라이선스 발급', error)
-  }
-
-  await logLicenseAction('license.app_bulk_issue', `${count}건`, {
-    count, tier, expires_at: expiresAt, plan: input.plan || null, has_email: email !== null,
-    keys: keys.map((k) => maskSecret(k, 8)),
-  })
-  return { status: 'ok', created: { keys, tier, expiresAt } }
-}
 
 // ─── 한 줄 수정 ──────────────────────────────────────────────────────────────
 
@@ -215,7 +124,12 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
   let siteStatusChanged = false
   if ('is_active' in changes && ctx.site) {
     const next = patch.isActive ? 'active' : 'revoked'
-    const needs = patch.isActive ? ctx.site.status === 'revoked' : ctx.site.status !== 'revoked'
+    // 다시 켤 때: 회수 표시는 늘 풀고, 결제사가 '만료'로 바꿔 둔 표시는 만료일이 아직 남았을 때만 푼다
+    // (안 풀면 앱에서는 쓸 수 있는데 고객 화면에는 만료로 보인다. 만료일이 지났으면 만료가 맞으니 그대로 둔다)
+    const stillValid = finalExpiry === null || (msOf(finalExpiry) ?? 0) > Date.now()
+    const needs = patch.isActive
+      ? ctx.site.status === 'revoked' || (ctx.site.status === 'expired' && stillValid)
+      : ctx.site.status !== 'revoked'
     if (needs) {
       const { error } = await site.from('licenses').update({ status: next }).eq('id', ctx.site.licenseId)
       if (error) return dbFailure('사이트 라이선스 상태 변경', error)

@@ -3,9 +3,11 @@
  * @설명: 지니워크 라이선스 관리 화면(개인·기관)의 서버 공용 도우미 — 앱 DB 접속과 작업 기록.
  *        ★ 여기서 말하는 앱 DB = 지니워크 라이선스 전용 Supabase(GW_SUPABASE_*)다.
  *          지니스톡(LICENSE_SUPABASE_*)과 사이트 본체 DB가 아니다 — 접속은 이 함수로만 얻는다.
- *        서버 전용 — 서비스 키를 읽으므로 클라이언트 컴포넌트에서 import 금지.
+ *        서버 전용 — 서비스 키를 읽으므로 클라이언트 컴포넌트에서 import 금지
+ *        ('server-only' 표시가 있어, 브라우저 쪽 파일이 이 파일을 끌어오면 빌드가 실패한다).
  */
 
+import 'server-only'
 import { licenseClientFor } from '@/app/api/license/_lib_supabase'
 import { logAdminActivity, currentUserIdForLog } from '@/lib/adminActivityLog'
 
