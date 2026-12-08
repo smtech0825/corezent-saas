@@ -9,7 +9,7 @@
  *        ★ 수정 규칙 — 정본 SQL과 같은 뜻:
  *          · 추가 패키지 총액·남은 개월을 바꾸면 "충전"이다 → 기준 달을 이번 달(한국)로 바꾼다.
  *          · 저장하면 키(license_keys)의 PC 수·만료를 계약 값에 맞춘다
- *            (tier = PC 수 + 'pc', 만료 = 발급 함수가 넣는 값 — keyRules.orgExpiryIso, 메일 = 담당자 메일).
+ *            (tier = PC 수 + 'pc', 만료 = 종료일 밤 23:59:59 한국 시간 — keyRules.kstEndOfDayIso, 메일 = 담당자 메일).
  */
 
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
@@ -18,7 +18,7 @@ import { maskSecret, maskSecretsInText } from '@/lib/mask'
 import { type OrgLicenseInput, validateInput, v, n } from '@/app/admin/org-license/_lib/orgLicenseSql'
 import { toRpcArgs } from '@/app/admin/org-license/_lib/orgLicenseRpc'
 import { gwClient, logLicenseAction, parseRowId, GW_ENV_MISSING } from '@/app/admin/gw-keys/_lib/gwDb'
-import { orgExpiryIso, kstMonth } from '@/app/admin/gw-keys/_lib/keyRules'
+import { kstEndOfDayIso, kstMonth } from '@/app/admin/gw-keys/_lib/keyRules'
 import { type OrgRow, inputToColumns, sameValue, integersOk, isOrgStatus } from './_lib/orgRow'
 
 /** 추가 패키지 두 칸 — 이 값을 바꾸는 것이 충전이다 */
@@ -166,7 +166,7 @@ export async function updateOrg(
   // 키는 화면이 아니라 DB에서 읽은 값으로 고정한다(다른 기관의 줄을 고치는 일이 없게)
   const fixed: OrgLicenseInput = { ...input, license_key: key }
   if (!isOrgStatus(status)) return fail('상태 값이 올바르지 않습니다.')
-  const wantExpiry = orgExpiryIso(v(fixed, 'contract_end'))
+  const wantExpiry = kstEndOfDayIso(v(fixed, 'contract_end'))
   if (!wantExpiry) return fail('계약 종료일을 날짜로 골라 주세요.')
 
   // 지금 남은 추가 개월 — 서버 계산 함수 그대로(앱이 보는 값). 이 값과 화면 값이 다르면 충전이다

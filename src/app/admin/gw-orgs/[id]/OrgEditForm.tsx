@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
 import { type OrgLicenseInput, validateInput, calcPreview, won } from '@/app/admin/org-license/_lib/orgLicenseSql'
-import { kstDateTime, orgExpiryIso } from '@/app/admin/gw-keys/_lib/keyRules'
+import { kstDateTime, kstEndOfDayIso } from '@/app/admin/gw-keys/_lib/keyRules'
 import { BTN_PRIMARY, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK, NOTE_INFO } from '@/app/admin/gw-keys/_lib/formUi'
 import OrgFieldGrid from '../_components/OrgFieldGrid'
 import { ORG_STATUS_OPTIONS } from '../_lib/orgRow'
@@ -54,7 +54,7 @@ export default function OrgEditForm({ id, initial, initialStatus, storedLeft, st
   const pv = calcPreview(input)
 
   // 저장하면 키에 들어갈 값 — 서버(updateOrg)와 같은 규칙
-  const wantExpiry = orgExpiryIso(input.contract_end.trim())
+  const wantExpiry = kstEndOfDayIso(input.contract_end.trim())
   const wantEmail = input.contact_email.trim() || null
   const sameTime = (a: string | null, b: string | null) => (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null)
   const keyDiff: string[] = []
@@ -101,7 +101,7 @@ export default function OrgEditForm({ id, initial, initialStatus, storedLeft, st
           extra_package_krw: '이 칸이나 남은 개월을 바꾸면 충전으로 저장됩니다(이번 달부터 다시 셉니다).',
           extra_months_left: `지금 남은 개월입니다. 표에는 ${storedLeft}개월(기준 달 ${storedBaseMonth ?? '없음'})로 저장돼 있고, 달이 지날 때마다 서버가 줄여서 셉니다.`,
           contact_email: '키의 구매자 메일(buyer_email)도 같은 값으로 맞춥니다.',
-          contract_end: '키 만료는 종료일 다음 날 17:59:59(한국 시간)로 들어갑니다 — 발급 DB 함수가 넣는 값과 같습니다.',
+          contract_end: '키는 종료일 밤 23:59:59(한국 시간)까지 쓸 수 있습니다.',
         }}
       />
 

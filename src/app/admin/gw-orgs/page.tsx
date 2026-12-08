@@ -15,7 +15,7 @@ import EmptyState from '@/components/common/EmptyState'
 import Pagination from '@/components/common/Pagination'
 import { FilterPills, makeListHref, firstParam as first } from '@/app/admin/_components/ListFilterParts'
 import { gwClient, GW_ENV_MISSING } from '@/app/admin/gw-keys/_lib/gwDb'
-import { keyState, kstDateTime, orgExpiryIso, KEY_STATE_VIEW } from '@/app/admin/gw-keys/_lib/keyRules'
+import { keyState, kstDateTime, kstEndOfDayIso, KEY_STATE_VIEW } from '@/app/admin/gw-keys/_lib/keyRules'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/app/admin/gw-keys/_lib/formUi'
 import { ORG_COLUMNS, ORG_COLUMN_LABEL, ORG_STATUS_OPTIONS, type OrgRow, type OrgColumn } from './_lib/orgRow'
 
@@ -152,8 +152,8 @@ export default async function GwOrgsPage({
                 {rows.map((r) => {
                   const k = Array.isArray(r.license_keys) ? r.license_keys[0] : r.license_keys
                   const st = k ? KEY_STATE_VIEW[keyState(k.is_active, k.expires_at, now)] : null
-                  // 계약 값과 키 값이 어긋났는지 — 발급 함수 규칙(PC 수 + 'pc', 만료 = orgExpiryIso)
-                  const wantExp = r.contract_end ? orgExpiryIso(r.contract_end) : null
+                  // 계약 값과 키 값이 어긋났는지 — 발급 함수 규칙(PC 수 + 'pc', 만료 = kstEndOfDayIso)
+                  const wantExp = r.contract_end ? kstEndOfDayIso(r.contract_end) : null
                   const tierOff = k ? k.tier !== `${r.pc_count}pc` : false
                   const expOff = k && wantExp ? (k.expires_at ? new Date(k.expires_at).getTime() : null) !== new Date(wantExp).getTime() : false
                   return (
