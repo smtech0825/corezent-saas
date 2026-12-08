@@ -13,6 +13,8 @@
 --          직접 조회로 확인됨(tier CHECK도 ^[0-9]{1,4}pc$ 로 확인). 호출은 service_role만.
 -- 관례   : 006_geniework_tester_ai_rpc.sql 과 동일(SECURITY DEFINER·search_path·REVOKE)
 -- ★ 실행은 운영자(대표님)가 해당 프로젝트 SQL Editor에서 직접 한다.
+-- ⚠️ 2026-12-08: 아래 만료 식은 009_geniework_org_expiry_kst.sql 이 바로잡았다(운영 적용됨).
+--    이 파일만 다시 실행하면 만료가 예전 값(종료일 다음 날 17:59:59)으로 돌아간다 — 반드시 009를 이어서 실행할 것.
 -- ════════════════════════════════════════════════════════════════════════
 
 CREATE OR REPLACE FUNCTION issue_org_license(
