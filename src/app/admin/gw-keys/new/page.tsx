@@ -1,7 +1,7 @@
 /**
  * @파일: admin/gw-keys/new/page.tsx
  * @설명: 개인 라이선스 추가 — 1~100개를 한 번에 만든다(앱 DB license_keys에 바로 들어간다).
- *        실제 처리는 ../actions.ts의 bulkIssueKeys, 화면은 BulkKeyForm.
+ *        실제 처리는 ./actions.ts의 bulkIssueKeys, 화면은 BulkKeyForm.
  */
 
 import Link from 'next/link'

@@ -14,6 +14,17 @@ const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 /** 메일 형식 — 기관 발급 정본(orgLicenseSql.validateInput)과 같은 규칙 */
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+/**
+ * @함수명: parseEmail
+ * @설명: 메일 칸을 확인합니다.
+ * @반환값: 비우면 null, 올바르면 다듬은 메일, 형식이 틀리면 undefined
+ */
+export function parseEmail(raw: unknown): string | null | undefined {
+  const s = String(raw ?? '').trim()
+  if (s === '') return null
+  return s.length <= 254 && EMAIL_RE.test(s) ? s : undefined
+}
+
 /** 결제 주기 칸(plan)에 넣을 수 있는 값 — DB CHECK: NULL·monthly·yearly */
 export const PLAN_VALUES = ['', 'monthly', 'yearly'] as const
 export type PlanValue = (typeof PLAN_VALUES)[number]
@@ -62,15 +73,6 @@ export function isYmd(value: unknown): boolean {
 export function kstEndOfDayIso(ymd: string): string | null {
   if (!isYmd(ymd)) return null
   return new Date(`${ymd}T23:59:59+09:00`).toISOString()
-}
-
-/**
- * @함수명: csvCell
- * @설명: CSV 한 칸 — 따옴표로 감싸고, 엑셀이 수식으로 읽는 첫 글자(= + - @)는 앞에 '를 붙여 막는다.
- */
-export function csvCell(value: string): string {
-  const s = /^[=+\-@]/.test(value) ? `'${value}` : value
-  return `"${s.replace(/"/g, '""')}"`
 }
 
 /** 저장된 시각을 한국 날짜('YYYY-MM-DD')로 — 값이 없으면 빈 문자열 */

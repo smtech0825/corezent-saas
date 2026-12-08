@@ -12,6 +12,7 @@ import { requireAdminOrThrow } from '@/lib/require-admin'
 import { revalidatePath } from 'next/cache'
 import { logAdminActivity } from '@/lib/adminActivityLog'
 import { fetchUserList } from './query'
+import { csvCell } from '@/lib/csv'
 
 /** 역할 변경 */
 export async function changeRole(userId: string, newRole: string) {
@@ -78,19 +79,6 @@ export async function withdrawUser(userId: string): Promise<{ error?: string }> 
 export type ExportCsvResult =
   | { ok: true; csv: string; count: number }
   | { ok: false; reason: string }
-
-/**
- * @함수명: csvCell
- * @설명: CSV 한 칸을 안전하게 만듭니다 — 따옴표 감싸기 + 내부 따옴표 이중화,
- *        엑셀 수식 인젝션 방어(=,+,-,@ 로 시작하면 ' 접두).
- * @매개변수: v - 칸에 넣을 값
- * @반환값: CSV에 그대로 넣을 문자열
- */
-function csvCell(v: string): string {
-  let s = v.replace(/[\r\n\t]+/g, ' ')
-  if (/^[=+\-@]/.test(s)) s = `'${s}`
-  return `"${s.replace(/"/g, '""')}"`
-}
 
 /**
  * @함수명: exportUsersCsv

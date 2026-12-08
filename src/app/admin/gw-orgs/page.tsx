@@ -17,6 +17,7 @@ import { FilterPills, makeListHref, firstParam as first } from '@/app/admin/_com
 import { gwClient, GW_ENV_MISSING } from '@/app/admin/gw-keys/_lib/gwDb'
 import { keyState, kstDateTime, kstEndOfDayIso, KEY_STATE_VIEW } from '@/app/admin/gw-keys/_lib/keyRules'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/app/admin/gw-keys/_lib/formUi'
+import { searchOrgs } from '@/app/admin/gw-keys/search-actions'
 import { ORG_COLUMNS, ORG_COLUMN_LABEL, ORG_STATUS_OPTIONS, type OrgRow, type OrgColumn } from './_lib/orgRow'
 
 export const dynamic = 'force-dynamic'
@@ -109,7 +110,8 @@ export default async function GwOrgsPage({
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <FilterPills basePath={BASE_PATH} label="상태" options={STATUS_OPTIONS} current={status} paramKey="status" params={params} />
-        <form action={BASE_PATH} method="get" className="flex items-center gap-1.5">
+        {/* 검색어는 주소가 아니라 요청 본문으로 보낸다 — 키 전체를 넣으면 상세 화면으로 바로 간다 */}
+        <form action={searchOrgs} className="flex items-center gap-1.5">
           {status && <input type="hidden" name="status" value={status} />}
           <input type="search" name="q" defaultValue={q} placeholder="기관명·키·담당자·사업자번호" aria-label="기관 라이선스 검색"
             className="w-56 bg-paper border border-rule rounded-full px-3 py-1 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-mark" />
