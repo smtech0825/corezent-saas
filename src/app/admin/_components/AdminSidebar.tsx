@@ -19,6 +19,8 @@ import {
   MessageSquare,
   Inbox,
   Landmark,
+  KeyRound,
+  Building2,
   Settings,
   LogOut,
   X,
@@ -65,6 +67,9 @@ const mainNav: NavItem[] = [
   // 기관 발급 — 견적 요청 다음(견적→계약→발급 흐름). 운영 도구가 아닌 업무 화면이라
   // 시스템 그룹이 아니라 관리자 그룹에 둔다.
   { label: '기관 발급',  href: '/admin/org-license', icon: Landmark },
+  // 지니워크 라이선스 DB 원격 관리 — 표 두 개를 화면 두 개로 따로 본다(개인 = license_keys, 기관 = gw_org_licenses)
+  { label: '개인 라이선스', href: '/admin/gw-keys', icon: KeyRound },
+  { label: '기관 라이선스', href: '/admin/gw-orgs', icon: Building2 },
 ]
 
 const frontendNav: NavItem[] = [

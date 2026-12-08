@@ -34,6 +34,9 @@ export const DAYS_OPTIONS = [
 // 동작 코드 → 한글 라벨. 없는 코드는 화면이 원문 그대로 보여준다(기록을 가공하지 않는다).
 export const ACTION_LABELS: Record<string, string> = {
   'license.revoke':              '라이선스 회수',
+  'license.app_bulk_issue':      '개인 라이선스 발급',
+  'license.app_update':          '개인 라이선스 수정',
+  'license.app_hwid_reset':      '등록 PC 초기화',
   'order.refund':                '주문 환불 처리',
   'order.confirm_deposit':       '입금 확인',
   'order.resend_license':        '라이선스 메일 다시 보내기',
@@ -50,6 +53,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'product.toggle_active':       '제품 활성/비활성',
   'product.reorder':             '제품 순서 변경',
   'org_license.issue':           '기관 라이선스 발급',
+  'org_license.bulk_issue':      '기관 라이선스 여러 곳 발급',
+  'org_license.update':          '기관 라이선스 수정',
   'changelog.create':            '변경 이력 추가',
   'changelog.update':            '변경 이력 수정',
   'changelog.delete':            '변경 이력 삭제',

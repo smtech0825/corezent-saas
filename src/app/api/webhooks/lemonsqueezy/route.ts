@@ -346,10 +346,11 @@ async function findUserId(
 
 // ─── 구독 ID로 연결된 라이선스 목록 조회 (Sheets/라이선스 DB 동기화용) ─────────
 // 수량 N 주문은 한 주문에 라이선스가 N개 — 전부 반환한다 (created_at 순).
+// status도 함께 돌려준다 — 관리자가 회수·중지한 키(revoked)를 갱신 통지가 되살리지 않게 거르는 데 쓴다.
 
 async function findLicensesByLsSubId(
   lsSubId: string,
-): Promise<{ orderId: string; licenses: { licenseId: string; serialKey: string }[] } | null> {
+): Promise<{ orderId: string; licenses: { licenseId: string; serialKey: string; status: string }[] } | null> {
   const admin = createAdminClient()
   const { data: sub } = await admin
     .from('subscriptions')
@@ -360,14 +361,16 @@ async function findLicensesByLsSubId(
 
   const { data: lics } = await admin
     .from('licenses')
-    .select('id, serial_key')
+    .select('id, serial_key, status')
     .eq('order_id', sub.order_id)
     .order('created_at', { ascending: true })
   if (!lics || lics.length === 0) return null
 
   return {
     orderId: sub.order_id,
-    licenses: lics.map((l) => ({ licenseId: l.id as string, serialKey: l.serial_key as string })),
+    licenses: lics.map((l) => ({
+      licenseId: l.id as string, serialKey: l.serial_key as string, status: String(l.status ?? ''),
+    })),
   }
 }
 
@@ -1048,9 +1051,17 @@ async function handleSubscriptionUpdated(payload: LSWebhookPayload) {
       // 상태는 활성일 때만 되살린다 — expired 통지가 뒤늦게 와도 대시보드가 '활성'으로 돌아가지 않게
       .update({ expires_at: attrs.renews_at, ...(newStatus === 'active' ? { status: 'active' } : {}) })
       .eq('order_id', licInfo.orderId)
+      // 관리자가 회수·중지한 키는 건드리지 않는다 — 조건이 없으면 다음 갱신 통지가 회수를 되살린다
+      .neq('status', 'revoked')
 
     // 키별 라우팅: 어느 라이선스 DB(공유+GW)에 있는지 찾아 그 DB로 동기화, 없으면 GeniePost(Sheets)
     for (const lic of licInfo.licenses) {
+      // 회수·중지된 키는 앱 DB·시트도 그대로 둔다(만료일 갱신·다시 켜기 모두 건너뜀).
+      // 다시 쓰게 하려면 관리자가 직접 「다시 사용」으로 풀어야 한다.
+      if (lic.status === 'revoked') {
+        console.log(`[LS Webhook] 회수·중지된 키라 갱신 동기화 건너뜀: ${maskSecret(lic.serialKey, 8)}`)
+        continue
+      }
       const found = await supaFindLicenseInAnyDb(lic.serialKey)
       if (found) {
         // GenieStock/GenieWork 경로 — 찾은 DB(found.db)에 만료일/활성 동기화
@@ -1280,6 +1291,8 @@ async function handleSubscriptionCancelled(payload: LSWebhookPayload) {
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
+      // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
+      .neq('status', 'revoked')
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     // 키별 라우팅: 양쪽 DB(공유+GW)에서 키를 찾아 그 DB로 비활성화, 없으면 GeniePost(Sheets)
@@ -1346,6 +1359,8 @@ async function handlePaymentFailed(payload: LSWebhookPayload) {
       .from('licenses')
       .update({ status: 'expired' })
       .eq('order_id', licInfo.orderId)
+      // 회수 표시는 덮지 않는다 — expired로 바뀌면 다음 결제 성공 통지가 회수한 키를 되살린다
+      .neq('status', 'revoked')
 
     // 동기화 실패는 삼키지 않고 전파 → 500 → LS 재전송(멱등 비활성화라 재전송 안전)
     for (const lic of licInfo.licenses) {
