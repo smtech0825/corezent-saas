@@ -3,6 +3,8 @@
  * @설명: 보안·개인정보 안내(신뢰 센터) — 기관 보안 검토 담당자가 도입 전에 확인하는 내용을 한 페이지로.
  *        ⚠️ 문구 원칙: 「외부 전송 없음」처럼 사실과 다른 표현을 쓰지 않는다.
  *        당사 서버로 안 가는 것과 AI 회사로 가는 것을 반드시 나눠 적는다.
+ *        ★ 예외: 무료 체험 키는 AI 요청이 당사 중계 서버(GW 서울 tester-ai-proxy)를 거쳐 당사 계정으로
+ *        Anthropic에 간다(내용 저장 없음·사용량만 기록). 「당사 서버를 거치지 않는다」는 본인 키에만 쓴다(2026-12-09).
  *        근거는 prompts/지니워크_제품정보_마스터.md §3-4·§5(정본)와 /api/license/validate 실제 요청 필드.
  *        DB를 읽지 않는 정적 콘텐츠지만 Navbar·Footer가 설정을 조회하므로 다른 공개 페이지와 같은 렌더 방식을 쓴다.
  */
@@ -47,6 +49,10 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
     q: 'AI 회사는요?',
     a: '사용자 본인 명의 AI 계정으로 호출합니다. 해당 AI 회사의 데이터 처리 정책이 적용되며, 유료 등급 키 사용을 권장합니다.',
   },
+  {
+    q: '무료 체험 중에도 같나요?',
+    a: '체험 키로 쓰는 AI 요청은 당사 중계 서버를 거쳐 당사 체험용 계정으로 AI 회사에 전달됩니다. 요청 내용은 저장하지 않고 사용량만 기록합니다.',
+  },
   { q: '인터넷이 필요한가요?', a: 'AI를 쓰므로 인터넷 연결이 필요합니다.' },
   {
     q: '감사에서 문제되지 않나요?',
@@ -83,9 +89,10 @@ export default function SecurityPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className={CARD}>
               <p className="text-xs text-ink-faint mb-2">CoreZent 서버</p>
-              <p className="text-base font-bold text-ink mb-2">작성한 문서를 받지 않습니다</p>
+              <p className="text-base font-bold text-ink mb-2">작성한 문서를 저장하지 않습니다</p>
               <p className="text-base text-ink-soft leading-relaxed">
-                문서 내용과 AI 키는 당사 서버를 거치지 않습니다. 서버가 받는 것은 라이선스 인증 값뿐입니다.
+                본인 AI 키로 쓰면 문서 내용과 AI 키는 당사 서버를 거치지 않습니다. 서버가 받는 것은 라이선스 인증 값뿐입니다.
+                무료 체험 키는 예외로, AI 요청이 당사 중계 서버를 거칩니다(내용은 저장하지 않음).
               </p>
             </div>
             <div className={CARD}>
@@ -93,6 +100,7 @@ export default function SecurityPage() {
               <p className="text-base font-bold text-ink mb-2">가린 글자가 전송됩니다</p>
               <p className="text-base text-ink-soft leading-relaxed">
                 문서를 만들려면 AI 호출이 필요합니다. 개인정보를 가린 글자가 본인 명의 AI 계정으로 전송됩니다.
+                무료 체험 중에는 당사 체험용 계정으로 전송됩니다.
               </p>
             </div>
             <div className={CARD}>
@@ -190,9 +198,14 @@ export default function SecurityPage() {
           <SectionHeader label="키와 인증" title="AI 키와 라이선스는 이렇게 다룹니다" />
           <div className="space-y-4 text-base text-ink-soft leading-relaxed">
             <p>
-              <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱이 자체 AI 키를 갖고 있지 않습니다.
+              <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
               문서 작성에는 Claude 키가, 자료·법령 조회에는 Gemini 키가 필요합니다. 등록한 키는 그 PC에만 암호화되어
               저장되며 당사 서버로 전송되지 않습니다. AI 사용 내역과 비용은 사용하시는 분의 계정에서 관리됩니다.
+            </p>
+            <p>
+              <b className="text-ink">무료 체험 키는 당사 중계 서버를 거칩니다.</b> 체험 키로 쓰는 AI 요청은 당사 중계 서버(대한민국 서울)를
+              거쳐 당사 체험용 계정으로 AI 회사(Anthropic)에 전달됩니다. 요청 내용은 저장하지 않고, 체험 한도 관리를 위해
+              사용량(모델·토큰 수·금액)만 기록합니다. 대외비 자료는 본인 AI 키를 등록한 뒤 다루시길 권합니다.
             </p>
             <p>
               <b className="text-ink">라이선스 인증 때는 두 가지만 서버로 갑니다.</b> 라이선스 키와 PC 고유번호입니다.

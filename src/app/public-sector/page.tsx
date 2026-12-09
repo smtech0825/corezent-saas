@@ -317,8 +317,9 @@ export default async function PublicSectorPage() {
           <SectionHeader label="보안" title="어떻게 동작하는지 그대로 말씀드립니다" />
           <div className="space-y-4 text-base text-ink-soft leading-relaxed">
             <p>
-              <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱이 자체 AI 키를 갖고 있지 않습니다.
+              <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
               등록한 키는 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않습니다.
+              (무료 체험 키만 예외로, AI 요청이 당사 중계 서버를 거칩니다.)
               AI 사용 내역과 비용은 사용하시는 분의 계정에서 관리됩니다.
             </p>
             <p>
