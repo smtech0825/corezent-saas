@@ -16,6 +16,7 @@ import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import StatCard from '@/components/common/StatCard'
 import InitialAvatar from '@/components/common/InitialAvatar'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -85,6 +86,7 @@ const orderStatusLabel: Record<string, string> = {
 }
 
 export default async function AdminPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   // ── UTC 기준 날짜 경계 (서버 타임존 무관) ─────────────────────

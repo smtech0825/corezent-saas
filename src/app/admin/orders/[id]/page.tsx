@@ -15,6 +15,7 @@ import OrderActions from './OrderActions'
 import OrgInfoSection from './OrgInfoSection'
 import ResendLicenseButton from './ResendLicenseButton'
 import PageContainer from '@/components/common/PageContainer'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,6 +61,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
   const { id } = await params
   const admin = createAdminClient()
 

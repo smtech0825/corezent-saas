@@ -7,12 +7,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sumAndFormat, DEFAULT_CURRENCY } from '@/lib/money'
 import OrderTable from './OrderTable'
 import type { Order } from './OrderTable'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: '주문 관리' }
 
 export default async function OrdersPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   // subscriptions JOIN — current_period_end(만료일) + billing_interval(Period),

@@ -10,12 +10,14 @@ import AboutManager from './AboutManager'
 import PageContainer from '@/components/common/PageContainer'
 import SaveAndViewButton from '@/app/admin/content/_components/SaveAndViewButton'
 import { updateHero, createStat, updateStat, deleteStat, createBlock, updateBlock, deleteBlock } from './actions'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: '소개 페이지 편집' }
 
 export default async function AboutAdminPage() {
+  await requireAdminPage()
   const c = createAdminClient()
 
   const [contentRes, statsRes, blocksRes] = await Promise.all([

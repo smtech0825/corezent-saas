@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import SectionsManager from './SectionsManager'
 import PageContainer from '@/components/common/PageContainer'
 import SaveAndViewButton from '@/app/admin/content/_components/SaveAndViewButton'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +27,7 @@ const defaultSections = [
 ]
 
 export default async function SectionsPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   // label은 DB 값 대신 코드의 defaultSections를 정본으로 사용 (구 한글 레이블 방지)

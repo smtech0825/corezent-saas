@@ -17,6 +17,7 @@ import EmptyState from '@/components/common/EmptyState'
 import { supportCategoryLabel } from '@/lib/support-categories'
 import { safeDownloadName } from '@/lib/attachment'
 import { logAdminActivity, currentUserIdForLog } from '@/lib/adminActivityLog'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +41,7 @@ export default async function TicketDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
   const { id } = await params
   const adminClient = createAdminClient()
 

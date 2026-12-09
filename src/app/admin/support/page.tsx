@@ -10,6 +10,7 @@ import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import { parsePageParam } from '@/lib/validate'
 import { supportCategoryLabel } from '@/lib/support-categories'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +40,7 @@ export default async function SupportPage({
 }: {
   searchParams: Promise<{ status?: string; page?: string }>
 }) {
+  await requireAdminPage()
   const { status, page: pageStr } = await searchParams
   const page = parsePageParam(pageStr)
   const offset = (page - 1) * PAGE_SIZE

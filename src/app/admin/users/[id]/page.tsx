@@ -12,6 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { formatMoney } from '@/lib/money'
 import { formatBizRegNo } from '@/lib/bizRegNo'
 import PageContainer from '@/components/common/PageContainer'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,6 +56,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
   const { id } = await params
   const admin = createAdminClient()
 

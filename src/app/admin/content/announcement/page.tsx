@@ -10,6 +10,7 @@ import PageContainer from '@/components/common/PageContainer'
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { BANNER_DEFAULTS } from '@/lib/front-defaults'
 import { logAdminActivity, diffKeyChanges, buildChangeDetail, currentUserIdForLog } from '@/lib/adminActivityLog'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,7 @@ const bannerKeys = [
 // 영어로 덮이는" 사고가 나므로, 여기서 다른 문구를 정의하지 않는다.
 
 export default async function AnnouncementAdminPage() {
+  await requireAdminPage()
   const client = createAdminClient()
   const { data } = await client
     .from('front_content')

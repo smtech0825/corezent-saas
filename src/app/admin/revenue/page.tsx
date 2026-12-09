@@ -15,12 +15,14 @@ import { TrendingUp, ShoppingBag, RotateCcw, Repeat, Percent } from 'lucide-reac
 import PageContainer from '@/components/common/PageContainer'
 import StatCard from '@/components/common/StatCard'
 import EmptyState from '@/components/common/EmptyState'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: '매출 리포트' }
 
 export default async function RevenuePage() {
+  await requireAdminPage()
   const admin = createAdminClient()
 
   // PostgREST 기본 1000행 상한을 넘겨도 정확히 집계하도록 range로 전량 수집(과소집계 방지).
