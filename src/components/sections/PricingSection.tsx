@@ -83,7 +83,7 @@ function PricingCard({ product, annual, userId, affiliateRef, highlighted }: Car
         : 'border border-rule shadow-[0_1px_2px_rgba(35,39,46,0.05)]'
     }`}>
       {highlighted && (
-        <span className="absolute -top-3 left-7 inline-flex items-center rounded border-[1.5px] border-pen bg-paper px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-wider text-pen">
+        <span className="absolute -top-3 left-7 inline-flex items-center rounded border-[1.5px] border-pen bg-paper px-2.5 py-0.5 font-sans text-xs font-bold tracking-wider text-pen">
           추천
         </span>
       )}

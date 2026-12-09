@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: '고객지원 티켓 상세' }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     month: 'short', day: 'numeric', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })

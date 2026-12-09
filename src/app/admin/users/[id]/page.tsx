@@ -20,7 +20,7 @@ export const metadata = { title: '사용자 상세' }
 
 function fmtDate(d: string | null): string {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /** 라이선스 키 마스킹 — 앞 8자만 */

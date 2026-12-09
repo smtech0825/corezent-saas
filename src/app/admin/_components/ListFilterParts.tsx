@@ -43,7 +43,7 @@ export function firstParam(v: string | string[] | undefined): string {
  * @반환값: 한국어 로케일 시각 문자열
  */
 export function fmtLogDateTime(d: string): string {
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

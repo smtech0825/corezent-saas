@@ -67,7 +67,7 @@ export default function ProcurementBadge({
   const sm = size === 'sm'
   // 좁은 카드에서는 글자·여백·세로선을 한 단계 줄인다. 색과 구조는 그대로.
   const sizeCls = sm
-    ? 'gap-x-1.5 gap-y-0.5 px-2 py-1 text-[11px] border-l-2'
+    ? 'gap-x-1.5 gap-y-0.5 px-2 py-1 text-xs border-l-2'
     : 'gap-x-2 gap-y-1 px-2.5 py-1.5 text-xs border-l-[3px]'
   // 번호는 항목명보다 한 단계 큰 글자 — 담당자가 찾는 값이 먼저 읽히게 한다
   const numberCls = sm ? 'text-xs' : 'text-sm'

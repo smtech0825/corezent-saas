@@ -144,7 +144,7 @@ export async function exportUsersCsv(input: { q?: string; sort?: string }): Prom
     u.email,
     roleLabel[u.role] ?? u.role,
     statusLabel[u.status] ?? u.status,
-    new Date(u.created_at).toLocaleDateString('ko-KR'),
+    new Date(u.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }),
   ].map(csvCell).join(','))
 
   // ﻿ = UTF-8 BOM — 엑셀 한글 깨짐 방지

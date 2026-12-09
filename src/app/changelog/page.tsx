@@ -226,7 +226,7 @@ export default async function ChangelogPage({
                               </span>
                             )}
                             <span className="text-sm text-ink-faint">
-                              {new Date(cl.release_date).toLocaleDateString('ko-KR', {
+                              {new Date(cl.release_date).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul',
                                 year: 'numeric', month: 'long', day: 'numeric',
                               })}
                             </span>

@@ -195,7 +195,7 @@ export default async function PublicSectorPage() {
 
         {/* 대수별 요금 — DB 옵션 행을 그대로 읽어 그린다 */}
         <Section width="content">
-          <SectionHeader label="요금" title="대수별 요금" sub="관리자에 등록된 옵션을 그대로 표시합니다." />
+          <SectionHeader label="요금" title="대수별 요금" sub="PC 대수별 월·연 요금입니다(VAT 포함)." />
           {tables.length === 0 ? (
             <p className="text-base text-ink-soft text-center">
               현재 표시할 대수별 옵션이 없습니다.{' '}
@@ -236,7 +236,7 @@ export default async function PublicSectorPage() {
                 </div>
               ))}
               <p className="text-xs text-ink-faint">
-                요금 페이지와 같은 값을 표시합니다. 기관 구매 시 필요한 조건은 견적서로 안내드립니다.
+                기관 구매 시 필요한 조건은 견적서로 안내드립니다.
               </p>
             </div>
           )}

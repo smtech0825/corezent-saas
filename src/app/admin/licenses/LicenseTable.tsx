@@ -32,7 +32,7 @@ const PAGE_SIZE = 15
 // 갱신·만료 일시 — 날짜 + 시:분 (없으면 '—')
 function fmtDateTime(d: string | null) {
   if (!d) return '—'
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

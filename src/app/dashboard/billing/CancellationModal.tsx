@@ -64,7 +64,7 @@ export default function CancellationModal({
   cancelling, onKeep, onConfirm,
 }: ModalProps) {
   const fmtDate = target.currentPeriodEnd
-    ? new Date(target.currentPeriodEnd).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', year: 'numeric' })
+    ? new Date(target.currentPeriodEnd).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', year: 'numeric' })
     : null
 
   const canSubmit = !!selectedReason && !cancelling

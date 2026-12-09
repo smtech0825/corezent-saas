@@ -38,7 +38,7 @@ export default function HowItWorksSection({ steps }: Props) {
           <thead>
             <tr>
               <th className="border border-ink bg-paper-shade px-3 py-2.5 text-center font-sans font-bold text-[13px] tracking-wider w-14">순서</th>
-              <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider w-36">단계</th>
+              <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider w-24 sm:w-36">단계</th>
               <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider">내용</th>
             </tr>
           </thead>
@@ -46,7 +46,7 @@ export default function HowItWorksSection({ steps }: Props) {
             {items.map((step, idx) => (
               <tr key={step.id}>
                 <td className="border border-ink px-3 py-3 text-center font-mono font-semibold text-ink">{idx + 1}</td>
-                <td className="border border-ink px-4 py-3 font-serif font-bold text-ink whitespace-nowrap">{step.title}</td>
+                <td className="border border-ink px-4 py-3 font-serif font-bold text-ink sm:whitespace-nowrap">{step.title}</td>
                 <td className="border border-ink px-4 py-3 text-ink-soft break-keep">{step.description}</td>
               </tr>
             ))}

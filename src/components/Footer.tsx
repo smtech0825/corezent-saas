@@ -16,7 +16,7 @@ const footerLinks = {
     { label: '회사소개', href: '/about' },
   ],
   자료: [
-    { label: '사용 설명서', href: 'https://sites.google.com/view/corezent' },
+    { label: '사용 설명서', href: '/manual' }, // 예전 구글 사이트는 내용이 비어 있었다
     { label: '보안·개인정보', href: '/security' },
     { label: '고객지원', href: '/dashboard/support' },
   ],
@@ -48,10 +48,11 @@ export default async function Footer() {
   return (
     <footer className="border-t-2 border-ink bg-paper-shade/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 sm:gap-10">
+        {/* 태블릿(md)은 브랜드를 한 줄 위에 두고 링크 4칸을 나란히 — 5칸이면 브랜드 소개가 4줄로 찌그러졌다 */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8 sm:gap-10">
 
           {/* 브랜드 */}
-          <div className="col-span-2 sm:col-span-3 md:col-span-1">
+          <div className="col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-1">
             <div className="flex items-center gap-2 font-bold text-lg text-ink mb-4">
               <span className="w-7 h-7 rounded border-[1.5px] border-seal flex items-center justify-center text-seal text-sm font-black -rotate-3">C</span>
               CoreZent
@@ -72,7 +73,8 @@ export default async function Footer() {
               <ul className="space-y-0.5 -my-2">
                 {links.map((link) => (
                   <li key={link.label}>
-                    {link.href.startsWith('http') ? (
+                    {/* /manual은 페이지가 아니라 HTML을 중계하는 라우트라 Link 대신 새 탭 a로 연다 */}
+                    {link.href.startsWith('http') || link.href === '/manual' ? (
                       <a
                         href={link.href}
                         target="_blank"

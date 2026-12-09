@@ -59,17 +59,17 @@ export const BADGE_STYLES: Record<string, string> = {
 /** 페이퍼(공문서) 테마 상품 뱃지 색상 — 퍼블릭 라이트 페이지 전용 */
 export const PRODUCT_BADGE_COLORS_PAPER: Record<string, string> = {
   blue:   'text-pen bg-pen/5 border-pen/40',
-  green:  'text-emerald-700 bg-emerald-50 border-emerald-300',
+  green:  'text-ok bg-ok-soft border-ok/40', // 상태 토큰(ok) — Tailwind 기본 팔레트 대신
   yellow: 'text-amber-700 bg-amber-50 border-amber-300',
 }
 
 /** 페이퍼 테마 카테고리 뱃지 — 퍼블릭 라이트 페이지 전용 */
 export const CATEGORY_BADGE_PAPER: Record<string, string> = {
-  desktop:            'bg-violet-50 text-violet-700 border-violet-300',
+  desktop:            'bg-info-soft text-info border-info/40', // 보라색이 페이퍼 화면에서 튀어 토큰으로
   'web-tool':         'bg-pen/5 text-pen border-pen/40',
   web:                'bg-pen/5 text-pen border-pen/40',
   'chrome-extension': 'bg-amber-50 text-amber-700 border-amber-300',
-  mobile:             'bg-emerald-50 text-emerald-700 border-emerald-300',
+  mobile:             'bg-ok-soft text-ok border-ok/40',
 }
 
 /** 카테고리 배지 색상 — admin/products와 동일한 팔레트 */

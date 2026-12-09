@@ -24,7 +24,7 @@ export const metadata = { title: '주문 상세' }
 /** 날짜+시각 표기 (없으면 "—") */
 function fmtDateTime(d: string | null): string {
   if (!d) return '—'
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

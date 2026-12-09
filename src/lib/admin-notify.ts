@@ -14,6 +14,7 @@
 import { createAdminClient } from './supabase/admin'
 import { sendEmail } from './email'
 import { logNotification } from './notification-log'
+import { formatDateTimeKR } from './datetime'
 
 /** 알림 종류 — 켬/끔 스위치(front_settings notify_*)와 기록의 분류 키 */
 export type AdminNotifyKind = 'new_order' | 'new_ticket' | 'license_issue'
@@ -134,7 +135,8 @@ export async function notifyAdmin(input: {
 /**
  * @함수명: notifyNewOrder
  * @설명: 새 주문 알림 — 카드·계좌이체 공통. 주문 하나당 한 통(묶지 않는다).
- *        계좌이체는 "대표님이 직접 라이선스를 발급해야 한다"가 제목·본문에서 드러난다.
+ *        계좌이체는 "입금 확인 후 [결제 확인]을 눌러야 한다"가 제목·본문에서 드러난다.
+ *        (2026-12-07부터 지니워크는 [결제 확인] 때 자동 발급 — "수동 발급 필요"라고 쓰면 이중 발급을 부른다)
  *        ⚠️ 라이선스 키·카드 정보는 넣지 않는다. 금액은 주문에 저장된 값 그대로(재계산 없음).
  * @매개변수: orderId - 내부 주문 id / productName - 상품명 / quantity - 수량
  *           amountLabel - 표시용 금액 문자열(호출부가 저장된 값으로 조립) / buyerEmail - 구매자 이메일
@@ -156,12 +158,12 @@ export async function notifyNewOrder(input: {
     const shortId = String(input.orderId ?? '').slice(0, 8).toUpperCase()
     const isBank = input.method === 'bank_transfer'
     const subject = isBank
-      ? `[CoreZent] 새 계좌이체 주문 #${shortId} — 입금 확인·라이선스 수동 발급 필요`
+      ? `[CoreZent] 새 계좌이체 주문 #${shortId} — 입금 확인 필요`
       : `[CoreZent] 새 주문 #${shortId} (카드)`
 
     const rows: [string, string, boolean?][] = [
       ['주문 번호', escapeHtml(input.orderId)],
-      ['접수 시각', new Date().toISOString()],
+      ['접수 시각', `${formatDateTimeKR(new Date().toISOString())} (한국 시간)`],
       ['구매자', escapeHtml(input.buyerEmail)],
       ['상품', escapeHtml(input.productName), true],
       ['수량', escapeHtml(input.quantity)],
@@ -172,7 +174,7 @@ export async function notifyNewOrder(input: {
     ]
 
     const footer = isBank
-      ? '<strong>입금 확인 후 라이선스는 수동 발급이 필요합니다.</strong> 관리자 → 주문에서 [결제 확인]을 눌러 주세요.'
+      ? '<strong>입금을 확인한 뒤 관리자 → 주문에서 [결제 확인]을 눌러 주세요.</strong> 지니워크는 이때 라이선스가 자동 발급되고 구매자에게 메일이 갑니다(따로 발급하지 마세요). 그 밖의 제품은 라이선스를 직접 발급해야 합니다.'
       : '관리자 → 주문에서 상세를 확인할 수 있습니다. 라이선스는 자동 발급됩니다.'
 
     await notifyAdmin({
@@ -216,7 +218,7 @@ export async function notifyNewTicket(input: {
         '새 고객지원 티켓',
         [
           ['티켓 번호', escapeHtml(input.ticketId)],
-          ['접수 시각', new Date().toISOString()],
+          ['접수 시각', `${formatDateTimeKR(new Date().toISOString())} (한국 시간)`],
           ['계정', escapeHtml(input.userEmail)],
           ['제목', escapeHtml(input.subject), true],
           ['우선순위', escapeHtml(input.priority)],
@@ -256,7 +258,7 @@ export async function notifyLicenseIssue(input: {
         '라이선스 발급 누락 — 수동 조치 필요',
         [
           ['주문 번호', escapeHtml(order), true],
-          ['발생 시각', new Date().toISOString()],
+          ['발생 시각', `${formatDateTimeKR(new Date().toISOString())} (한국 시간)`],
           ['종류', escapeHtml(input.event)],
           ['사유·조치', escapeHtml(input.detail)],
         ],

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 function fmtDate(d: string): string {
-  return new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 const ORDER_STATUS: Record<string, string> = { paid: '결제 완료', pending: '처리 중', refunded: '환불됨', cancelled: '취소됨' }
