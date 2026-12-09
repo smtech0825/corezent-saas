@@ -97,6 +97,27 @@ export default async function AdminPage() {
   const startOfYear      = new Date(Date.UTC(y, 0,     1)).toISOString()
   const startOfPrevYear  = new Date(Date.UTC(y - 1, 0, 1)).toISOString()
 
+  // ── 최근 가입자 · 주문자 이메일 · 구독 취소 사유 ─────────────────
+  // 아래 큰 묶음과 함께 돌린다(뒤에서 차례로 기다리면 DB 왕복이 세 번 더 든다).
+  // 쿼리는 then이 불려야 출발하므로 Promise.all로 감싸 여기서 바로 출발시킨다. 셋 다 실패해도 거부되지 않는다.
+  const extrasPromise = Promise.all([
+    adminClient
+      .from('profiles')
+      .select('id, name, role, created_at')
+      .order('created_at', { ascending: false })
+      .limit(5),
+    // 이메일 조회 실패 시 빈 표로 넘어간다
+    adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
+      .then(({ data }) => new Map<string, string>(data.users.map((u) => [u.id, u.email ?? ''])))
+      .catch(() => new Map<string, string>()),
+    // Churn Analysis
+    adminClient
+      .from('subscriptions')
+      .select('cancellation_reason, updated_at, user_id')
+      .not('cancellation_reason', 'is', null)
+      .order('updated_at', { ascending: false }),
+  ])
+
   // ── 병렬 쿼리 ────────────────────────────────────────────────
   const [
     userCountRes,
@@ -167,28 +188,7 @@ export default async function AdminPage() {
   const revMonthLabel     = sumAndFormat(revMonthRes.data ?? [])
   const revYearLabel      = sumAndFormat(revYearRes.data ?? [])
 
-  // ── 최근 가입자 ───────────────────────────────────────────────
-  const { data: recentUsers } = await adminClient
-    .from('profiles')
-    .select('id, name, role, created_at')
-    .order('created_at', { ascending: false })
-    .limit(5)
-
-  // ── 주문자 이메일 ─────────────────────────────────────────────
-  let emailMap: Map<string, string> = new Map()
-  try {
-    const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    emailMap = new Map(authUsers.map((u) => [u.id, u.email ?? '']))
-  } catch {
-    // 이메일 조회 실패 시 무시
-  }
-
-  // ── 구독 취소 사유 (Churn Analysis) ──────────────────────────
-  const { data: cancelledSubs } = await adminClient
-    .from('subscriptions')
-    .select('cancellation_reason, updated_at, user_id')
-    .not('cancellation_reason', 'is', null)
-    .order('updated_at', { ascending: false })
+  const [{ data: recentUsers }, emailMap, { data: cancelledSubs }] = await extrasPromise
 
   const cancelEntries: CancelEntry[] = (cancelledSubs ?? []).map((s) => ({
     reason:    s.cancellation_reason as string,

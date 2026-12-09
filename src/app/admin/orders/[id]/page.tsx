@@ -63,38 +63,31 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const { id } = await params
   const admin = createAdminClient()
 
-  const { data: order } = await admin
-    .from('orders')
-    .select('id, user_id, product_price_id, bundle_id, lemon_squeezy_order_id, status, amount, currency, created_at')
-    .eq('id', id)
-    .single()
+  // 같은 주문을 칸 묶음 셋으로 나눠 읽는다 — 차례로 읽으면 DB 왕복이 세 번이라 함께 읽는다.
+  // 수량·할인(038 마이그레이션 컬럼)·기관 구매 정보(061)는 별도 best-effort 조회 — 웹훅과 동일한 내성.
+  // 마이그레이션 미적용이어도 상세 페이지 자체는 뜨고, 수량은 "—"·할인 행은 숨김, 기관 정보는 안내만 보인다.
+  const [{ data: order }, { data: extraCols }, { data: orgCols, error: orgColsErr }] = await Promise.all([
+    admin
+      .from('orders')
+      .select('id, user_id, product_price_id, bundle_id, lemon_squeezy_order_id, status, amount, currency, created_at')
+      .eq('id', id)
+      .single(),
+    admin.from('orders').select('quantity, discount_amount, payment_method').eq('id', id).maybeSingle(),
+    admin.from('orders').select('org_name, org_biz_reg_no, org_contact_name, tax_invoice_no').eq('id', id).maybeSingle(),
+  ])
 
   if (!order) notFound()
 
-  // 수량·할인(038 마이그레이션 컬럼)은 별도 best-effort 조회 — 웹훅과 동일한 내성.
-  // 마이그레이션 미적용이어도 상세 페이지 자체는 뜨고, 수량은 "—"·할인 행은 숨김 처리된다.
   let orderQuantity: number | null = null
   let discountAmount = 0
   let paymentMethod: string | null = null
-  const { data: extraCols } = await admin
-    .from('orders')
-    .select('quantity, discount_amount, payment_method')
-    .eq('id', id)
-    .maybeSingle()
   if (extraCols) {
     orderQuantity = (extraCols.quantity as number) ?? null
     discountAmount = Number(extraCols.discount_amount ?? 0)
     paymentMethod = (extraCols.payment_method as string) ?? null
   }
 
-  // 기관 구매 정보(061 마이그레이션 컬럼) — 같은 best-effort 관례. 미적용이면 폼 대신 안내만
-  // 보여주고 상세 페이지 자체는 정상 동작한다.
   let orgInfo: { orgName: string; orgBizRegNo: string; orgContactName: string; taxInvoiceNo: string } | null = null
-  const { data: orgCols, error: orgColsErr } = await admin
-    .from('orders')
-    .select('org_name, org_biz_reg_no, org_contact_name, tax_invoice_no')
-    .eq('id', id)
-    .maybeSingle()
   if (!orgColsErr && orgCols) {
     orgInfo = {
       orgName:        (orgCols.org_name as string) ?? '',
