@@ -1,29 +1,29 @@
 /**
  * @파일: app/legal/privacy/page.tsx
- * @설명: CoreZent 개인정보 처리방침 페이지
+ * @설명: 개인정보 처리방침(2026-12-16 시행) — 대표님 승인 수정안(법률문서_수정안_2026-12-09.md 3장)을 옮긴 것.
+ *        종전 방침(2026-05-18 시행)은 /legal/privacy/2026-05-18 에 보관.
+ *        ⚠️ 받는 항목·맡기는 업체·보관 위치·보유 기간이 실제와 같아야 한다 — 새 입력칸·새 외부 업체를 붙이면 여기도 고칠 것.
+ *        탈퇴 시 지우는 칸은 lib/withdraw-scrub.ts, 기간 정리는 DB 함수 purge_expired_personal_data(070)와 맞춘다.
+ *        항목·위탁 목록은 PrivacyItems.tsx(300줄 제한으로 분리).
  */
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { buildPageMetadata } from '@/lib/seo'
-import {
-  LegalChrome,
-  LegalSection,
-  P,
-  LabelBox,
-  Bullets,
-  OL,
-  LegalTable,
-  B,
-} from '../_components/legal-ui'
+import { LegalChrome, LegalSection, P, Bullets, LegalTable, Note, B } from '../_components/legal-ui'
+import { CollectedItems, Processors } from './PrivacyItems'
 
 export const metadata: Metadata = buildPageMetadata({
   path: '/legal/privacy',
   title: '개인정보 처리방침',
-  description: 'CoreZent가 회원의 개인정보를 어떻게 수집·이용·보관·파기하는지 안내합니다.',
+  description: '코어젠트(CoreZent)가 어떤 개인정보를 왜 받고, 어디에 얼마 동안 보관하며, 어떻게 파기하는지 안내합니다.',
 })
 
+/**
+ * @함수명: PrivacyPage
+ * @설명: 개인정보 처리방침 화면을 그립니다.
+ */
 export default async function PrivacyPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -32,163 +32,119 @@ export default async function PrivacyPage() {
   return (
     <LegalChrome
       title="개인정보 처리방침"
-      intro="CoreZent는 회원의 개인정보를 소중히 다룹니다. 본 방침은 CoreZent가 어떤 정보를 수집하고, 어떤 목적으로 이용하며, 어떻게 보호하는지 안내합니다."
-      updated="시행일: 2026년 5월 18일"
+      intro="주식회사 에스엠테크(브랜드: 코어젠트·CoreZent, 이하 「회사」)는 「개인정보 보호법」 등 관련 법령을 지키며, 회원의 개인정보를 다음과 같이 처리합니다."
+      updated="시행일: 2026년 12월 16일"
       contactTitle="개인정보 관련 문의가 있으신가요?"
-      contactDesc="빠르게 답변드리겠습니다."
+      contactDesc="개인정보 보호책임자에게 바로 전달됩니다."
       supportHref={supportHref}
     >
-      <LegalSection badge="1" title="총칙">
-        <P>
-          CoreZent(이하 &quot;회사&quot;)는 회원의 개인정보를 「개인정보 보호법」, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 등 관련 법령에 따라 적법하고 안전하게 처리합니다. 본 방침은 회사가 운영하는 웹사이트(www.corezent.com) 및 회사가 제공하는 모든 소프트웨어·구독 서비스(이하 &quot;서비스&quot;)에 적용됩니다.
-        </P>
+      <Note>
+        <B>개정 안내</B> — 이 방침은 2026년 12월 16일부터 적용되며, 그 전날까지는{' '}
+        <Link href="/legal/privacy/2026-05-18" className="text-pen hover:underline">종전 방침(2026년 5월 18일 시행)</Link>이
+        적용됩니다. 주요 변경: 실제로 받는 항목(휴대폰, 소셜 로그인, 기관·세금계산서, 견적·문의, PC 고유번호, 무료 체험 AI 사용량)과
+        맡기는 업체·보관 위치(싱가포르·서울·도쿄)를 모두 적고, 보유 기간을 법령 기준으로 나눴습니다.
+      </Note>
+
+      <LegalSection badge="1" title="처리하는 개인정보 항목과 목적">
+        <CollectedItems />
       </LegalSection>
 
-      <LegalSection badge="2" title="수집하는 개인정보 항목 및 수집 방법">
-        <P>회사는 서비스 제공을 위해 다음과 같은 최소한의 개인정보를 수집합니다.</P>
-        <LabelBox label="필수 항목 — 회원가입 시">
-          <P>이메일 주소, 비밀번호(암호화 저장), 이름 또는 닉네임</P>
-        </LabelBox>
-        <LabelBox label="필수 항목 — 결제 시">
-          <P>결제 이력, 청구지 정보, 영수증 발행 정보</P>
-          <p className="text-xs text-ink-faint italic leading-relaxed">
-            결제 카드 번호 등 민감한 결제 정보는 회사가 직접 수집·보관하지 않으며, 결제대행사(Lemon Squeezy)가 처리합니다.
-          </p>
-        </LabelBox>
-        <LabelBox label="자동 수집 항목 — 서비스 이용 시">
-          <P>IP 주소, 접속 일시, 접속 기기 정보(OS·브라우저 종류), 서비스 이용 기록, 쿠키</P>
-        </LabelBox>
-        <LabelBox label="수집 방법">
-          <P>회원가입·로그인 절차, 결제 절차, 고객 문의, 서비스 이용 과정에서 자동 생성되는 정보</P>
-        </LabelBox>
-      </LegalSection>
-
-      <LegalSection badge="3" title="개인정보의 처리 목적">
-        <P>회사는 수집한 개인정보를 다음 목적으로만 이용하며, 목적이 변경될 경우 사전에 별도 동의를 받습니다.</P>
-        <OL
-          items={[
-            <><B>회원 관리</B> — 회원가입, 본인 확인, 부정 이용 방지, 고지사항 전달</>,
-            <><B>서비스 제공</B> — 소프트웨어 라이선스 발급·관리, 구독 갱신·해지 처리, 다운로드 제공</>,
-            <><B>결제 처리</B> — 상품 구매에 따른 대금 결제, 영수증 발행, 환불 처리</>,
-            <><B>고객 지원</B> — 문의 응대, 기술 지원, 분쟁 해결</>,
-            <><B>서비스 개선</B> — 접속 통계 분석, 신규 기능 개발, 보안 강화</>,
-          ]}
-        />
-      </LegalSection>
-
-      <LegalSection badge="4" title="개인정보의 보유 및 이용 기간">
-        <P>
-          회사는 원칙적으로 개인정보 수집·이용 목적이 달성되면 지체 없이 파기합니다. 단, 관련 법령에 따라 보존이 필요한 정보는 아래 기간 동안 보관합니다.
-        </P>
+      <LegalSection badge="2" title="보유 기간">
+        <P>회원 정보는 탈퇴할 때까지 보관합니다. 다만 아래 기록은 법령에 따라 정해진 기간 동안 따로 보관합니다.</P>
         <LegalTable
-          head={['보존 정보', '보존 기간', '근거 법령']}
+          head={['기록', '보관 기간', '근거']}
           rows={[
-            ['회원 정보', '회원 탈퇴 시까지', '회원 계약'],
-            ['계약·청약철회·결제·재화공급 기록', '5년', '전자상거래법'],
-            ['소비자 불만·분쟁처리 기록', '3년', '전자상거래법'],
-            ['표시·광고에 관한 기록', '6개월', '전자상거래법'],
-            ['접속 로그(IP 등)', '3개월', '통신비밀보호법'],
+            ['계약·청약철회 기록, 대금 결제와 공급 기록', '5년 (이 기간에는 같은 이메일로 재가입 불가)', '전자상거래법'],
+            ['소비자 불만과 분쟁 처리 기록(문의·고객지원·견적 요청 포함)', '3년', '전자상거래법'],
+            ['세금계산서 관련 기록', '5년', '국세기본법'],
+            ['로그인 기록(접속 IP 등)', '3개월', '통신비밀보호법'],
+            ['라이선스 인증 기록(PC 고유번호)', '이용하는 동안, 끝난 뒤 거래 기록과 함께 5년', '부정 사용 방지·거래 기록'],
+            ['무료 체험 AI 사용량 기록', '체험이 끝난 뒤 1년', '체험 한도 관리'],
+            ['문의하기 스팸 방지용 IP', '1일', '부정 이용 방지'],
           ]}
         />
       </LegalSection>
 
-      <LegalSection badge="5" title="개인정보의 제3자 제공">
-        <P>회사는 회원의 동의 없이 개인정보를 외부에 제공하지 않습니다. 단, 다음의 경우에는 예외로 합니다.</P>
-        <OL
-          items={[
-            '회원이 사전에 동의한 경우',
-            '법령에 특별한 규정이 있거나, 수사기관이 법령에 정한 절차에 따라 요청하는 경우',
-          ]}
-        />
-      </LegalSection>
-
-      <LegalSection badge="6" title="개인정보의 처리 위탁 및 국외 이전">
-        <P>회사는 원활한 서비스 제공을 위해 일부 업무를 외부 전문업체에 위탁하고 있으며, 일부는 국외에서 처리됩니다.</P>
-        <LegalTable
-          head={['수탁업체', '위탁 업무', '이전 국가', '이전 항목']}
-          rows={[
-            ['Lemon Squeezy Inc.', '결제 처리, 청구·영수증 발행, 부가세 처리', '미국', '이메일, 결제 정보, 청구지 정보'],
-            ['Supabase Inc.', '회원 인증, 데이터베이스 호스팅', '미국', '이메일, 비밀번호(암호화), 회원 식별자'],
-            ['Vercel Inc.', '웹사이트 호스팅, 트래픽 분석', '미국', 'IP, 접속 기기 정보, 이용 기록'],
-            ['Google LLC', '웹사이트 분석(Google Analytics)', '미국', '익명화된 접속 정보, 쿠키'],
-          ]}
-        />
-        <P><B>이전 시기 및 방법</B>: 회원이 서비스를 이용하는 시점에 암호화된 통신 구간(TLS)을 통해 즉시 전송됩니다.</P>
-        <P><B>이전 받는 자의 보유 기간</B>: 각 수탁업체의 정책에 따르며, 회사와의 위탁 계약 종료 시 파기됩니다.</P>
-        <P>회원은 본 국외 이전에 동의하지 않을 권리가 있으며, 동의하지 않을 경우 일부 서비스 이용이 제한될 수 있습니다.</P>
-      </LegalSection>
-
-      <LegalSection badge="7" title="회원의 권리 및 행사 방법">
-        <P>회원은 언제든 다음 권리를 행사할 수 있습니다.</P>
+      <LegalSection badge="3" title="제3자 제공">
+        <P>회사는 회원의 개인정보를 제3자에게 제공하지 않습니다. 다만 다음 경우는 예외입니다.</P>
         <Bullets
           items={[
-            <><B>열람 요구</B> — 본인의 개인정보 처리 현황 확인</>,
-            <><B>정정·삭제 요구</B> — 잘못된 정보의 수정 또는 삭제</>,
-            <><B>처리 정지 요구</B> — 본인의 개인정보 처리 중단 요청</>,
-            <><B>동의 철회</B> — 수집·이용에 대한 동의 철회 (회원 탈퇴)</>,
+            '회원이 미리 동의한 경우',
+            '법령에 특별한 규정이 있거나, 수사기관이 법령에서 정한 절차에 따라 요청한 경우',
           ]}
         />
-        <P>
-          회원은 대시보드의 계정 설정에서 직접 정보를 수정·삭제하거나 회원 탈퇴를 진행할 수 있습니다. 그 외 권리 행사는 support@corezent.com 으로 요청하실 수 있으며, 회사는 지체 없이 조치합니다.
-        </P>
       </LegalSection>
 
-      <LegalSection badge="8" title="쿠키의 운영 및 거부 방법">
+      <LegalSection badge="4" title="처리 위탁과 국외 이전">
+        <Processors />
+      </LegalSection>
+
+      <LegalSection badge="5" title="회원의 권리와 행사 방법">
+        <Bullets
+          items={[
+            '회원은 언제든 본인 개인정보의 열람, 정정·삭제, 처리 정지, 동의 철회(회원 탈퇴)를 요구할 수 있습니다.',
+            '이름, 휴대폰, 기관 정보, 마케팅 수신 여부는 대시보드 「설정」에서 직접 고칠 수 있습니다.',
+            '그 밖의 요청은 support@corezent.com 으로 보내 주시면 지체 없이 처리합니다.',
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection badge="6" title="만 14세 미만 아동">
+        <P>회사는 만 14세 미만 아동의 회원 가입을 받지 않습니다.</P>
+      </LegalSection>
+
+      <LegalSection badge="7" title="쿠키">
         <P>
-          회사는 회원의 서비스 이용 편의성을 위해 쿠키를 사용합니다. 쿠키의 종류와 거부 방법은{' '}
+          회사는 로그인 유지와 방문 통계를 위해 쿠키를 씁니다. 쿠키의 종류와 거부하는 방법은{' '}
           <Link href="/legal/cookies" className="text-pen hover:underline">쿠키 정책</Link>을 참고해 주세요.
         </P>
       </LegalSection>
 
-      <LegalSection badge="9" title="개인정보의 안전성 확보 조치">
-        <P>회사는 회원의 개인정보를 안전하게 보호하기 위해 다음과 같은 조치를 시행하고 있습니다.</P>
+      <LegalSection badge="8" title="안전성 확보 조치">
         <Bullets
           items={[
-            <><B>기술적 조치</B> — 비밀번호 단방향 암호화, 통신 구간 TLS 암호화, 접근 권한 최소화</>,
-            <><B>관리적 조치</B> — 개인정보 취급자 최소화, 정기적인 보안 점검</>,
-            <><B>물리적 조치</B> — 신뢰할 수 있는 클라우드 인프라(Supabase, Vercel) 활용</>,
+            <><B>기술적 조치</B> — 비밀번호 단방향 암호화, 통신 구간 암호화(TLS), 데이터 접근 권한 최소화(관리자 외 접근 차단), 첨부파일 비공개 저장</>,
+            <><B>관리적 조치</B> — 개인정보를 다루는 사람 최소화, 관리자 작업 기록 보관</>,
+            <><B>물리적 조치</B> — 보안 인증을 받은 클라우드 인프라(Supabase, Vercel) 이용</>,
           ]}
         />
+      </LegalSection>
+
+      <LegalSection badge="9" title="파기 절차와 방법">
+        <Bullets
+          items={[
+            '보유 기간이 끝나거나 처리 목적을 이루면 지체 없이 파기합니다.',
+            '전자 파일은 복구할 수 없는 방법으로 지웁니다.',
+            '법령에 따라 보관하는 기록은 다른 정보와 분리해 보관하고, 기간이 끝나면 파기합니다.',
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection badge="10" title="개인정보 보호책임자">
+        <Bullets
+          items={[
+            <><B>개인정보 보호책임자</B> : 유승목(대표이사)</>,
+            <><B>이메일</B> : support@corezent.com</>,
+          ]}
+        />
+        <P>개인정보와 관련한 문의, 불만, 피해 구제는 위 책임자에게 신청하시면 지체 없이 답변하고 처리합니다.</P>
+      </LegalSection>
+
+      <LegalSection badge="11" title="권익 침해 구제 방법">
+        <Bullets
+          items={[
+            '개인정보분쟁조정위원회 : (국번 없이) 1833-6972 / www.kopico.go.kr',
+            '개인정보침해신고센터 : (국번 없이) 118 / privacy.kisa.or.kr',
+            '대검찰청 사이버수사과 : (국번 없이) 1301 / www.spo.go.kr',
+            '경찰청 사이버수사국 : (국번 없이) 182 / ecrm.police.go.kr',
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection badge="12" title="처리방침의 변경">
         <P>
-          다만, 회사가 합리적인 보안 조치를 시행하더라도 회원의 부주의나 인터넷의 본질적 위험 등 회사의 통제 범위를 벗어난 사유로 인한 정보 유출에 대해서는 책임을 지지 않습니다.
-        </P>
-      </LegalSection>
-
-      <LegalSection badge="10" title="개인정보의 파기 절차 및 방법">
-        <Bullets
-          items={[
-            <><B>파기 절차</B> — 보유 기간 경과 또는 처리 목적 달성 시 지체 없이 파기합니다.</>,
-            <><B>파기 방법</B> — 전자적 파일은 복구가 불가능한 방법으로 영구 삭제하고, 출력물은 분쇄하거나 소각합니다.</>,
-          ]}
-        />
-      </LegalSection>
-
-      <LegalSection badge="11" title="개인정보 보호책임자">
-        <P>회원은 개인정보 처리에 관한 모든 문의·불만·피해구제를 아래 책임자에게 신청하실 수 있습니다.</P>
-        <Bullets
-          items={[
-            <><B>개인정보 보호책임자</B>: 유승목</>,
-            <><B>이메일</B>: support@corezent.com</>,
-          ]}
-        />
-        <P>회사는 회원의 문의에 지체 없이 답변하고 처리하기 위해 최선을 다합니다.</P>
-      </LegalSection>
-
-      <LegalSection badge="12" title="권익 침해 구제 방법">
-        <P>회원은 개인정보 침해로 인한 피해 구제를 위해 아래 기관에 분쟁 조정 또는 상담을 신청할 수 있습니다.</P>
-        <Bullets
-          items={[
-            '개인정보분쟁조정위원회: (국번 없이) 1833-6972 / www.kopico.go.kr',
-            '개인정보침해신고센터: (국번 없이) 118 / privacy.kisa.or.kr',
-            '대검찰청 사이버수사과: (국번 없이) 1301 / www.spo.go.kr',
-            '경찰청 사이버수사국: (국번 없이) 182 / ecrm.police.go.kr',
-          ]}
-        />
-      </LegalSection>
-
-      <LegalSection badge="13" title="처리방침의 변경">
-        <P>
-          본 방침은 법령·서비스 정책 변경에 따라 개정될 수 있으며, 변경 시 시행일 최소 7일 전(중요한 변경의 경우 30일 전)에 웹사이트를 통해 공지합니다.
+          본 방침은 법령이나 서비스가 바뀌면 개정될 수 있습니다. 변경할 때는 시행일 최소 7일 전에 웹사이트로 공지하며, 중요한 변경은
+          30일 전에 공지합니다.
         </P>
       </LegalSection>
     </LegalChrome>
