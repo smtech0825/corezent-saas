@@ -14,12 +14,18 @@ import { useState, useEffect } from 'react'
 import { getConsent, captureUtmFromSearch, type ConsentLevel } from '@/lib/cookies'
 
 // 환경변수에서 각 서비스 ID 로드 (미설정 시 해당 스크립트 건너뜀)
-const GA4_ID        = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID
+// GA는 관리자 설정값(layout이 prop으로 넘김)이 우선, 없으면 환경변수
+const GA4_ENV_ID    = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID
 const POSTHOG_KEY   = process.env.NEXT_PUBLIC_POSTHOG_KEY
 const POSTHOG_HOST  = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com'
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID
 
-export default function Analytics() {
+/**
+ * @컴포넌트: Analytics
+ * @매개변수: gaId - 관리자 설정의 GA 측정 ID(layout이 형식 검사 후 전달). 없으면 환경변수 사용
+ */
+export default function Analytics({ gaId }: { gaId?: string }) {
+  const GA4_ID = gaId || GA4_ENV_ID
   const [consent, setConsent] = useState<ConsentLevel | null>(null)
 
   useEffect(() => {
