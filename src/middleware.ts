@@ -33,8 +33,19 @@ export async function middleware(request: NextRequest) {
     },
   )
 
-  // 세션 리프레시 (이 줄 삭제 금지)
-  const { data: { user } } = await supabase.auth.getUser()
+  // 세션 리프레시 + 로그인 여부 (이 줄 삭제 금지)
+  // getClaims: 만료가 가까우면 세션을 갱신하고(쿠키 다시 씀), 로그인 표의 서명을 공개 키로 직접 확인한다.
+  // 예전 getUser는 요청마다 Supabase 서버에 물어 0.11초씩 들었다(공개 키는 10분 보관이라 거의 0초).
+  // 한계: 다른 기기 로그아웃은 표가 만료될 때까지(최대 1시간) 여기서는 모른다 — 그래서 여기서는
+  // "로그인 화면으로 보낼지"만 정하고, 관리자·대시보드 화면과 서버 동작은 각자 getUser로 다시 확인한다.
+  // 대칭키(HS) 프로젝트면 라이브러리가 알아서 getUser로 돌아간다. 뜻밖의 오류는 예전처럼 "로그인 안 됨"으로 본다.
+  let user: unknown = null
+  try {
+    const { data } = await supabase.auth.getClaims()
+    user = data?.claims ?? null
+  } catch (err) {
+    console.error('[middleware] 로그인 확인 실패:', err instanceof Error ? err.message : String(err))
+  }
 
   const pathname = request.nextUrl.pathname
 
