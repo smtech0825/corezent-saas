@@ -37,3 +37,31 @@ export function supportCategoryLabel(v: string | null | undefined): string {
   if (!v) return '—'
   return SUPPORT_CATEGORIES.find((c) => c.value === v)?.label ?? v
 }
+
+/** 문의 상태 한국어 이름 — 고객 화면(TicketList)과 같은 말을 관리자 화면에도 쓴다 */
+const STATUS_LABELS: Record<string, string> = { open: '접수됨', answered: '답변 완료', closed: '종료됨' }
+
+/** 우선순위 한국어 이름 — 고객 제출 폼(TicketForm)의 선택지와 같은 말 */
+const PRIORITY_LABELS: Record<string, string> = { low: '낮음', normal: '보통', high: '높음', urgent: '긴급' }
+
+/**
+ * @함수명: supportStatusLabel
+ * @설명: 문의 상태 값(open 등)을 한국어로 바꿉니다. 모르는 값은 그대로 돌려줍니다.
+ * @매개변수: v - support_tickets.status 값
+ * @반환값: 화면 표시용 이름
+ */
+export function supportStatusLabel(v: string | null | undefined): string {
+  if (!v) return '—'
+  return STATUS_LABELS[v] ?? v
+}
+
+/**
+ * @함수명: supportPriorityLabel
+ * @설명: 우선순위 값(urgent 등)을 한국어로 바꿉니다. 모르는 값은 그대로 돌려줍니다.
+ * @매개변수: v - support_tickets.priority 값
+ * @반환값: 화면 표시용 이름
+ */
+export function supportPriorityLabel(v: string | null | undefined): string {
+  if (!v) return '—'
+  return PRIORITY_LABELS[v] ?? v
+}

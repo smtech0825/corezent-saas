@@ -115,7 +115,7 @@ export default function OrgProfileSection() {
             type="text"
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
-            placeholder="○○시청 총무과"
+            placeholder="예: ○○시청 총무과"
             className={inputCls}
           />
         </FormField>
@@ -126,7 +126,7 @@ export default function OrgProfileSection() {
             inputMode="numeric"
             value={bizRegNo}
             onChange={(e) => setBizRegNo(e.target.value)}
-            placeholder="000-00-00000"
+            placeholder="예: 000-00-00000"
             className={inputCls}
           />
           {bizRegNoInvalid && (
@@ -141,7 +141,7 @@ export default function OrgProfileSection() {
             type="text"
             value={contactName}
             onChange={(e) => setContactName(e.target.value)}
-            placeholder="구매 담당자"
+            placeholder="예: 구매 담당자"
             className={inputCls}
           />
         </FormField>

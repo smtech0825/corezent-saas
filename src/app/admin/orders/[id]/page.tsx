@@ -163,7 +163,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           )}
           <Row label="통화">{(order.currency as string) ?? '—'}</Row>
           <Row label="결제수단">{paymentMethod === 'bank_transfer' ? '계좌이체' : paymentMethod === 'card' ? '카드' : '—'}</Row>
-          <Row label="LS order_id"><span className="font-mono text-xs">{(order.lemon_squeezy_order_id as string) ?? '—'}</span></Row>
+          <Row label="결제사 주문 번호"><span className="font-mono text-xs">{(order.lemon_squeezy_order_id as string) ?? '—'}</span></Row>
           <Row label="주문일시">{fmtDateTime(order.created_at as string)}</Row>
           <Row label="상태">{badge.label}</Row>
         </section>
@@ -197,7 +197,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           ) : (
             licenses.map((lic) => (
               <div key={lic.id} className="grid grid-cols-[120px_1fr] gap-3 py-2.5 border-b border-rule/60 last:border-0">
-                <span className="text-xs text-ink-faint pt-0.5 font-mono">{maskKey(lic.serial_key)}</span>
+                {/* 지니워크 키는 앱 DB 화면(개인 라이선스)으로 연결 — 키 앞 8자로 거른다(전체 키는 주소에 싣지 않음) */}
+                {lic.products?.slug === 'geniework' && lic.serial_key ? (
+                  <Link href={`/admin/gw-keys?q=${encodeURIComponent(lic.serial_key.slice(0, 8))}`} title="개인 라이선스(앱 DB)에서 이 키 보기" className="text-xs text-pen pt-0.5 font-mono underline underline-offset-2 hover:text-pen-dark">{maskKey(lic.serial_key)}</Link>
+                ) : (
+                  <span className="text-xs text-ink-faint pt-0.5 font-mono">{maskKey(lic.serial_key)}</span>
+                )}
                 <span className="text-sm text-ink">
                   {lic.products?.name ?? '—'}
                   <span className="text-ink-faint ml-2 text-xs">{LICENSE_STATUS[lic.status] ?? lic.status}</span>
@@ -226,7 +231,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <Row label="주기">{subscription.billing_interval === 'annual' ? '연간' : subscription.billing_interval === 'monthly' ? '월간' : '—'}</Row>
             <Row label="시작일">{fmtDateTime(subscription.current_period_start)}</Row>
             <Row label="갱신일">{fmtDateTime(subscription.current_period_end)}</Row>
-            <Row label="LS sub_id"><span className="font-mono text-xs">{subscription.lemon_squeezy_subscription_id ?? '—'}</span></Row>
+            <Row label="결제사 구독 번호"><span className="font-mono text-xs">{subscription.lemon_squeezy_subscription_id ?? '—'}</span></Row>
           </section>
         )}
       </div>

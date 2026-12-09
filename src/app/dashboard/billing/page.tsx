@@ -217,6 +217,9 @@ export default async function BillingPage({
             <h2 className="text-sm font-bold text-ink mb-1">입금 대기 중인 주문</h2>
             <p className="text-xs text-ink-soft mb-3">
               아래 계좌로 <b className="text-ink">가입하신 본인 이름</b>으로 입금해 주세요. 입금이 확인되면 결제 완료로 처리됩니다.
+              {/* 발급 경로 근거: lib/bank-transfer-license.ts(내 라이선스 기록 + 구매자 메일). 처리 시간은 확인된 값이 없어 쓰지 않는다 */}
+              {' '}지니워크는 이때 라이선스 키를 가입하신 메일로 보내 드리고 「내 라이선스」 화면에도 표시됩니다.
+              다른 이름(기관명 등)으로 입금하셨다면 고객지원으로 알려 주세요.
             </p>
             <div className="bg-paper border border-rule rounded-lg px-4 py-3 mb-3 text-sm">
               <div className="flex justify-between py-0.5"><span className="text-ink-faint text-xs">은행</span><span className="text-ink font-medium">{bankInfo.bank || '—'}</span></div>
@@ -230,8 +233,8 @@ export default async function BillingPage({
                   <div className="text-right shrink-0">
                     <span className="text-ink font-semibold">{formatMoney(o.amount, o.currency)}</span>
                     {o.deposit_expires_at && (
-                      <span className="block text-[11px] text-caution">
-                        입금 기한 {new Date(o.deposit_expires_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric' })}
+                      <span className="block text-xs text-caution">
+                        입금 기한 {new Date(o.deposit_expires_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'short', day: 'numeric' })}
                       </span>
                     )}
                   </div>

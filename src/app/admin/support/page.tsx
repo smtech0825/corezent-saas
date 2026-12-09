@@ -9,7 +9,7 @@ import Pagination from '@/components/common/Pagination'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import { parsePageParam } from '@/lib/validate'
-import { supportCategoryLabel } from '@/lib/support-categories'
+import { supportCategoryLabel, supportPriorityLabel, supportStatusLabel } from '@/lib/support-categories'
 import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
@@ -178,12 +178,12 @@ export default async function SupportPage({
                     <td className="px-4 py-3 text-xs text-ink-soft whitespace-nowrap">{supportCategoryLabel(t.category)}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium capitalize ${priorityColors[t.priority] ?? 'text-ink-soft'}`}>
-                        {t.priority}
+                        {supportPriorityLabel(t.priority)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-semibold px-2 py-1 rounded-full capitalize ${statusColors[t.status] ?? 'text-ink-soft bg-paper-shade'}`}>
-                        {t.status}
+                        {supportStatusLabel(t.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-ink-faint whitespace-nowrap">{fmtDate(t.created_at)}</td>

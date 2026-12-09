@@ -62,11 +62,11 @@ export default function ConfigEditor({ initial, minPayoutWon }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ConfigRow label="커미션 유형" htmlFor="aff-commission-type">
             <SelectField id="aff-commission-type" size="md" value={v.commission_type} onChange={(e) => set('commission_type', e.target.value)}>
-              <option value="percent">percent (%)</option>
-              <option value="flat">flat (고정 cents)</option>
+              <option value="percent">비율 (%)</option>
+              <option value="flat">고정 금액 (원화 주문은 원 단위)</option>
             </SelectField>
           </ConfigRow>
-          <ConfigRow label={v.commission_type === 'flat' ? '커미션 값 (cents)' : '커미션 값 (%)'} htmlFor="aff-commission-value">
+          <ConfigRow label={v.commission_type === 'flat' ? '커미션 값 (원)' : '커미션 값 (%)'} htmlFor="aff-commission-value">
             <input id="aff-commission-value" type="number" value={v.commission_value} onChange={(e) => set('commission_value', Number(e.target.value))} className={INPUT_CLS} />
           </ConfigRow>
           <ConfigRow label="반복 적립 개월 캡" htmlFor="aff-recurring-cap">

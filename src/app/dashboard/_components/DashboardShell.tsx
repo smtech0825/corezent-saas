@@ -70,7 +70,8 @@ export default function DashboardShell({ user, supportBadge = 0, isAdmin = false
               >
                 <Menu size={20} />
               </button>
-              <span className="text-ink font-semibold text-sm">대시보드</span>
+              {/* 휴대폰도 지금 보는 화면 이름을 보여준다(예전엔 늘 '대시보드'로 고정) */}
+              <span className="text-ink font-semibold text-sm">{pageLabel}</span>
             </div>
 
             {/* 데스크톱: 현재 페이지 이름 — 관리자 화면처럼 헤더가 비어 보이지 않게 */}
