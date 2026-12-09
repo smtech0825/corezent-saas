@@ -261,8 +261,13 @@ export default function PricingSection({ products, affiliateRef, showViewPricing
         </div>
       )}
 
-      <p className="text-center text-xs text-ink-faint mt-6">
-        가입 시 신용카드가 필요하지 않습니다.
+      {/* 절차 안내 — 가입은 무료, 구매는 로그인 후 상품 페이지에서(신용카드·계좌이체는 ProductBuyBar 결제방법과 같다).
+          AI 사용료 문장은 요금 페이지(PricingClient)와 같은 문장 — 근거: 정본 §6「AI 사용료」 */}
+      <p className="text-center text-xs text-ink-faint mt-6 break-keep">
+        가입은 무료이며, 결제는 로그인 후 상품 페이지에서 신용카드 또는 계좌이체로 진행합니다.
+      </p>
+      <p className="text-center text-xs text-ink-faint mt-1.5 break-keep">
+        AI 사용료는 별도입니다 — 본인 Claude·Gemini 계정으로 직접 결제하며, 문서를 만드는 기능 35가지 기준 평균 문서 1건 약 96원입니다.
       </p>
     </Section>
   )

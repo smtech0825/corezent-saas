@@ -68,6 +68,9 @@ const FILTER_LABELS: Record<string, string> = {
   mobile: '모바일',
 }
 
+// AI 사용료 안내 — 근거: prompts/지니워크_제품정보_마스터.md §6「AI 사용료」(35가지 평균 단서 필수). 홈 PricingSection과 같은 문장
+const AI_FEE_NOTE = 'AI 사용료는 별도입니다 — 본인 Claude·Gemini 계정으로 직접 결제하며, 문서를 만드는 기능 35가지 기준 평균 문서 1건 약 96원입니다.'
+
 export default function PricingClient({ products }: Props) {
   const [annual, setAnnual] = useState(false)
   const [activeCategory, setActiveCategory] = useState('all')
@@ -107,13 +110,13 @@ export default function PricingClient({ products }: Props) {
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 border border-rule bg-paper-raised rounded-full px-4 py-1.5 text-xs text-pen mb-6 font-medium">
             <Zap size={12} className="fill-pen" />
-            투명한 요금제, 숨겨진 비용 없음
+            투명한 요금제
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-black text-ink leading-tight mb-5">
             간단한 요금제
           </h1>
           <p className="text-ink-soft text-lg max-w-md mx-auto mb-10">
-            하나의 플랜, 모든 기능 포함. 언제든 변경 가능.
+            하나의 플랜, 모든 기능 포함(AI 사용료 별도). 언제든 변경 가능.
           </p>
 
           {/* 월간/연간 토글 — 연간 플랜이 있는 제품이 하나라도 있을 때만 표시 */}
@@ -175,7 +178,7 @@ export default function PricingClient({ products }: Props) {
         {filtered.length === 0 ? (
           <p className="text-center text-ink-soft py-20">이 카테고리에 제품이 없습니다.</p>
         ) : (
-          <div className={`grid gap-6 mb-20 ${
+          <div className={`grid gap-6 mb-6 ${
             filtered.length === 1
               ? 'grid-cols-1 max-w-lg mx-auto'
               : 'grid-cols-1 sm:grid-cols-2'
@@ -318,6 +321,8 @@ export default function PricingClient({ products }: Props) {
             })}
           </div>
         )}
+        {/* 가격 카드 바로 아래 — 상품 가격에 AI 사용료가 들어 있지 않다는 안내 */}
+        <p className="text-center text-xs text-ink-faint mb-14 break-keep">{AI_FEE_NOTE}</p>
 
         {/* 무료 체험 신청 — 카드(구매 흐름)를 다 보고 망설이는 지점에 별도 영역으로.
             카드 안 CTA(primary 채움)와 구분되는 outline 공용 부품, 체험 조건 문구 금지 */}

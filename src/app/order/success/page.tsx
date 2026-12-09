@@ -33,7 +33,7 @@ export default async function OrderSuccessPage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   // 로그인 사용자의 가장 최근 주문 1건 (영수증 요약용)
-  let order: { id: string; amount: number; currency: string | null; status: string; created_at: string; productName: string } | null = null
+  let order: { id: string; amount: number; currency: string | null; status: string; created_at: string; productName: string; isGenieWork: boolean } | null = null
   if (user) {
     const { data: o } = await supabase
       .from('orders')
@@ -50,14 +50,17 @@ export default async function OrderSuccessPage() {
 
     if (o && isRecent) {
       let productName = 'CoreZent 제품'
+      // 지니워크 판별 — lib/bank-transfer-license.ts와 같은 규칙(slug에 'geniework' 포함)
+      let isGenieWork = false
       if (o.product_price_id) {
         const { data: pp } = await supabase
           .from('product_prices')
-          .select('products(name)')
+          .select('products(name, slug)')
           .eq('id', o.product_price_id)
           .maybeSingle()
-        const prod = (pp as unknown as { products: { name: string } | null } | null)?.products
+        const prod = (pp as unknown as { products: { name: string; slug: string | null } | null } | null)?.products
         if (prod?.name) productName = prod.name
+        isGenieWork = (prod?.slug ?? '').toLowerCase().includes('geniework')
       }
       order = {
         id: o.id as string,
@@ -66,6 +69,7 @@ export default async function OrderSuccessPage() {
         status: o.status as string,
         created_at: o.created_at as string,
         productName,
+        isGenieWork,
       }
     }
   }
@@ -113,7 +117,12 @@ export default async function OrderSuccessPage() {
                 <h2 className="text-sm font-semibold text-ink mb-4">다음 단계</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <NextStep href="/dashboard/licenses" icon={<Download size={18} className="text-mark" />} title="앱 다운로드" desc="내 라이선스에서 설치파일을 받으세요." />
-                  <NextStep href="/activate" icon={<KeyRound size={18} className="text-mark" />} title="라이선스 인증" desc="앱에 라이선스 키를 입력해 인증하세요." />
+                  {/* 지니워크는 인증을 앱 안에서 한다(/activate는 다른 제품용) — 키는 내 라이선스에서 복사 */}
+                  {order?.isGenieWork ? (
+                    <NextStep href="/dashboard/licenses" icon={<KeyRound size={18} className="text-mark" />} title="앱에서 인증" desc="지니워크 앱을 열고 라이선스 키를 붙여 넣으세요." />
+                  ) : (
+                    <NextStep href="/activate" icon={<KeyRound size={18} className="text-mark" />} title="라이선스 인증" desc="앱에 라이선스 키를 입력해 인증하세요." />
+                  )}
                   <NextStep href="/dashboard" icon={<LayoutDashboard size={18} className="text-mark" />} title="시작하기" desc="대시보드에서 온보딩을 확인하세요." />
                 </div>
               </div>

@@ -311,6 +311,13 @@ export default function ProductBuyBar({
             )}
           </div>
         </div>
+        {/* 구매 전 약관 안내 한 줄 — 환불 조건은 약관 개정 예정이라 여기서 단정하지 않고 약관으로만 보낸다.
+            바 높이는 ResizeObserver가 다시 재서 --buy-bar-h에 반영한다 */}
+        {isActive && (
+          <p className="mt-2 text-xs leading-tight text-ink-faint text-center lg:text-right">
+            구매 전 <Link href="/legal/terms" className="underline underline-offset-2 hover:text-ink-soft">환불 규정과 이용약관</Link>을 확인해 주세요
+          </p>
+        )}
       </div>
 
       {/* 계좌이체 모달 — 로그인 사용자 + 계좌이체 선택 시 */}

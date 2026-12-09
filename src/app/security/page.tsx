@@ -146,7 +146,7 @@ export default function SecurityPage() {
               </p>
             </div>
             <div>
-              <p className="font-bold text-ink mb-1.5">자료를 올릴 때(내 자료·문서 분석)</p>
+              <p className="font-bold text-ink mb-1.5">자료를 올릴 때(내 자료·자료 요약실)</p>
               <p>
                 전화번호·이메일·주민등록번호 뒷자리를 가립니다. <b className="text-ink">주소·금액·이름·계좌번호는
                 가리지 않습니다.</b> 사업 대상지와 금액이 빠지면 요약이 쓸모없어지기 때문입니다. 화면에 보이는 인용문은
