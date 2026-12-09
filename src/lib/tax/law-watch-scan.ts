@@ -6,8 +6,16 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { digitsOnly, fetchArticleHistory, fetchLawChangesOn } from './law-api'
+import { digitsOnly, fetchArticleHistory, fetchLawChangesOn, type ArticleHistoryRow } from './law-api'
 import type { WatchTarget } from './law-watch-targets'
+
+/**
+ * 조문 이력을 동시에 몇 건씩 받을지.
+ * 차례로 부르면 1건에 1~2초라, 감시 조문이 많은 법령이 바뀐 날(2026-08-27: 15건)은
+ * 30초 상한을 넘겨 그날이 끝나지 않고 매일 처음부터 재시도됐다(3개월 넘게 멈춤).
+ * 법제처 서버에 부담을 주지 않도록 작게 둔다.
+ */
+const HISTORY_CONCURRENCY = 4
 
 /** 하루치 처리 결과 — 화면·기록이 '봤는데 안 걸렸다'를 구분할 수 있게 건수를 함께 돌려준다 */
 export interface DayScanResult {
@@ -85,19 +93,30 @@ export async function processOneDay(
     )
   }
 
+  // 그날 필요한 조문 이력을 조문마다 한 번만, HISTORY_CONCURRENCY건씩 동시에 받아 둔다.
+  // (같은 법령이 하루에 두 번 바뀌어도 이력은 한 번만 부른다)
+  const keyOf = (t: WatchTarget) => `${t.lawId}|${t.articleNo}`
+  const relevantLawIds = new Set(relevant.map((c) => c.lawId))
+  const needed = targets.filter((t) => relevantLawIds.has(t.lawId))
+  const historyMap = new Map<string, ArticleHistoryRow[]>()
+  for (let i = 0; i < needed.length; i += HISTORY_CONCURRENCY) {
+    // 시간을 넘기면 멈춘다 — 여기서 던져야 그날이 처리 완료로 올라가지 않고
+    // 다음 실행이 다시 시도한다(함수가 강제 종료되면 기록조차 못 남긴다)
+    if (shouldStop()) {
+      throw new Error(
+        `시간 상한에 걸려 ${date} 처리를 마치지 못했습니다. 이 날짜는 다음 실행에서 다시 시도합니다.`,
+      )
+    }
+    const batch = needed.slice(i, i + HISTORY_CONCURRENCY)
+    const results = await Promise.all(batch.map((t) => fetchArticleHistory(oc, t.lawId, t.articleNo)))
+    batch.forEach((t, j) => historyMap.set(keyOf(t), results[j]))
+  }
+
   let queued = 0
   for (const change of relevant) {
     const articles = targets.filter((t) => t.lawId === change.lawId)
     for (const target of articles) {
-      // 하루 안에서도 시간을 넘기면 멈춘다 — 여기서 던져야 그날이 처리 완료로
-      // 올라가지 않고 다음 실행이 다시 시도한다(함수가 강제 종료되면 기록조차 못 남긴다)
-      if (shouldStop()) {
-        throw new Error(
-          `시간 상한에 걸려 ${date} 처리를 마치지 못했습니다. 이 날짜는 다음 실행에서 다시 시도합니다.`,
-        )
-      }
-
-      const history = await fetchArticleHistory(oc, target.lawId, target.articleNo)
+      const history = historyMap.get(keyOf(target)) ?? []
       // 그 개정에서 이 조문이 실제로 바뀌었는지 — 공포번호가 개정 한 건을 특정한다.
       // 표기 차이를 없애려 양쪽 모두 숫자만 남겨 비교한다.
       const wantNo = digitsOnly(change.promulgationNo)
