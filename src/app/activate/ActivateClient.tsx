@@ -175,7 +175,7 @@ export default function ActivateClient() {
                   label="만료일"
                   value={
                     result.expiresAt
-                      ? new Date(result.expiresAt).toLocaleDateString('ko-KR', {
+                      ? new Date(result.expiresAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul',
                           month: 'long',
                           day: 'numeric',
                           year: 'numeric',

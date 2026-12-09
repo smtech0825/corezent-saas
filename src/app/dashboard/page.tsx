@@ -126,7 +126,7 @@ export default async function DashboardPage() {
 
   function fmtDate(d: string | null) {
     if (!d) return '—'
-    return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+    return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
   }
 
   return (

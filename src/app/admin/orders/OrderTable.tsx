@@ -20,12 +20,12 @@ import SelectField from '@/components/common/SelectField'
 const PAGE_SIZE = 15
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 // 구입 일시 — 날짜 + 시:분 (관리자 주문 목록 "날짜" 컬럼용)
 function fmtDateTime(d: string) {
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

@@ -36,7 +36,7 @@ interface InquiryRow {
  * @반환값: 표시용 문자열
  */
 function fmtDateTime(d: string): string {
-  return new Date(d).toLocaleString('ko-KR', {
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul',
     year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

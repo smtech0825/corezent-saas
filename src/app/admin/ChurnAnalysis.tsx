@@ -39,7 +39,7 @@ function extractOtherText(reason: string): string | null {
 }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 // 막대 색상 (카테고리 순서에 따라 할당)

@@ -224,7 +224,7 @@ export default async function LicensesPage({
                       <span className="text-sm text-ink-soft">해지</span>
                     ) : effectiveExpiry ? (
                       <span className="text-sm text-ink-soft">
-                        {new Date(effectiveExpiry).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        {new Date(effectiveExpiry).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>
                     ) : (
                       <span className="text-sm text-ink-faint">평생</span>

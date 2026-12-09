@@ -28,7 +28,7 @@ function fmt(n: number) {
 /** 주문 행 중 금액 집계에 필요한 최소 모양 — amount는 통화의 최소단위 정수 */
 type AmountRow = { amount: number | null; currency: string | null }
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 /** 성장률 계산 — 전기 대비 % (전기=0이면 신규 100% 처리) */

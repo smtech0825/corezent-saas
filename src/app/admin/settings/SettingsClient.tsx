@@ -434,7 +434,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
           <input id="admin-set-bank-transfer-account-holder" value={values.bank_transfer_account_holder ?? ''} onChange={(e) => update('bank_transfer_account_holder', e.target.value)} placeholder="예: 홍길동" className={INPUT_CLS} />
         </SettingRow>
         <p className="text-xs text-ink-faint">
-          계좌이체는 자동 갱신이 없어 <b className="text-ink-soft">1회 결제</b>로 기록됩니다. 입금 확인은 <b className="text-ink-soft">주문</b> 화면에서 [결제 확인]으로 처리하며, 라이선스는 수동 발송해야 합니다.
+          계좌이체는 자동 갱신이 없어 <b className="text-ink-soft">1회 결제</b>로 기록됩니다. 입금 확인은 <b className="text-ink-soft">주문</b> 화면에서 [결제 확인]으로 처리합니다. 지니워크는 이때 라이선스가 자동 발급·메일 발송되고, 그 밖의 제품은 라이선스를 직접 발급해야 합니다.
         </p>
       </SectionCard>
 

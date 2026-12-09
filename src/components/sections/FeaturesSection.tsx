@@ -85,7 +85,7 @@ export default function FeaturesSection({ features }: Props) {
               <div className="flex items-center gap-2.5 mb-1 flex-wrap">
                 <h3 className="font-serif font-bold text-lg text-ink">{feature.title}</h3>
                 {feature.tag && (
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">
+                  <span className="font-mono text-xs uppercase tracking-wider text-ink-faint">
                     {feature.tag}
                   </span>
                 )}

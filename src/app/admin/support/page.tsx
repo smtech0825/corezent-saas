@@ -19,7 +19,7 @@ export const metadata = { title: '고객지원 티켓' }
 const PAGE_SIZE = 10
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 const statusColors: Record<string, string> = {

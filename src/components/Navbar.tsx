@@ -78,7 +78,7 @@ export default function Navbar({ sticky = true }: NavbarProps) {
     { label: '매뉴얼', href: '/docs' },
     { label: '블로그', href: '/blog' },
     { label: '부동산 계산기', href: '/tax' },
-    { label: '사용 설명서', href: 'https://sites.google.com/view/corezent', external: true, hidden: true },
+    { label: '사용 설명서', href: '/manual', external: true, hidden: true },
     { label: 'FAQ', href: '/faq' },
     { label: '문의하기', href: '/contact' },
   ]
@@ -185,10 +185,11 @@ export default function Navbar({ sticky = true }: NavbarProps) {
       {/* 공지 배너 — Admin에서 관리 */}
       {banner.visible === 'true' && (
         <div className="w-full bg-paper-shade border-b border-rule py-2 text-center text-xs text-ink-soft px-4">
-          <span className="inline-flex items-center justify-center gap-2 flex-wrap">
+          {/* 휴대폰에선 한 줄로 자른다 — 두 줄로 접히면 고정 헤더가 화면의 15%를 늘 가렸다 */}
+          <span className="inline-flex max-w-full items-center justify-center gap-2 sm:flex-wrap">
             <Zap size={12} className="fill-pen text-pen shrink-0" />
             <span className="hidden sm:inline">{banner.text}</span>
-            <span className="sm:hidden">{banner.text_mobile}</span>
+            <span className="sm:hidden min-w-0 truncate">{banner.text_mobile}</span>
             {banner.link_text && banner.link_url && (
               /* 누를 높이를 44px로 확보한다(글자 높이만으로는 16px라 손가락으로 누르기 어렵다).
                  여백만큼 배너 자체가 두꺼워지지 않도록 위아래 음수 여백으로 상쇄해
@@ -328,7 +329,8 @@ export default function Navbar({ sticky = true }: NavbarProps) {
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={mobileOpen ? '메뉴 닫기' : '메뉴 열기'}
               aria-expanded={mobileOpen}
-              className="lg:hidden text-ink-soft hover:text-ink p-1"
+              /* 누름 영역 42px(p-2.5) — 음수 여백으로 차지하는 자리는 이전(p-1)과 같게 둔다 */
+              className="lg:hidden text-ink-soft hover:text-ink p-2.5 -m-1.5"
             >
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -343,7 +345,8 @@ export default function Navbar({ sticky = true }: NavbarProps) {
                 key={link.label}
                 type="button"
                 onClick={() => { setMobileOpen(false); go(link.href, link.external) }}
-                className="text-left text-sm text-ink-soft hover:text-ink transition-colors cursor-pointer"
+                /* 누름 높이 40px — 늘린 여백만큼 음수 여백으로 상쇄해 보이는 간격은 그대로 */
+                className="text-left text-sm py-2.5 -my-2.5 text-ink-soft hover:text-ink transition-colors cursor-pointer"
               >
                 {link.label}
               </button>

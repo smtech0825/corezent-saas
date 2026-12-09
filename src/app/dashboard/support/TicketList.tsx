@@ -41,11 +41,11 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function fmtDateTime(d: string) {
-  return new Date(d).toLocaleString('ko-KR', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(d).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /** 읽지 않은 관리자 답변이 있는지 확인 */

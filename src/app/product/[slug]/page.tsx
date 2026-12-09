@@ -44,7 +44,8 @@ interface ProductFeature { icon: string; image_url: string; title: string; descr
 interface PriceRow { id: string; type: string; interval: string | null; price: number; is_active: boolean; checkout_url: string | null }
 
 // 섹션 컨테이너 공통 스타일 — 각 섹션을 통일된 카드 박스로 묶는다.
-const SECTION_BOX = 'border border-rule rounded-lg bg-paper-raised p-6 sm:p-8'
+// 휴대폰은 안여백을 줄인다 — 상자 여백과 본문 HTML 여백이 겹쳐 본문 폭이 화면의 70%였다
+const SECTION_BOX = 'border border-rule rounded-lg bg-paper-raised p-4 sm:p-8'
 const SECTION_TITLE = 'text-lg font-serif font-black text-ink mb-4'
 
 /** slug로 상품 1건 조회 — 상세 컬럼 우선, 미적용 시 기본 컬럼 폴백 */

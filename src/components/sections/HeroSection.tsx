@@ -99,10 +99,12 @@ export default function HeroSection({ content }: Props) {
         <div className="flex flex-col items-center animate-fade-up" style={{ animationDelay: '0.1s' }}>
           <p className="mb-4 font-sans text-sm font-medium text-pen">{c.badge}</p>
           <FieldLabel>제목</FieldLabel>
-          <h1 className="font-serif font-black text-4xl sm:text-6xl lg:text-7xl leading-[1.18] tracking-tight text-ink break-keep">
+          {/* 밑줄 간격은 글자 크기에 비례(0.22em) — 고정 8px일 때 PC 큰 글씨에서 획이 밑줄에 닿았다.
+              1024px 미만에선 둘째 줄이 다시 꺾여 밑줄이 아랫줄 글자에 붙으므로 줄 간격도 넓힌다. */}
+          <h1 className="font-serif font-black text-4xl sm:text-6xl lg:text-7xl leading-[1.3] lg:leading-[1.18] tracking-tight text-ink break-keep">
             {c.headline1}
             <br />
-            <span className="underline decoration-pen/80 decoration-4 sm:decoration-[6px] underline-offset-8">
+            <span className="underline decoration-pen/80 decoration-4 sm:decoration-[6px] underline-offset-[0.22em]">
               {c.headline2}
             </span>
           </h1>

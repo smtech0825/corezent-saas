@@ -231,7 +231,7 @@ export default async function BillingPage({
                     <span className="text-ink font-semibold">{formatMoney(o.amount, o.currency)}</span>
                     {o.deposit_expires_at && (
                       <span className="block text-[11px] text-caution">
-                        입금 기한 {new Date(o.deposit_expires_at).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })}
+                        입금 기한 {new Date(o.deposit_expires_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric' })}
                       </span>
                     )}
                   </div>
