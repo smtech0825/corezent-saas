@@ -736,7 +736,7 @@ API 베이스: `https://api.lemonsqueezy.com/v1/`
 
 | 시점 | 동작 | 위치 |
 |---|---|---|
-| 모든 요청마다 | Supabase 세션 자동 리프레시 | [middleware.ts](src/middleware.ts) `getUser()` |
+| 모든 요청마다 | Supabase 세션 자동 리프레시 + 로그인 여부 — `getClaims()`(로그인 표 ES256 서명을 공개 키로 직접 확인, 2026-12-09 `getUser()`에서 교체해 요청마다 0.11초 절약). 다른 기기 로그아웃은 표 만료(최대 1시간)까지 여기서 모르므로, 화면·서버 동작은 각자 `getUser()`로 다시 확인한다 | [middleware.ts](src/middleware.ts) |
 | `/dashboard`, `/admin` 접근 | 비로그인 시 `/auth/login?redirect=...` + `return_to` 쿠키 | middleware |
 | `/auth/login`, `/auth/register` 접근 | 이미 로그인된 사용자는 `/dashboard`로 | middleware |
 | `/admin/*` 진입 | `profiles.role='admin'` 검증 (RLS 재귀 회피 위해 admin client 사용) — 틀과 **화면마다** 각각 | [admin/layout.tsx](src/app/admin/layout.tsx) + 각 page.tsx의 `requireAdminPage()` |
