@@ -39,22 +39,20 @@ export default async function GwOrgDetailPage({ params }: { params: Promise<{ id
   const gw = gwClient()
   if (!gw) return <PageContainer variant="admin"><div className={NOTE_WARN}>{GW_ENV_MISSING}</div></PageContainer>
 
+  // 키와 기관 줄을 한 번에 읽는다(서울 DB 왕복 1번 — 따로 읽으면 0.36초가 한 번 더 든다).
+  // 기관 표의 license_key는 UNIQUE + 외래 키라 한 줄짜리로 붙는다(배열로 와도 첫 줄을 쓴다).
   const { data: keyRow, error: keyErr } = await gw
-    .from('license_keys').select('id, license_key, tier, expires_at, is_active, buyer_email').eq('id', id).maybeSingle()
+    .from('license_keys').select('id, license_key, tier, expires_at, is_active, buyer_email, gw_org_licenses(*)').eq('id', id).maybeSingle()
   if (keyErr) {
-    console.error('[gw-orgs] 키 조회 실패:', keyErr.message)
+    console.error('[gw-orgs] 상세 조회 실패:', keyErr.message)
     return <PageContainer variant="admin"><div className={NOTE_WARN}>기관 라이선스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div></PageContainer>
   }
   if (!keyRow) notFound()
   const key = keyRow.license_key as string
-
-  const { data: orgData, error: orgErr } = await gw.from('gw_org_licenses').select('*').eq('license_key', key).maybeSingle()
-  if (orgErr) {
-    console.error('[gw-orgs] 상세 조회 실패:', orgErr.message)
-    return <PageContainer variant="admin"><div className={NOTE_WARN}>기관 라이선스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div></PageContainer>
-  }
+  const embedded = keyRow.gw_org_licenses as unknown
+  const orgData = (Array.isArray(embedded) ? embedded[0] : embedded) ?? null
   if (!orgData) notFound()
-  const org = orgData as unknown as OrgRow
+  const org = orgData as OrgRow
 
   // 서버가 계산하는 값 — 앱이 실제로 보는 숫자다(화면에서 따로 계산하지 않는다)
   const [left, limit, pcs] = await Promise.all([

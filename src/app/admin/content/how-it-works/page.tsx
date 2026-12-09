@@ -10,6 +10,7 @@ import PageContainer from '@/components/common/PageContainer'
 import SaveAndViewButton from '@/app/admin/content/_components/SaveAndViewButton'
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { logAdminActivity, summarizeForLog, currentUserIdForLog } from '@/lib/adminActivityLog'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -165,6 +166,7 @@ async function toggleStepPublish(id: string, published: boolean): Promise<AdminA
 }
 
 export default async function HowItWorksAdminPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   const { data: steps } = await adminClient

@@ -5,7 +5,7 @@
 
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { requireAdminOrThrow } from '@/lib/require-admin'
+import { requireAdminOrThrow, requireAdminPage } from '@/lib/require-admin'
 import { revalidatePath } from 'next/cache'
 import { revalidateProductPages } from '@/lib/revalidate-public'
 import { Plus } from 'lucide-react'
@@ -88,6 +88,7 @@ async function deleteProduct(id: string): Promise<DeleteResult> {
 }
 
 export default async function ProductsPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   const { data: products } = await adminClient

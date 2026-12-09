@@ -7,12 +7,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import SettingsClient from './SettingsClient'
 import ReindexPanel from './ReindexPanel'
 import PageContainer from '@/components/common/PageContainer'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: '시스템 설정' }
 
 export default async function SettingsPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   const { data: rows } = await adminClient

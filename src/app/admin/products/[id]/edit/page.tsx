@@ -8,7 +8,7 @@ import { notFound } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { revalidateProductPages } from '@/lib/revalidate-public'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { requireAdmin } from '@/lib/require-admin'
+import { requireAdmin, requireAdminPage } from '@/lib/require-admin'
 import { validateOptionRows } from '@/lib/product-validation'
 import { sanitizeRichHtml } from '@/lib/sanitize-html'
 import { logAdminActivity, summarizeForLog, buildChangeDetail } from '@/lib/adminActivityLog'
@@ -37,6 +37,7 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
   const { id } = await params
   const client = createAdminClient()
 

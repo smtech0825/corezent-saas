@@ -50,12 +50,11 @@ export async function fetchUserList(opts: {
   const adminClient = createAdminClient()
   const q = opts.q.trim()
 
-  // 이메일 맵 — 표시·검색 공용(기존 관례와 동일한 1000명 한도)
-  let emailMap = new Map<string, string>()
-  try {
-    const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    emailMap = new Map(authUsers.map((u) => [u.id, u.email ?? '']))
-  } catch { /* 이메일 없이도 목록은 그린다 */ }
+  // 이메일 맵 — 표시·검색 공용(기존 관례와 동일한 1000명 한도).
+  // 아래 이름 검색·본 조회와 함께 돌리려고 먼저 출발시킨다. 실패하면 빈 표 — 이메일 없이도 목록은 그린다.
+  const emailMapPromise = adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    .then(({ data }) => new Map<string, string>(data.users.map((u) => [u.id, u.email ?? ''])))
+    .catch(() => new Map<string, string>())
 
   // 검색 — 이름 매칭(id)과 이메일 매칭(id)의 합집합. 대상 0명이면 빈 결과.
   let idFilter: string[] | null = null
@@ -63,10 +62,10 @@ export async function fetchUserList(opts: {
     // LIKE 와일드카드(%·_·\)는 이스케이프해 글자 그대로 찾는다(관리자 로그 화면과 같은 규칙)
     const likeSafe = q.slice(0, 80).replace(/[\\%_]/g, (m) => `\\${m}`)
     const ids = new Set<string>()
-    const { data: nameRows, error: nameErr } = await adminClient
-      .from('profiles')
-      .select('id')
-      .ilike('name', `%${likeSafe}%`)
+    const [{ data: nameRows, error: nameErr }, emailMap] = await Promise.all([
+      adminClient.from('profiles').select('id').ilike('name', `%${likeSafe}%`),
+      emailMapPromise,
+    ])
     // 오류를 삼키면 "검색 결과 없음"으로 위장된다 — 실패는 실패로 표면화(검증 도구 지적)
     if (nameErr) throw new Error(`회원 이름 검색 실패: ${nameErr.message}`)
     ;(nameRows ?? []).forEach((r) => ids.add(r.id))
@@ -93,6 +92,7 @@ export async function fetchUserList(opts: {
   const { data: profiles, count, error: listErr } = await query
   if (listErr) throw new Error(`회원 목록 조회 실패: ${listErr.message}`)
   const rows = profiles ?? []
+  const emailMap = await emailMapPromise
 
   // 주문 — 이번에 돌려줄 사용자 것만 조회(전 회원 주문을 통째로 받지 않는다)
   const ordersMap = new Map<string, UserOrderRow[]>()

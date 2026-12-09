@@ -11,6 +11,7 @@ import ConfigEditor from './ConfigEditor'
 import { ConvertButton, IssueDiscountForm, ResolveButton } from './AffiliateActions'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,7 @@ function credit(minor: number, currency: string): string {
 type Agg = { pendingEligible: number; pendingHeld: number; approved: number; paid: number; reversed: number }
 
 export default async function AdminAffiliatesPage() {
+  await requireAdminPage()
   const admin = createAdminClient()
 
   const [cfg, { data: commissionsRaw }, { data: ledgerRaw }] = await Promise.all([

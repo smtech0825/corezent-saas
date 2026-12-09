@@ -7,6 +7,7 @@
  */
 
 import { NextResponse } from 'next/server'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -70,4 +71,21 @@ export async function requireAdminOrThrow(): Promise<string> {
   if (profile?.role !== 'admin') throw new Error('관리자 권한이 필요합니다.')
 
   return user.id
+}
+
+/**
+ * @함수명: requireAdminPage
+ * @설명: 관리자 화면(page.tsx) 전용 검증 — 서버에서 데이터를 읽는 관리자 화면은 함수 맨 앞에서 반드시 부른다.
+ *        admin/layout.tsx의 확인만으로는 막히지 않는다. 메뉴 이동 때 Next.js는 바뀐 화면 부분만 다시 그리고
+ *        공통 틀(layout)은 다시 실행하지 않는다. 요청 머리글로 "틀은 이미 있다"고 알리면 로그인만 한
+ *        일반 회원도 화면 부분(관리자 키로 읽은 데이터)을 받아 갈 수 있었다(2026-12-09 발견·수정).
+ *        통과하지 못하면 틀과 같이 대시보드로 보낸다(로그인 안 됨은 미들웨어가 먼저 로그인 화면으로 보낸다).
+ * @반환값: 관리자의 user id
+ */
+export async function requireAdminPage(): Promise<string> {
+  try {
+    return await requireAdminOrThrow()
+  } catch {
+    redirect('/dashboard')
+  }
 }

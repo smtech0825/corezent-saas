@@ -10,6 +10,7 @@ import PageContainer from '@/components/common/PageContainer'
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { CTA_DEFAULTS } from '@/lib/front-defaults'
 import { logAdminActivity, diffKeyChanges, buildChangeDetail, currentUserIdForLog } from '@/lib/adminActivityLog'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,6 +69,7 @@ async function saveCta(data: Record<string, string>): Promise<AdminActionResult>
 }
 
 export default async function CtaAdminPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
   const { data } = await adminClient
     .from('front_content')

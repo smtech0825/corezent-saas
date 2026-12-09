@@ -19,12 +19,19 @@ const ORGS_PATH = '/admin/gw-orgs'
 const field = (form: FormData, name: string) => String(form.get(name) ?? '').trim().slice(0, 80)
 
 /**
+ * 키처럼 생긴 검색어 — 영문·숫자·하이픈 8~64자. 2026-12-09 기준 키 73개는 모두 영문·숫자·하이픈 12~36자다.
+ * 메일(@)·기관명(한글·공백)·짧은 조각은 키일 수 없으니 서울 DB 조회(약 0.36초)를 건너뛴다.
+ * 범위를 넉넉히 잡아 둔 것이라, 혹시 벗어나는 키가 생겨도 목록 검색으로는 그대로 찾힌다.
+ */
+const KEY_LIKE = /^[A-Za-z0-9-]{8,64}$/
+
+/**
  * @함수명: findExactKey
  * @설명: 검색어가 실제 키와 같으면(대소문자는 가리지 않음) 그 줄의 번호와 기관 키 여부를 돌려줍니다.
  *        찾지 못했거나, 두 줄 이상 걸리거나, 조회에 실패하면 null — 그때는 목록 검색으로 넘어갑니다.
  */
 async function findExactKey(q: string): Promise<{ id: number; isOrg: boolean } | null> {
-  const gw = q ? gwClient() : null
+  const gw = KEY_LIKE.test(q) ? gwClient() : null
   if (!gw) return null
   // ilike에 와일드카드 없이 넣으면 "대소문자만 무시한 완전 일치"다 — 검색어 안의 % _ \ 는 글자 그대로 찾게 이스케이프한다
   const exact = q.replace(/[\\%_]/g, (m) => `\\${m}`)
@@ -46,9 +53,10 @@ function listUrl(path: string, params: Record<string, string>): string {
  * @설명: 개인 라이선스 목록 검색. 키 전체와 같으면 그 키의 상세 화면으로, 아니면 목록 검색으로 보냅니다.
  */
 export async function searchKeys(form: FormData): Promise<void> {
-  if (await guardAdmin()) redirect(KEYS_PATH)
   const q = field(form, 'q')
-  const hit = await findExactKey(q)
+  // 권한 확인과 키 찾기를 함께 돌린다 — 찾은 결과는 권한이 확인된 뒤에만 쓴다
+  const [denied, hit] = await Promise.all([guardAdmin(), findExactKey(q)])
+  if (denied) redirect(KEYS_PATH)
   if (hit) redirect(`${KEYS_PATH}/${hit.id}`)
   redirect(listUrl(KEYS_PATH, { kind: field(form, 'kind'), state: field(form, 'state'), q }))
 }
@@ -59,9 +67,10 @@ export async function searchKeys(form: FormData): Promise<void> {
  *        아니면 목록 검색으로 보냅니다.
  */
 export async function searchOrgs(form: FormData): Promise<void> {
-  if (await guardAdmin()) redirect(ORGS_PATH)
   const q = field(form, 'q')
-  const hit = await findExactKey(q)
+  // 권한 확인과 키 찾기를 함께 돌린다 — 찾은 결과는 권한이 확인된 뒤에만 쓴다
+  const [denied, hit] = await Promise.all([guardAdmin(), findExactKey(q)])
+  if (denied) redirect(ORGS_PATH)
   if (hit) redirect(`${hit.isOrg ? ORGS_PATH : KEYS_PATH}/${hit.id}`)
   redirect(listUrl(ORGS_PATH, { status: field(form, 'status'), q }))
 }

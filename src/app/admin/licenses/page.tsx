@@ -5,6 +5,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import LicenseTable, { type License } from './LicenseTable'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,7 @@ function maskKey(key: string) {
 }
 
 export default async function LicensesPage() {
+  await requireAdminPage()
   const adminClient = createAdminClient()
 
   // 라이선스 목록 (order_id + product 이름 포함)

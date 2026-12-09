@@ -10,6 +10,7 @@ import type { Metadata } from 'next'
 import { parsePageParam } from '@/lib/validate'
 import { fetchUserList, type UserSort } from './query'
 import UserTable from './UserTable'
+import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,7 @@ export default async function UsersPage({
 }: {
   searchParams: Promise<{ page?: string; q?: string; sort?: string }>
 }) {
+  await requireAdminPage()
   const sp = await searchParams
   const page = parsePageParam(sp.page)
   const q = (sp.q ?? '').trim().slice(0, 80)

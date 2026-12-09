@@ -227,7 +227,7 @@ CoreZent_SaaS/
 
 | 역할 | 파일 |
 |---|---|
-| 레이아웃 + 권한 검증 | [src/app/admin/layout.tsx](src/app/admin/layout.tsx) — `profiles.role='admin'` 검증 (admin 클라이언트 사용) |
+| 레이아웃 + 권한 검증 | [src/app/admin/layout.tsx](src/app/admin/layout.tsx) — `profiles.role='admin'` 검증 (admin 클라이언트 사용). ★ 틀의 확인만으로는 화면이 보호되지 않는다(메뉴 이동·화면 부분 요청 때 layout은 실행되지 않음) — 서버에서 데이터를 읽는 관리자 화면은 기본 함수 맨 앞에서 `await requireAdminPage()`([src/lib/require-admin.ts](src/lib/require-admin.ts), 실패 시 /dashboard)를 부른다. `node scripts/check-admin-page-guards.mjs`가 빠진 화면을 찾는다(2026-12-09 22곳 보강) |
 | 관리자 홈 | [src/app/admin/page.tsx](src/app/admin/page.tsx) + [ChurnAnalysis.tsx](src/app/admin/ChurnAnalysis.tsx) |
 | 사용자 관리 (수정 — 서버 페이지네이션 전환) | [src/app/admin/users/page.tsx](src/app/admin/users/page.tsx) — 20명/page 서버 페이지네이션(query.ts 사용) + [UserTable.tsx](src/app/admin/users/UserTable.tsx) + [RoleSelect.tsx](src/app/admin/users/RoleSelect.tsx) |
 | 사용자 목록 조회 단일 출처 ⭐신규 | [src/app/admin/users/query.ts](src/app/admin/users/query.ts) — `fetchUserList()`. 목록 화면(page.tsx)과 CSV 내보내기(actions.ts)가 같은 검색(이름 ilike + 이메일 부분일치 합집합)·정렬 조건을 공유(서버 전용, 클라이언트 import 금지). 이메일은 `auth.admin.listUsers` 1페이지(1000명)까지만 |
@@ -739,7 +739,7 @@ API 베이스: `https://api.lemonsqueezy.com/v1/`
 | 모든 요청마다 | Supabase 세션 자동 리프레시 | [middleware.ts](src/middleware.ts) `getUser()` |
 | `/dashboard`, `/admin` 접근 | 비로그인 시 `/auth/login?redirect=...` + `return_to` 쿠키 | middleware |
 | `/auth/login`, `/auth/register` 접근 | 이미 로그인된 사용자는 `/dashboard`로 | middleware |
-| `/admin/*` 진입 | `profiles.role='admin'` 검증 (RLS 재귀 회피 위해 admin client 사용) | [admin/layout.tsx](src/app/admin/layout.tsx) |
+| `/admin/*` 진입 | `profiles.role='admin'` 검증 (RLS 재귀 회피 위해 admin client 사용) — 틀과 **화면마다** 각각 | [admin/layout.tsx](src/app/admin/layout.tsx) + 각 page.tsx의 `requireAdminPage()` |
 | 쿠키 초기 동의 | `CookieConsentBanner` 표시 → 동의 시 GA/Pixel 활성화 | [CookieConsentBanner.tsx](src/components/CookieConsentBanner.tsx) |
 | 문의·견적 요청마다(정정 — in-memory Map 아님) | IP별 분당 3회 제한을 Supabase RPC(`check_contact_rate_limit`)로 원자적 카운트(다중 서버리스 인스턴스에도 안전, 별도 cleanup 불필요) | [lib/contact-rate-limit.ts](src/lib/contact-rate-limit.ts) — `/api/contact`·`/api/quote` 공유 |
 | 새 주문·새 견적 요청·새 문의 티켓 응답 후 | `after()`로 관리자 알림 메일 비동기 발송(본 처리 지연·실패 없음) | webhooks/lemonsqueezy, orders/bank-transfer, `api/quote`, `dashboard/support/page.tsx`(`submitTicket`) → [lib/admin-notify.ts](src/lib/admin-notify.ts) |
