@@ -175,7 +175,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
 
   /**
    * @함수명: handleManualUpload
-   * @설명: 설명서 HTML 파일을 manuals 보관함에 올리고 공개 주소를 입력칸에 채웁니다.
+   * @설명: 설명서 파일(HTML 또는 PDF)을 manuals 보관함에 올리고 공개 주소를 입력칸에 채웁니다.
    *        파일 내용은 손대지 않고 그대로 올립니다. DB 반영은 「일반 설정 저장」을 눌러야 됩니다.
    * @매개변수: e - 파일 선택 이벤트
    */
@@ -186,10 +186,12 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
     setManualUploadError('')
 
     const supabase = createClient()
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.html`
+    // 확장자로 형식을 정한다 — /manual 중계가 주소 끝(.pdf)을 보고 PDF로 내보낸다
+    const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${isPdf ? 'pdf' : 'html'}`
     const { data, error: uploadErr } = await supabase.storage
       .from('manuals')
-      .upload(filename, file, { upsert: true, contentType: 'text/html' })
+      .upload(filename, file, { upsert: true, contentType: isPdf ? 'application/pdf' : 'text/html' })
 
     if (uploadErr) {
       // 원문은 영문이라 화면에 내보내지 않는다. 사유는 브라우저 기록에만 남긴다.
@@ -198,7 +200,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       setManualUploadError(
         /bucket not found/i.test(uploadErr.message)
           ? '설명서 보관함이 아직 만들어지지 않았습니다. 064 SQL을 먼저 실행해 주세요.'
-          : '파일 업로드에 실패했습니다. HTML 파일(5MB 이하)인지 확인한 뒤 다시 시도해 주세요.',
+          : '파일 업로드에 실패했습니다. HTML 또는 PDF 파일(5MB 이하)인지 확인한 뒤 다시 시도해 주세요.',
       )
       setManualUploading(false)
       if (manualFileRef.current) manualFileRef.current.value = ''
@@ -300,7 +302,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
             비워 두고 저장하면 버튼이 사이트에서 숨겨집니다. 바꾸면 1분 안에 반영됩니다.
           </p>
         </SettingRow>
-        <SettingRow label="사용설명서 파일 (HTML)" htmlFor="admin-set-manual-file-url">
+        <SettingRow label="사용설명서 파일 (PDF 또는 HTML)" htmlFor="admin-set-manual-file-url">
           <div className="flex items-center gap-2">
             <input id="admin-set-manual-file-url"
               value={values.manual_file_url ?? ''}
@@ -313,7 +315,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
               <input
                 ref={manualFileRef}
                 type="file"
-                accept=".html,.htm,text/html"
+                accept=".pdf,application/pdf,.html,.htm,text/html"
                 onChange={handleManualUpload}
                 disabled={manualUploading}
                 className="hidden"
@@ -322,7 +324,8 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
           </div>
           {manualUploadError && <p className="text-xs text-caution mt-1.5">{manualUploadError}</p>}
           <p className="text-xs text-ink-faint mt-1.5">
-            대시보드 라이선스 화면의 「사용설명서 보기」 버튼이 여는 파일입니다. 파일을 올린 뒤
+            사이트 「사용 설명서」(/manual)와 대시보드 라이선스 화면의 「사용설명서 보기」 버튼이 여는 파일입니다.
+            계좌이체 안내 메일에 붙는 PDF는 따로입니다(코드에 들어 있어 바꾸려면 개발 작업 필요). 파일을 올린 뒤
             반드시 「저장」을 눌러야 반영됩니다. 비워 두고 저장하면 버튼이 숨겨집니다.
           </p>
         </SettingRow>

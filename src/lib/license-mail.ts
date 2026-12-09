@@ -4,7 +4,9 @@
  *        빠른 시작 가이드·사용 설명서 PDF(src/assets/guides)를 첨부한다.
  *        설치 파일 주소는 상품의 최신 변경 이력(download_urls.windows)에서 읽는다 — 새 판을 올리면 메일도 따라간다.
  *        ⚠️ PDF는 서버리스 번들에 들어가야 한다 — next.config outputFileTracingIncludes에 호출 경로마다 등록.
- *        PDF 다시 만들기(같은 폴더의 HTML이 원본): chrome --headless=new --no-pdf-header-footer
+ *        사용 설명서 PDF는 대표님이 만든 최신판(docs/사용설명서.pdf, v0.19.3)을 그대로 복사해 둔 것이다(2026-12-09).
+ *          ⚠️ 같은 폴더의 geniework-manual.html은 그보다 옛 판 — 거기서 PDF를 다시 만들지 말 것.
+ *        빠른 시작 가이드 PDF만 같은 폴더의 HTML이 원본: chrome --headless=new --no-pdf-header-footer
  *          --virtual-time-budget=20000 --print-to-pdf=<이름>.pdf file:///<저장소>/src/assets/guides/<이름>.html
  *        서버 전용 — 클라이언트에서 import 금지.
  */
