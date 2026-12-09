@@ -13,6 +13,7 @@ import { revalidatePath } from 'next/cache'
 import { logAdminActivity } from '@/lib/adminActivityLog'
 import { fetchUserList } from './query'
 import { csvCell } from '@/lib/csv'
+import { WITHDRAWN_PROFILE_SCRUB, WITHDRAWN_METADATA_SCRUB } from '@/lib/withdraw-scrub'
 
 /** 역할 변경 */
 export async function changeRole(userId: string, newRole: string) {
@@ -36,16 +37,16 @@ export async function changeRole(userId: string, newRole: string) {
   revalidatePath('/admin/users')
 }
 
-/** 탈퇴 처리 — 소프트 삭제 (데이터 보존 + 로그인 차단) */
+/** 탈퇴 처리 — 소프트 삭제 (거래 기록 보존 + 그 외 개인정보 비우기 + 로그인 차단) */
 export async function withdrawUser(userId: string): Promise<{ error?: string }> {
   const actorId = await requireAdminOrThrow()
   if (!userId) return { error: '대상 회원을 찾을 수 없습니다. 목록을 새로고침한 뒤 다시 시도해 주세요.' }
   const adminClient = createAdminClient()
 
-  // 1. profiles.status = 'inactive' 업데이트
+  // 1. profiles.status = 'inactive' + 거래 기록 외 개인정보 비우기(셀프 탈퇴와 같은 목록)
   const { error: profileError } = await adminClient
     .from('profiles')
-    .update({ status: 'inactive' })
+    .update({ status: 'inactive', ...WITHDRAWN_PROFILE_SCRUB })
     .eq('id', userId)
 
   if (profileError) {
@@ -54,9 +55,10 @@ export async function withdrawUser(userId: string): Promise<{ error?: string }> 
     return { error: '회원 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.' }
   }
 
-  // 2. Supabase Auth 차원 로그인 차단 (100년 ban)
+  // 2. Supabase Auth 차원 로그인 차단 (100년 ban) + 메타데이터의 휴대폰·사진 삭제
   const { error: authError } = await adminClient.auth.admin.updateUserById(userId, {
     ban_duration: '876000h',
+    user_metadata: WITHDRAWN_METADATA_SCRUB,
   })
 
   if (authError) {

@@ -3,13 +3,15 @@
 /**
  * @파일: dashboard/settings/withdraw-actions.ts
  * @설명: 회원 셀프 탈퇴 서버 액션 — 소프트 삭제(status='inactive' + Supabase Auth ban).
- *        관리자 withdrawUser(admin/users/actions.ts)와 동일 방식으로 데이터/FK를 보존한다.
+ *        관리자 withdrawUser(admin/users/actions.ts)와 동일 방식으로 거래 기록/FK를 보존한다.
+ *        거래 기록이 아닌 연락처·사진·정산 계좌·기관 정보·마케팅 동의는 지운다(lib/withdraw-scrub.ts).
  *        활성(계속 청구되는) 구독이 있으면 탈퇴를 차단하고 구독 취소를 먼저 요구한다.
  *        admin 클라이언트(SERVICE_ROLE)는 서버 전용 액션인 이 파일에서만 사용한다.
  */
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { WITHDRAWN_PROFILE_SCRUB, WITHDRAWN_METADATA_SCRUB } from '@/lib/withdraw-scrub'
 
 /** 탈퇴 결과 — ok=true면 성공, 아니면 reason으로 사유 구분 */
 export type WithdrawResult =
@@ -43,16 +45,17 @@ export async function withdrawSelf(): Promise<WithdrawResult> {
     return { ok: false, reason: 'active_subscription' }
   }
 
-  // 2) 소프트 삭제 — profiles.status='inactive' (재가입은 check-email에서 차단)
+  // 2) 소프트 삭제 — profiles.status='inactive' (재가입은 check-email에서 차단) + 거래 기록 외 개인정보 비우기
   const { error: profileErr } = await admin
     .from('profiles')
-    .update({ status: 'inactive' })
+    .update({ status: 'inactive', ...WITHDRAWN_PROFILE_SCRUB })
     .eq('id', user.id)
   if (profileErr) return { ok: false, reason: 'error' }
 
-  // 3) Supabase Auth 로그인 차단 (100년 ban) — 관리자 withdrawUser와 동일
+  // 3) Supabase Auth 로그인 차단 (100년 ban) + 메타데이터의 휴대폰·사진 삭제 — 관리자 withdrawUser와 동일
   const { error: banErr } = await admin.auth.admin.updateUserById(user.id, {
     ban_duration: '876000h',
+    user_metadata: WITHDRAWN_METADATA_SCRUB,
   })
   if (banErr) return { ok: false, reason: 'error' }
 

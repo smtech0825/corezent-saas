@@ -4,6 +4,8 @@
  * @컴포넌트: RegisterForm
  * @설명: 회원가입 페이지 — 법적 문서 링크 연결
  *        이메일 가입 시 이메일 인증 필수, Google / GitHub OAuth 지원
+ *        필수 동의(약관·개인정보·만 14세)는 이메일·소셜 가입 모두 체크해야 진행(RequiredConsent).
+ *        마케팅 수신은 이메일 가입 폼의 선택 체크 → 가입 메타데이터 → handle_new_user가 profiles에 반영(070).
  */
 
 import { useState } from 'react'
@@ -18,6 +20,7 @@ import { EVENT, trackEvent } from '@/lib/analytics-events'
 import { SIGNUP_TRACKED_KEY } from '@/lib/signup-tracking'
 import AuthBrand from '../_components/AuthBrand'
 import { validatePassword, PASSWORD_RULE_TEXT } from '@/lib/password'
+import RequiredConsent from './RequiredConsent'
 
 export default function RegisterForm() {
   const router = useRouter()
@@ -29,12 +32,22 @@ export default function RegisterForm() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | 'kakao' | 'naver' | null>(null)
   const [error, setError] = useState('')
+  // 필수 동의(약관·개인정보·만 14세) / 체크 없이 시도했는지 / 마케팅 수신(선택, 기본 꺼짐)
+  const [agreeRequired, setAgreeRequired] = useState(false)
+  const [consentMissing, setConsentMissing] = useState(false)
+  const [agreeMarketing, setAgreeMarketing] = useState(false)
 
   const supabase = createClient()
 
   // 이메일 회원가입
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
+
+    if (!agreeRequired) {
+      setConsentMissing(true)
+      setError('가입하려면 맨 위 필수 항목에 체크해 주세요.')
+      return
+    }
 
     // 전화번호 필수 + 형식 검증(정규화 결과가 null이면 유효하지 않음)
     const normalizedPhone = normalizeKoreanPhone(phone)
@@ -71,7 +84,7 @@ export default function RegisterForm() {
       password,
       options: {
         // phone은 정규화된 숫자만(01012345678) 저장 — 보호영역 진입 시 profiles로 동기화됨
-        data: { name, phone: normalizedPhone },
+        data: { name, phone: normalizedPhone, marketing_opt_in: agreeMarketing },
         emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
       },
     })
@@ -113,6 +126,11 @@ export default function RegisterForm() {
 
   // OAuth 가입
   async function handleOAuth(provider: 'google' | 'github' | 'kakao' | 'naver') {
+    // 소셜 가입도 필수 동의 체크가 있어야 진행한다(안내는 동의 칸 안에 표시)
+    if (!agreeRequired) {
+      setConsentMissing(true)
+      return
+    }
     setOauthLoading(provider)
     setError('')
 
@@ -159,6 +177,9 @@ export default function RegisterForm() {
               로그인
             </Link>
           </p>
+
+          {/* 필수 동의 — 소셜·이메일 가입 모두에 적용되므로 맨 위에 둔다 */}
+          <RequiredConsent checked={agreeRequired} onChange={setAgreeRequired} missing={consentMissing} />
 
           {/* OAuth 버튼 */}
           <div className="flex flex-col gap-3 mb-6">
@@ -294,27 +315,16 @@ export default function RegisterForm() {
               </p>
             )}
 
-            <p className="text-xs text-ink-faint leading-relaxed">
-              계정을 만들면{' '}
-              <a
-                href="/legal/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ink-soft hover:text-ink underline"
-              >
-                이용약관
-              </a>
-              {' '}및{' '}
-              <a
-                href="/legal/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ink-soft hover:text-ink underline"
-              >
-                개인정보처리방침
-              </a>
-              에 동의하는 것으로 간주됩니다.
-            </p>
+            {/* 마케팅 수신 — 선택. 체크하지 않으면 받지 않음(정보통신망법: 본인 동의 필요). 소셜 가입자는 설정에서 켠다 */}
+            <label className="flex items-start gap-2.5 text-xs text-ink-soft leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreeMarketing}
+                onChange={(e) => setAgreeMarketing(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-pen"
+              />
+              <span>(선택) 새 기능·할인 안내 메일을 받겠습니다. 나중에 설정에서 바꿀 수 있습니다.</span>
+            </label>
 
             <button
               type="submit"

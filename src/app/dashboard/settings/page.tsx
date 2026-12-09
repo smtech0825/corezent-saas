@@ -36,7 +36,7 @@ export default function SettingsPage() {
   const [passwordError, setPasswordError] = useState('')
 
   // 알림/마케팅 수신 동의 (profiles.marketing_opt_in — 마이그레이션 033)
-  const [marketingOptIn, setMarketingOptIn] = useState(true)
+  const [marketingOptIn, setMarketingOptIn] = useState(false)
   const [marketingLoading, setMarketingLoading] = useState(false)
 
   // 초기 로드
@@ -64,7 +64,7 @@ export default function SettingsPage() {
         .single()
         .then(({ data: mk, error }) => {
           if (!error && mk) {
-            setMarketingOptIn((mk as { marketing_opt_in: boolean | null }).marketing_opt_in ?? true)
+            setMarketingOptIn((mk as { marketing_opt_in: boolean | null }).marketing_opt_in ?? false)
           }
         })
     })

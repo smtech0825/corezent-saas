@@ -1,11 +1,11 @@
 /**
  * @파일: app/layout.tsx
  * @설명: 루트 레이아웃 — DB의 SEO 설정을 generateMetadata로 동적 주입
- *        Google Analytics ID가 설정된 경우 next/script로 전 페이지에 GTAG 로드
+ *        Google Analytics는 쿠키 「모두 허용」 뒤에만 로드한다(Analytics 컴포넌트) — ID만 여기서 DB로 읽어 넘긴다.
+ *        ⚠️ 동의 전에 GA를 직접 로드하지 말 것(2026-12-09 수정 — 「필수만 허용」에도 분석 쿠키가 생기던 문제).
  */
 
 import type { Metadata } from 'next'
-import Script from 'next/script'
 import { Noto_Serif_KR } from 'next/font/google'
 import './globals.css'
 import Analytics from '@/components/Analytics'
@@ -88,8 +88,8 @@ export default async function RootLayout({
     <html lang="ko" className={serifKr.variable}>
       <body>
         {children}
-        {/* 분석 스크립트 (쿠키 동의 시에만 로드) */}
-        <Analytics />
+        {/* 분석 스크립트 (쿠키 「모두 허용」 시에만 로드) — GA ID는 관리자 설정값(형식 검사 통과한 것만) */}
+        <Analytics gaId={isValidGaId ? gaId : undefined} />
         {/* 소셜 가입 측정 감지 — 화면에 아무것도 그리지 않고, 콜백이 심은 1회용 쿠키가
             없으면 문자열 검사 한 번으로 끝난다(전 페이지 공용이라 무동작이 기본) */}
         <SignupTracker />
@@ -98,18 +98,6 @@ export default async function RootLayout({
         {/* Vercel Analytics & Speed Insights */}
         <VercelAnalytics />
         <SpeedInsights />
-        {/* DB SEO Settings의 GA Tracking ID — 유효한 경우에만 로드 */}
-        {isValidGaId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="gtag-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}')`}
-            </Script>
-          </>
-        )}
       </body>
     </html>
   )

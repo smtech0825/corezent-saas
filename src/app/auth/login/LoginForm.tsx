@@ -255,6 +255,13 @@ export default function LoginForm() {
               loading={oauthLoading === 'github'}
               onClick={() => handleOAuth('github')}
             />
+            {/* 소셜로 처음 로그인하면 가입이 함께 진행된다 — 가입 화면의 필수 동의와 같은 내용을 알린다 */}
+            <p className="text-xs text-ink-faint leading-relaxed">
+              처음 이용하시면 가입이 함께 진행되며,{' '}
+              <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">이용약관</a>과{' '}
+              <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">개인정보 수집·이용</a>에
+              동의하고 만 14세 이상임을 확인한 것으로 봅니다.
+            </p>
           </div>
 
           {/* 구분선 */}

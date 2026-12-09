@@ -317,10 +317,10 @@ export default async function PublicSectorPage() {
           <SectionHeader label="보안" title="어떻게 동작하는지 그대로 말씀드립니다" />
           <div className="space-y-4 text-base text-ink-soft leading-relaxed">
             <p>
-              <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
-              등록한 키는 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않습니다.
+              <b className="text-ink">AI는 본인 키로 쓰거나, 당사를 통해 크레딧을 구입해 쓸 수 있습니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
+              본인 키를 등록하면 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않고, AI 사용 내역과 비용은 본인 계정에서 관리됩니다.
+              크레딧을 구입하면 당사 AI 계정으로 호출되고 사용액은 크레딧에서 차감됩니다. 어느 쪽이든 문서 내용은 당사 서버로 오지 않습니다.
               (무료 체험 키만 예외로, AI 요청이 당사 중계 서버를 거칩니다.)
-              AI 사용 내역과 비용은 사용하시는 분의 계정에서 관리됩니다.
             </p>
             <p>
               <b className="text-ink">라이선스는 PC에 연결됩니다.</b> 인증 시 라이선스 키와 PC 고유번호가 전송되며,
@@ -330,7 +330,7 @@ export default async function PublicSectorPage() {
               <p className="text-base font-semibold text-caution mb-2">먼저 확인해 주세요</p>
               <ul className="space-y-1.5 text-base text-ink-soft list-disc pl-5">
                 <li>인터넷에 연결된 PC에서 사용하는 프로그램입니다. 폐쇄망(내부망) 전용 환경은 지원하지 않습니다.</li>
-                <li>문서 생성에 외부 AI 서비스를 이용합니다. 등록하신 AI 키로 해당 서비스에 요청이 전송됩니다.</li>
+                <li>문서 생성에 외부 AI 서비스를 이용합니다. 등록하신 AI 키(또는 구입한 크레딧)로 해당 서비스에 요청이 전송됩니다.</li>
                 <li>도입 전 기관의 보안 지침에 맞는지 담당 부서와 확인해 주시기 바랍니다.</li>
               </ul>
             </div>
