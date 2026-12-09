@@ -16,6 +16,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import Section, { SectionHeader } from '@/components/ui/Section'
 import QuoteForm from './QuoteForm'
+import CertificateDocs from '@/components/common/CertificateDocs'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
 
 // 매 요청마다 서버가 다시 그리면 한 번에 1.6~2.4초를 쓴다(운영 실측).
@@ -185,13 +186,18 @@ export default async function PublicSectorPage() {
                   제품으로 구매하도록 되어 있습니다.
                 </p>
               )}
-              <p>보유 자격: 경쟁입찰참가자격등록 · 소프트웨어사업자신고 · 중소기업확인서 · 창업기업확인서</p>
+              <p>보유 자격: 경쟁입찰참가자격등록 · 소프트웨어사업자신고 · 중소기업확인서 · 창업기업확인서 · 인공지능제품·서비스 확인서 · 저작권 등록</p>
               {/* 판매 채널만 적는다 — 계약 방법(수의계약)은 아래 「수의계약 근거 법령」 칸이 담당한다.
                   벤처나라는 상품 판매 등록이 끝난 판매처라 빠지면 안 된다. */}
               <p>판매 채널: corezent.com 직접 구매 · 벤처나라(바로주문 2천만원·초과는 견적주문)</p>
             </div>
           </Section>
         )}
+
+        {/* 인증·등록 서류(가린 사본) — 조달 번호 유무와 상관없이 항상 보인다 */}
+        <Section width="text" className="py-10 sm:py-12">
+          <CertificateDocs />
+        </Section>
 
         {/* 대수별 요금 — DB 옵션 행을 그대로 읽어 그린다 */}
         <Section width="content">

@@ -12,6 +12,7 @@ import DynamicIcon from '@/components/DynamicIcon'
 import RichContent from '@/components/common/RichContent'
 import AboutBlockSlider from './AboutBlockSlider'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
+import CertificateDocs from '@/components/common/CertificateDocs'
 
 // 매 요청마다 서버가 다시 그리면 한 번에 1.6~2.4초를 쓴다(운영 실측).
 // 관리자가 고친 내용이 늦게 보이면 안 되므로 60초로 짧게 잡는다 —
@@ -103,6 +104,13 @@ export default async function AboutPage() {
             </div>
           </section>
         ))}
+
+        {/* ─── 인증·등록 서류(가린 사본) — 기관 도입 페이지와 같은 목록 ─── */}
+        <section className="px-4 sm:px-6 pb-20">
+          <div className="max-w-4xl mx-auto">
+            <CertificateDocs />
+          </div>
+        </section>
 
         {/* 콘텐츠가 아직 없을 때 안내 */}
         {stats.length === 0 && blocks.length === 0 && !description && (
