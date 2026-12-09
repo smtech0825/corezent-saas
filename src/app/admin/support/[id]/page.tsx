@@ -14,7 +14,7 @@ import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/
 import { sendEmail, supportReplyEmailHtml } from '@/lib/email'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
-import { supportCategoryLabel } from '@/lib/support-categories'
+import { supportCategoryLabel, supportPriorityLabel, supportStatusLabel } from '@/lib/support-categories'
 import { safeDownloadName } from '@/lib/attachment'
 import { logAdminActivity, currentUserIdForLog } from '@/lib/adminActivityLog'
 import { requireAdminPage } from '@/lib/require-admin'
@@ -273,9 +273,9 @@ export default async function TicketDetailPage({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${statusColors[ticket.status] ?? 'text-ink-soft bg-paper-shade border-rule'}`}>
-                {ticket.status}
+                {supportStatusLabel(ticket.status)}
               </span>
-              <span className="text-xs text-ink-faint capitalize">{ticket.priority} 우선순위</span>
+              <span className="text-xs text-ink-faint capitalize">우선순위 {supportPriorityLabel(ticket.priority)}</span>
             </div>
           </div>
         </div>

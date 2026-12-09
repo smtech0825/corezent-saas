@@ -1,7 +1,8 @@
 /**
  * @파일: dashboard/licenses/page.tsx
  * @설명: 라이선스 목록 — 서버사이드 페이지네이션 (10개/페이지)
- *        구독형 라이선스는 subscription.current_period_end(갱신일)를 만료일로 표시
+ *        구독형 라이선스는 subscription.current_period_end(갱신일)를 만료·갱신일로 표시하고,
+ *        자동 갱신 중이면 「자동 갱신」, 해지 예약이면 「이용 종료」를 날짜 아래에 붙인다(곧 끊기는 것으로 오해하던 것).
  */
 
 import { createClient } from '@/lib/supabase/server'
@@ -15,6 +16,8 @@ import Pagination from '@/components/common/Pagination'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import ChecksumList from '@/components/common/ChecksumList'
+import { deriveSubStatus, type SubDisplayStatus } from '@/lib/subscription-status'
+import LicenseGuide from './LicenseGuide'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,11 +52,11 @@ export default async function LicensesPage({
     .map((l: Record<string, unknown>) => l.order_id as string | null)
     .filter((id): id is string => Boolean(id))
 
-  const renewalMap = new Map<string, { end: string | null; interval: string | null }>()
+  const renewalMap = new Map<string, { end: string | null; interval: string | null; kind: SubDisplayStatus }>()
   if (orderIds.length > 0) {
     const { data: subs } = await supabase
       .from('subscriptions')
-      .select('order_id, current_period_end, status, billing_interval')
+      .select('order_id, current_period_end, status, billing_interval, cancel_at_period_end')
       .in('order_id', orderIds)
 
     ;(subs ?? []).forEach((s: Record<string, unknown>) => {
@@ -62,6 +65,11 @@ export default async function LicensesPage({
         renewalMap.set(oid, {
           end: (s.current_period_end as string) ?? null,
           interval: (s.billing_interval as string) ?? null,
+          kind: deriveSubStatus({
+            status: s.status as string,
+            cancel_at_period_end: Boolean(s.cancel_at_period_end),
+            current_period_end: (s.current_period_end as string) ?? null,
+          }),
         })
       }
     })
@@ -154,13 +162,14 @@ export default async function LicensesPage({
 
       {licenses && licenses.length > 0 ? (
         <>
+          {licenses.some((l: any) => l.products?.slug === 'geniework') && <LicenseGuide />}
           <div className="bg-paper-raised border border-rule rounded-card overflow-hidden">
             {/* 테이블 헤더 */}
             <div className={`hidden md:grid ${headerCols} gap-4 px-5 py-3 border-b border-rule text-xs text-ink-faint font-medium`}>
               <span>라이선스 키</span>
               <span>제품</span>
               <span>상태</span>
-              <span>만료일</span>
+              <span>만료·갱신일</span>
               {showDownloadCol && <span>다운로드</span>}
             </div>
 
@@ -217,7 +226,7 @@ export default async function LicensesPage({
 
                   {/* 만료일 — 구독 갱신일 > license.expires_at > Lifetime */}
                   <div className="flex justify-between items-center md:block">
-                    <span className="text-xs text-ink-faint md:hidden">만료일</span>
+                    <span className="text-xs text-ink-faint md:hidden">만료·갱신일</span>
                     {lic.status === 'expired' ? (
                       <span className="text-sm text-ink-soft">만료</span>
                     ) : lic.status === 'revoked' || lic.status === 'cancelled' ? (
@@ -225,6 +234,8 @@ export default async function LicensesPage({
                     ) : effectiveExpiry ? (
                       <span className="text-sm text-ink-soft">
                         {new Date(effectiveExpiry).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })}
+                        {subInfo?.kind === 'active' && <span className="block text-xs text-ink-faint">자동 갱신</span>}
+                        {subInfo?.kind === 'cancelling' && <span className="block text-xs text-caution">이용 종료</span>}
                       </span>
                     ) : (
                       <span className="text-sm text-ink-faint">평생</span>

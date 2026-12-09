@@ -84,6 +84,8 @@ export default function CancellationModal({
           {fmtDate && (
             <p className="text-xs text-ink-faint mt-2 bg-paper border border-rule rounded-lg px-3 py-2">
               구독은 <span className="text-mark font-medium">{fmtDate}</span>까지 유지됩니다.
+              {/* 근거: 취소는 자동 갱신 중단이고 라이선스는 결제 기간 끝(subscription_expired)에 만료(CLAUDE.md §4) */}
+              {' '}그날까지는 지금처럼 쓰실 수 있고, 그 뒤에는 다음 결제가 되지 않으며 라이선스가 만료됩니다.
             </p>
           )}
         </div>

@@ -71,7 +71,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const [authRes, ordersRes, licRes, subRes, ticketRes, creditRes, cfgRes, orgRes] = await Promise.all([
     admin.auth.admin.getUserById(id),
     admin.from('orders').select('id, amount, currency, status, created_at').eq('user_id', id).order('created_at', { ascending: false }),
-    admin.from('licenses').select('id, serial_key, status, expires_at, products(name)').eq('user_id', id).order('created_at', { ascending: false }),
+    admin.from('licenses').select('id, serial_key, status, expires_at, products(name, slug)').eq('user_id', id).order('created_at', { ascending: false }),
     admin.from('subscriptions').select('id, status, billing_interval, current_period_end').eq('user_id', id).order('created_at', { ascending: false }),
     admin.from('support_tickets').select('id, subject, status, priority, created_at').eq('user_id', id).order('created_at', { ascending: false }),
     admin.from('store_credit_ledger').select('balance_after_cents').eq('user_id', id).order('created_at', { ascending: false }).limit(1),
@@ -92,7 +92,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   // 한 칸이라도 채워져 있을 때만 구역을 보여준다(개인 구매자 화면에 빈 칸을 늘리지 않는다)
   const hasOrgInfo = !!org && Object.values(org).some((v) => (v ?? '').trim() !== '')
   const orders = (ordersRes.data ?? []) as Array<{ id: string; amount: number; currency: string | null; status: string; created_at: string }>
-  const licenses = (licRes.data ?? []) as unknown as Array<{ id: string; serial_key: string; status: string; expires_at: string | null; products: { name: string } | null }>
+  const licenses = (licRes.data ?? []) as unknown as Array<{ id: string; serial_key: string; status: string; expires_at: string | null; products: { name: string; slug: string } | null }>
   const subs = (subRes.data ?? []) as Array<{ id: string; status: string; billing_interval: string | null; current_period_end: string | null }>
   const tickets = (ticketRes.data ?? []) as Array<{ id: string; subject: string; status: string; priority: string; created_at: string }>
   const creditCents = (creditRes.data?.[0]?.balance_after_cents as number | undefined) ?? 0
@@ -148,7 +148,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           ) : (
             licenses.map((lic) => (
               <div key={lic.id} className="grid grid-cols-[130px_1fr] gap-3 py-2.5 border-b border-rule last:border-0">
-                <span className="text-xs text-ink-faint font-mono pt-0.5">{maskKey(lic.serial_key)}</span>
+                {/* 지니워크 키는 앱 DB 화면(개인 라이선스)으로 연결 — 키 앞 8자로 거른다(전체 키는 주소에 싣지 않음) */}
+                {lic.products?.slug === 'geniework' && lic.serial_key ? (
+                  <Link href={`/admin/gw-keys?q=${encodeURIComponent(lic.serial_key.slice(0, 8))}`} title="개인 라이선스(앱 DB)에서 이 키 보기" className="text-xs text-pen pt-0.5 font-mono underline underline-offset-2 hover:text-pen-dark">{maskKey(lic.serial_key)}</Link>
+                ) : (
+                  <span className="text-xs text-ink-faint pt-0.5 font-mono">{maskKey(lic.serial_key)}</span>
+                )}
                 <span className="text-sm text-ink">
                   {lic.products?.name ?? '—'}
                   <span className="text-ink-faint ml-2 text-xs">{LICENSE_STATUS[lic.status] ?? lic.status}</span>
