@@ -15,17 +15,12 @@ import { NAV_ICON_SIZE, NAV_ICON_STROKE } from '@/components/common/nav-icon'
 import UnreadDot from '@/components/common/UnreadDot'
 
 /** 대시보드 메뉴 정의 — 단일 출처. 상단 헤더의 현재 페이지 이름도 여기서 가져간다
- *  (따로 목록을 만들면 사본이 되어 한쪽만 고쳐진다)
- *  hidden: true면 사이드바에서만 뺀다 — 주소로 들어가면 화면도 헤더 이름도 그대로 나온다 */
-export const DASHBOARD_NAV: {
-  label: string; href: string; icon: typeof LayoutDashboard; exact: boolean; hidden?: boolean
-}[] = [
+ *  (따로 목록을 만들면 사본이 되어 한쪽만 고쳐진다) */
+export const DASHBOARD_NAV = [
   { label: '개요',        href: '/dashboard',          icon: LayoutDashboard, exact: true  },
   { label: '라이선스',    href: '/dashboard/licenses', icon: Key,             exact: false },
   { label: '결제',        href: '/dashboard/billing',  icon: CreditCard,      exact: false },
-  // 제휴 프로그램은 운영하지 않는다(결제·홈의 제휴 코드도 대표 결정으로 꺼져 있다).
-  // 2026-12-10 기준 제휴 가입자·수수료·지급 기록 0건. 운영을 시작하면 hidden만 지운다.
-  { label: '제휴',        href: '/dashboard/affiliate', icon: Gift,            exact: false, hidden: true },
+  { label: '제휴',        href: '/dashboard/affiliate', icon: Gift,            exact: false },
   { label: '업데이트 내역', href: '/changelog',         icon: History,         exact: false },
   { label: '설정',        href: '/dashboard/settings', icon: Settings,        exact: false },
   { label: '고객지원',    href: '/dashboard/support',  icon: HelpCircle,      exact: false },
@@ -97,7 +92,7 @@ export default function DashboardSidebar({ user, supportBadge = 0, isAdmin = fal
       {/* 네비게이션 */}
       {/* 스크롤이 생길 만큼 길어지면 위·아래 그림자로 알린다(짧으면 아무 변화 없음) */}
       <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5 overflow-y-auto nav-scroll-shadow">
-        {DASHBOARD_NAV.filter((item) => !item.hidden).map((item) => {
+        {DASHBOARD_NAV.map((item) => {
           const Icon   = item.icon
           const active = isActive(item)
           const badge  = item.href === '/dashboard/support' ? supportBadge : 0

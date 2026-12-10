@@ -8,27 +8,21 @@
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-// 3칸(제품 / 자료·지원 / 회사·약관) — 2026-12-10 정리(점검보고서 §2).
-// 상단 메뉴에서 뺀 회사소개·업데이트 내역·FAQ는 여기서 찾게 한다. ★ 전화번호는 넣지 않는다.
 const footerLinks = {
   제품: [
-    { label: '기능', href: '/product' },
     { label: '요금', href: '/pricing' },
-    { label: '기관 도입', href: '/public-sector' },
-    { label: '보안·개인정보', href: '/security' },
   ],
-  '자료·지원': [
-    { label: '사용 설명서 (PDF)', href: '/manual' },
-    { label: 'AI 키 발급 안내', href: '/docs/api-keys' },
-    { label: '업데이트 내역', href: '/changelog' },
-    { label: '자주 묻는 질문', href: '/faq' },
-    { label: '문의하기', href: '/contact' },
+  회사: [
+    { label: '회사소개', href: '/about' },
+  ],
+  자료: [
+    { label: '사용 설명서', href: '/manual' }, // 예전 구글 사이트는 내용이 비어 있었다
+    { label: '보안·개인정보', href: '/security' },
     { label: '고객지원', href: '/dashboard/support' },
   ],
-  '회사·약관': [
-    { label: '회사소개', href: '/about' },
-    { label: '이용약관', href: '/legal/terms' },
+  약관: [
     { label: '개인정보처리방침', href: '/legal/privacy' },
+    { label: '이용약관', href: '/legal/terms' },
     { label: '쿠키 정책', href: '/legal/cookies' },
   ],
 }
@@ -54,11 +48,11 @@ export default async function Footer() {
   return (
     <footer className="border-t-2 border-ink bg-paper-shade/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-        {/* 휴대폰·태블릿은 브랜드를 한 줄 위에 두고 링크 칸을 나란히, PC(lg)는 브랜드 + 링크 3칸 */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-8 sm:gap-10">
+        {/* 태블릿(md)은 브랜드를 한 줄 위에 두고 링크 4칸을 나란히 — 5칸이면 브랜드 소개가 4줄로 찌그러졌다 */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8 sm:gap-10">
 
           {/* 브랜드 */}
-          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+          <div className="col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-1">
             <div className="flex items-center gap-2 font-bold text-lg text-ink mb-4">
               <span className="w-7 h-7 rounded border-[1.5px] border-seal flex items-center justify-center text-seal text-sm font-black -rotate-3">C</span>
               CoreZent
