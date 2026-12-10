@@ -28,13 +28,27 @@ interface Props {
 // 예비값 단일 출처 — lib/front-defaults.ts (관리자 편집기 초기값과 반드시 동일해야 함)
 const defaults: Required<HeroContent> = HERO_DEFAULTS
 
-/** 결재란 서명 스트로크 — 셀마다 다른 볼펜 낙서 경로 */
-const SIGN_PATHS = [
-  'M6 26 C 12 8, 18 8, 22 20 C 25 28, 30 26, 33 14 C 35 8, 40 10, 46 24',
-  'M8 24 C 16 6, 22 30, 28 16 C 32 8, 34 24, 40 18 C 43 15, 45 17, 46 20',
-  'M7 20 C 13 10, 17 26, 23 22 C 30 17, 27 8, 34 10 C 42 13, 38 28, 46 22',
+/** 결재란 서명 — 2026-12-10 대표님 승인 시안 A안(design-concepts/hero-seal-refine.html).
+ *  칸마다 생김새가 다른 손서명(큰 첫 획 + 이어 쓴 글씨)과 밑줄 한 번. viewBox 0 0 60 28 */
+const SIGNATURES = [
+  {
+    role: '담당',
+    stroke: 'M9 20 C 6 12, 9 3, 15 5 C 20 7, 15 17, 11 18 C 8 19, 12 12, 19 13 C 24 14, 21 20, 25 19 C 29 18, 29 11, 33 12 C 36 13, 34 19, 38 18 C 41 17, 42 13, 45 14',
+    underline: 'M8 24 C 22 21, 40 21, 55 17',
+  },
+  {
+    role: '검토',
+    stroke: 'M8 7 L 20 6 M 14 6 C 13 12, 10 17, 7 20 M 15 12 C 18 16, 20 19, 23 19 C 27 19, 27 11, 31 11 C 35 11, 33 19, 37 19 C 41 19, 40 9, 46 9 C 50 9, 47 17, 52 15',
+    underline: 'M12 24 C 26 23, 42 22, 54 20',
+  },
+  {
+    role: '승인',
+    stroke: 'M8 19 L 13 5 L 18 18 M 10 13 L 17 12 M 21 6 C 21 11, 21 15, 22 19 C 25 13, 30 10, 31 15 C 32 19, 35 18, 37 14 C 39 10, 43 10, 43 15 C 43 19, 48 18, 52 13',
+    underline: 'M6 24 C 20 22, 36 24, 54 19',
+  },
 ]
-const SIGN_ROLES = ['담당', '검토', '승인']
+/** 볼펜 잉크색 — 실제 볼펜에 가까운 남색(사이트 강조 파랑 pen보다 어둡다). 서명 획에만 쓴다 */
+const BALLPOINT = '#1A2B6E'
 
 export default function HeroSection({ content }: Props) {
   const c: Required<HeroContent> = {
@@ -49,49 +63,71 @@ export default function HeroSection({ content }: Props) {
   const yyyy = now.getFullYear()
   const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
   const docDate = `${yyyy}. ${now.getMonth() + 1}. ${now.getDate()}.`
+  // 서명 아래 결재 날짜(MM.DD) — 시행일자와 같은 날
+  const signDate = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`
 
   return (
     <section id="hero" className="border-b border-rule">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16 sm:pb-24 flex flex-col items-center text-center">
 
-        {/* 문서 정보 + 결재란 — 중앙 배치 */}
-        <div className="flex flex-col items-center gap-6 mb-12 sm:mb-14 animate-fade-up">
-          <dl className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm">
+        {/* 문서 정보 + 결재란 — 중앙 배치 (2026-12-10 승인 시안 A안 : 정돈된 손서명) */}
+        <div className="flex flex-col items-center gap-3.5 mb-12 sm:mb-14 animate-fade-up">
+          {/* 문서번호·시행일자 — 본문 글씨, 숫자 폭 고정, 가는 세로선으로 구분 */}
+          <dl className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 font-sans text-[13px] tabular-nums">
             <div className="flex items-center gap-2">
-              <dt className="font-sans font-bold tracking-[0.2em] text-ink">문서번호</dt>
-              <dd className="font-mono text-[13px] text-ink-soft">코어젠트-{yyyy}-제{mmdd}호</dd>
+              <dt className="font-semibold tracking-[0.06em] text-ink-soft">문서번호</dt>
+              <dd className="text-ink">코어젠트-{yyyy}-제{mmdd}호</dd>
             </div>
+            <span className="h-3 w-px bg-rule" aria-hidden="true" />
             <div className="flex items-center gap-2">
-              <dt className="font-sans font-bold tracking-[0.2em] text-ink">시행일자</dt>
-              <dd className="font-mono text-[13px] text-ink-soft">{docDate}</dd>
+              <dt className="font-semibold tracking-[0.06em] text-ink-soft">시행일자</dt>
+              <dd className="text-ink">{docDate}</dd>
             </div>
           </dl>
 
-          {/* 결재란 — 로드 후 순서대로 서명됨 */}
-          <div className="flex border-[1.5px] border-ink bg-paper-raised" aria-hidden="true">
-            <div className="flex items-center border-r-[1.5px] border-ink bg-paper-shade px-1.5 py-2 font-sans text-[11px] font-bold [writing-mode:vertical-rl] tracking-[0.5em]">
+          {/* 결재란 — 바깥 테두리만 진하게, 안쪽 칸 선은 옅게. 로드 후 순서대로 서명·날짜가 들어간다 */}
+          <div className="flex border border-ink bg-paper-raised shadow-[0_1px_0_rgba(35,39,46,0.04)]" aria-hidden="true">
+            <div className="flex w-[26px] items-center justify-center border-r border-ink bg-paper-shade font-sans text-[11px] font-semibold text-ink [writing-mode:vertical-rl] tracking-[0.35em]">
               결재
             </div>
-            {SIGN_ROLES.map((role, i) => (
-              <div key={role} className={`flex w-16 flex-col ${i < 2 ? 'border-r border-ink' : ''}`}>
-                <div className="border-b border-ink bg-paper-shade py-0.5 text-center font-sans text-[10px] tracking-[0.2em]">
-                  {role}
+            {SIGNATURES.map((sig, i) => {
+              const delay = 0.9 + i * 0.4
+              return (
+                <div key={sig.role} className={`flex w-[74px] flex-col ${i > 0 ? 'border-l border-ink/40' : ''}`}>
+                  <div className="border-b border-ink/40 pt-[3px] pb-[2px] text-center font-sans text-[11px] font-medium tracking-[0.14em] [text-indent:0.14em] text-ink-soft">
+                    {sig.role}
+                  </div>
+                  <div className="flex h-[54px] flex-col items-center justify-center gap-px">
+                    <svg viewBox="0 0 60 28" className="h-[27px] w-[58px] overflow-visible">
+                      <path
+                        d={sig.stroke}
+                        fill="none" stroke={BALLPOINT} strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"
+                        style={{
+                          strokeDasharray: 220,
+                          strokeDashoffset: 220,
+                          animation: `draw-stroke 0.55s cubic-bezier(0.45, 0.05, 0.35, 1) ${delay}s forwards`,
+                        }}
+                      />
+                      <path
+                        d={sig.underline}
+                        fill="none" stroke={BALLPOINT} strokeWidth="1.1" strokeLinecap="round"
+                        style={{
+                          strokeDasharray: 60,
+                          strokeDashoffset: 60,
+                          animation: `draw-stroke 0.2s ease-out ${delay + 0.5}s forwards`,
+                        }}
+                      />
+                    </svg>
+                    <span
+                      className="font-sans text-[9.5px] leading-none text-ink-faint tabular-nums opacity-0"
+                      style={{ animation: `fade-in 0.3s ease-out ${delay + 0.35}s forwards` }}
+                    >
+                      {signDate}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex h-11 items-center justify-center">
-                  <svg viewBox="0 0 52 36" className="h-8 w-12 overflow-visible">
-                    <path
-                      d={SIGN_PATHS[i]}
-                      fill="none" stroke="#1D3FB0" strokeWidth="2.4" strokeLinecap="round"
-                      style={{
-                        strokeDasharray: 160,
-                        strokeDashoffset: 160,
-                        animation: `draw-stroke 0.7s ease-out ${0.9 + i * 0.55}s forwards`,
-                      }}
-                    />
-                  </svg>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 

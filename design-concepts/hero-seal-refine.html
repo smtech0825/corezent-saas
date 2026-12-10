@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>결재란·직인 다듬기 시안 (2026-12-10)</title>
+<!-- 사이트와 같은 서체 — 못 받아 와도 맑은 고딕·바탕으로 대신 그려진다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;900&display=swap">
+<style>
+  /* 사이트 globals.css 페이퍼 토큰 그대로 */
+  :root {
+    --paper: #FBFAF6; --raised: #FFFFFF; --shade: #F1EFE7;
+    --ink: #23272E; --ink-soft: #565C66; --ink-faint: #666B75;
+    --rule: #D8D4C8; --seal: #C93A2C; --pen: #1D3FB0;
+    --ballpoint: #1A2B6E;              /* 시안 전용 — 실제 볼펜 잉크에 가까운 남색 */
+    --frame-line: rgba(35, 39, 46, .38); /* 시안 전용 — 결재란 안쪽 칸 선 */
+    --sans: 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --serif: 'Noto Serif KR', 'Batang', serif;
+    --mono: 'JetBrains Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECEAE3; color: var(--ink); font-family: var(--sans); line-height: 1.6; }
+  .page { max-width: 1040px; margin: 0 auto; padding: 48px 24px 96px; }
+
+  /* 시안 문서 머리 */
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 40px; }
+  .doc-head h1 { font-family: var(--serif); font-weight: 900; font-size: 30px; margin: 0 0 6px; }
+  .doc-head p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  .replay { font: 600 14px var(--sans); color: var(--pen); background: var(--raised); border: 1px solid var(--pen); border-radius: 6px; padding: 9px 16px; cursor: pointer; white-space: nowrap; }
+  .replay:hover { background: #F3F5FC; }
+  .replay:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+  h2.part { font-family: var(--serif); font-weight: 900; font-size: 22px; margin: 56px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+
+  /* 시안 한 장 */
+  .variant { display: grid; grid-template-columns: 220px 1fr; gap: 0; background: var(--raised); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .variant .notes { padding: 22px 20px; border-right: 1px solid var(--rule); background: var(--paper); }
+  .variant .notes h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+  .variant .notes h3 small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-faint); margin-top: 2px; }
+  .variant .notes ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-soft); }
+  .variant .notes li + li { margin-top: 6px; }
+  .variant.now .notes h3 { color: var(--ink-faint); }
+  .stage { background: var(--paper); padding: 40px 24px 36px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+
+  /* 히어로 맥락(제목부) — 세 시안 모두 같다 */
+  .badge { font-size: 13px; font-weight: 500; color: var(--pen); margin: 0 0 14px; }
+  .field-label { display: inline-block; border: 1.5px solid var(--ink); padding: 3px 12px; margin-bottom: 16px; font-size: 11px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; }
+  .headline { font-family: var(--serif); font-weight: 900; font-size: 40px; line-height: 1.25; letter-spacing: -.01em; margin: 0; word-break: keep-all; }
+  .headline u { text-decoration-color: rgba(29, 63, 176, .8); text-decoration-thickness: 4px; text-underline-offset: .22em; }
+
+  /* ── 현재(사이트 그대로) ─────────────────────────────── */
+  .now-meta { display: flex; gap: 24px; font-size: 14px; margin-bottom: 22px; }
+  .now-meta dt { display: inline; font-weight: 700; letter-spacing: .2em; }
+  .now-meta dd { display: inline; margin: 0 0 0 8px; font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
+  .now-box { display: flex; border: 1.5px solid var(--ink); background: var(--raised); margin-bottom: 44px; }
+  .now-box .side { display: flex; align-items: center; border-right: 1.5px solid var(--ink); background: var(--shade); padding: 8px 6px; font-size: 11px; font-weight: 700; writing-mode: vertical-rl; letter-spacing: .5em; }
+  .now-box .cell { width: 64px; display: flex; flex-direction: column; }
+  .now-box .cell + .cell { border-left: 1px solid var(--ink); }
+  .now-box .role { border-bottom: 1px solid var(--ink); background: var(--shade); padding: 1px 0; font-size: 10px; letter-spacing: .2em; }
+  .now-box .sign { height: 44px; display: flex; align-items: center; justify-content: center; }
+  .now-box svg { width: 48px; height: 32px; overflow: visible; }
+
+  /* ── A안·B안 공통 결재란 ───────────────────────────────── */
+  .meta { display: flex; align-items: center; gap: 14px; font-size: 13px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+  .meta .k { font-weight: 600; color: var(--ink-soft); letter-spacing: .06em; margin-right: 8px; }
+  .meta .v { color: var(--ink); }
+  .meta .sep { width: 1px; height: 12px; background: var(--rule); }
+  .box { display: flex; border: 1px solid var(--ink); background: var(--raised); margin-bottom: 40px; box-shadow: 0 1px 0 rgba(35, 39, 46, .04); }
+  .box .side { display: flex; align-items: center; justify-content: center; width: 26px; border-right: 1px solid var(--ink); background: var(--shade); font-size: 11px; font-weight: 600; writing-mode: vertical-rl; letter-spacing: .35em; color: var(--ink); }
+  .box .cell { width: 74px; display: flex; flex-direction: column; }
+  .box .cell + .cell { border-left: 1px solid var(--frame-line); }
+  .box .role { border-bottom: 1px solid var(--frame-line); padding: 3px 0 2px; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-indent: .14em; color: var(--ink-soft); }
+  .box .body { height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .box .date { font-size: 9.5px; color: var(--ink-faint); line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* A안 — 서명 */
+  .box.a svg { width: 58px; height: 27px; overflow: visible; }
+  .box.a path { fill: none; stroke: var(--ballpoint); stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 220; stroke-dashoffset: 220; }
+  .box.a path.u { stroke-width: 1.1; stroke-dasharray: 60; stroke-dashoffset: 60; }
+  .play .box.a path { animation: draw .55s cubic-bezier(.45, .05, .35, 1) forwards; }
+  .play .box.a .cell:nth-of-type(2) path { animation-delay: .35s; }
+  .play .box.a .cell:nth-of-type(3) path { animation-delay: .75s; }
+  .play .box.a .cell:nth-of-type(4) path { animation-delay: 1.15s; }
+  .play .box.a path.u { animation-duration: .2s; }
+  .play .box.a .cell:nth-of-type(2) path.u { animation-delay: .85s; }
+  .play .box.a .cell:nth-of-type(3) path.u { animation-delay: 1.25s; }
+  .play .box.a .cell:nth-of-type(4) path.u { animation-delay: 1.65s; }
+  .box.a .date { opacity: 0; }
+  .play .box.a .date { animation: show .3s ease-out forwards; }
+  .play .box.a .cell:nth-of-type(2) .date { animation-delay: .7s; }
+  .play .box.a .cell:nth-of-type(3) .date { animation-delay: 1.1s; }
+  .play .box.a .cell:nth-of-type(4) .date { animation-delay: 1.5s; }
+
+  /* B안 — 전자결재 표기 */
+  .box.b .who { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+  .box.b .who.person { color: var(--ballpoint); }
+  .box.b .body > * { opacity: 0; }
+  .play .box.b .body > * { animation: show .35s ease-out forwards; }
+  .play .box.b .cell:nth-of-type(2) .body > * { animation-delay: .4s; }
+  .play .box.b .cell:nth-of-type(3) .body > * { animation-delay: .85s; }
+  .play .box.b .cell:nth-of-type(4) .body > * { animation-delay: 1.3s; }
+
+  /* ── 마지막 권유(직인) 맥락 ─────────────────────────────── */
+  .cta-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .2em; color: var(--pen); margin: 0 0 10px; }
+  .cta-title { font-family: var(--serif); font-weight: 900; font-size: 30px; line-height: 1.3; margin: 0 0 18px; word-break: keep-all; }
+  .btns { display: flex; gap: 10px; justify-content: center; }
+  .btn { font: 600 14px var(--sans); padding: 10px 20px; border-radius: 6px; }
+  .btn.solid { background: var(--pen); color: #fff; }
+  .btn.ghost { color: var(--ink-soft); }
+  .sender { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--rule); width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .sender-name { font-family: var(--serif); font-weight: 900; font-size: 24px; letter-spacing: .3em; text-indent: .3em; }
+
+  /* 현재 직인 */
+  .seal-now { width: 96px; height: 96px; mix-blend-mode: multiply; opacity: 0; }
+  .play .seal-now { animation: slam .55s cubic-bezier(.2, .85, .35, 1.25) forwards .3s; }
+
+  /* A안·B안 직인 */
+  .seal { mix-blend-mode: multiply; opacity: 0; }
+  .seal.round { width: 84px; height: 84px; transform: rotate(-3deg); }
+  .seal.square { width: 78px; height: 78px; transform: rotate(-2deg); margin-left: -22px; } /* 이름 끝 글자에 살짝 겹친다 */
+  .play .seal.round { animation: press-r .38s cubic-bezier(.3, .7, .3, 1) forwards .3s; }
+  .play .seal.square { animation: press-s .38s cubic-bezier(.3, .7, .3, 1) forwards .3s; }
+
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes show { to { opacity: 1; } }
+  @keyframes slam {
+    0%   { opacity: 0; transform: rotate(-6deg) scale(1.9); }
+    55%  { opacity: 1; transform: rotate(-6deg) scale(.94); }
+    78%  { transform: rotate(-6deg) scale(1.04); }
+    100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+  }
+  @keyframes press-r { from { opacity: 0; transform: rotate(-3deg) scale(1.08); } to { opacity: .94; transform: rotate(-3deg) scale(1); } }
+  @keyframes press-s { from { opacity: 0; transform: rotate(-2deg) scale(1.08); } to { opacity: .94; transform: rotate(-2deg) scale(1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; }
+  }
+  @media (max-width: 760px) {
+    .variant { grid-template-columns: 1fr; }
+    .variant .notes { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .headline { font-size: 28px; }
+    .doc-head { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- 인주 질감 — 가장자리를 살짝 흔들고 잉크가 덜 묻은 점을 낸다(도장을 실제로 찍은 느낌) -->
+  <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="wobble"/>
+    <feDisplacementMap in="SourceGraphic" in2="wobble" scale="1.7" xChannelSelector="R" yChannelSelector="G" result="shaped"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="12" result="grain"/>
+    <!-- 잉크 빠진 점은 드문드문만 — 많으면 글씨가 흐려 읽히지 않는다 -->
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 7.4" result="mask"/>
+    <feComposite in="shaped" in2="mask" operator="in"/>
+  </filter>
+</svg>
+
+<main class="page play" id="page">
+  <header class="doc-head">
+    <div>
+      <h1>결재란·직인 다듬기 시안</h1>
+      <p>구성과 위치는 그대로 두고 모양만 다듬었습니다. 사이트에는 아직 적용하지 않았습니다.</p>
+    </div>
+    <button class="replay" type="button" id="replay">움직임 다시 보기</button>
+  </header>
+
+  <!-- ════════════════ 1. 결재란 ════════════════ -->
+  <h2 class="part">1. 홈 맨 위 결재란</h2>
+
+  <section class="variant now">
+    <div class="notes">
+      <h3>현재<small>사이트 그대로</small></h3>
+      <ul>
+        <li>굵은 파란 낙서가 서명 자리를 채웁니다.</li>
+        <li>칸 선이 모두 같은 굵기라 무겁습니다.</li>
+        <li>글자가 작고(10px) 자간이 넓습니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <dl class="now-meta"><div><dt>문서번호</dt><dd>코어젠트-2026-제1210호</dd></div><div><dt>시행일자</dt><dd>2026. 12. 10.</dd></div></dl>
+      <div class="now-box" aria-hidden="true">
+        <div class="side">결재</div>
+        <div class="cell"><div class="role">담당</div><div class="sign"><svg viewBox="0 0 52 36"><path d="M6 26 C 12 8, 18 8, 22 20 C 25 28, 30 26, 33 14 C 35 8, 40 10, 46 24" fill="none" stroke="#1D3FB0" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+        <div class="cell"><div class="role">검토</div><div class="sign"><svg viewBox="0 0 52 36"><path d="M8 24 C 16 6, 22 30, 28 16 C 32 8, 34 24, 40 18 C 43 15, 45 17, 46 20" fill="none" stroke="#1D3FB0" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+        <div class="cell"><div class="role">승인</div><div class="sign"><svg viewBox="0 0 52 36"><path d="M7 20 C 13 10, 17 26, 23 22 C 30 17, 27 8, 34 10 C 42 13, 38 28, 46 22" fill="none" stroke="#1D3FB0" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+      </div>
+      <p class="badge">공무원을 위한 AI 행정문서 작성 프로그램</p>
+      <span class="field-label">제목</span>
+      <p class="headline">공무원 전용 AI<br><u>반려 없는 공문 결산 계산검증</u></p>
+    </div>
+  </section>
+
+  <section class="variant">
+    <div class="notes">
+      <h3>A안<small>정돈된 손서명</small></h3>
+      <ul>
+        <li>낙서 대신 가는 볼펜 서명 3개를 넣었습니다.</li>
+        <li>서명 아래 날짜(12.10)를 넣어 실제 결재란처럼 보이게 했습니다.</li>
+        <li>바깥 테두리만 진하게, 안쪽 칸 선은 옅게 해서 가볍게 만들었습니다.</li>
+        <li>문서번호는 기계 글씨(고정폭) 대신 본문 글씨로 바꿨습니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="meta"><span><span class="k">문서번호</span><span class="v">코어젠트-2026-제1210호</span></span><span class="sep"></span><span><span class="k">시행일자</span><span class="v">2026. 12. 10.</span></span></div>
+      <div class="box a" aria-hidden="true">
+        <div class="side">결재</div>
+        <!-- 서명 = 큰 첫 획(고리·꺾임) + 이어 쓴 글씨 + 밑줄 한 번. 셋 다 생김새를 다르게 했다 -->
+        <div class="cell"><div class="role">담당</div><div class="body">
+          <svg viewBox="0 0 60 28"><path d="M9 20 C 6 12, 9 3, 15 5 C 20 7, 15 17, 11 18 C 8 19, 12 12, 19 13 C 24 14, 21 20, 25 19 C 29 18, 29 11, 33 12 C 36 13, 34 19, 38 18 C 41 17, 42 13, 45 14"/><path class="u" d="M8 24 C 22 21, 40 21, 55 17"/></svg>
+          <span class="date">12.10</span></div></div>
+        <div class="cell"><div class="role">검토</div><div class="body">
+          <svg viewBox="0 0 60 28"><path d="M8 7 L 20 6 M 14 6 C 13 12, 10 17, 7 20 M 15 12 C 18 16, 20 19, 23 19 C 27 19, 27 11, 31 11 C 35 11, 33 19, 37 19 C 41 19, 40 9, 46 9 C 50 9, 47 17, 52 15"/><path class="u" d="M12 24 C 26 23, 42 22, 54 20"/></svg>
+          <span class="date">12.10</span></div></div>
+        <div class="cell"><div class="role">승인</div><div class="body">
+          <svg viewBox="0 0 60 28"><path d="M8 19 L 13 5 L 18 18 M 10 13 L 17 12 M 21 6 C 21 11, 21 15, 22 19 C 25 13, 30 10, 31 15 C 32 19, 35 18, 37 14 C 39 10, 43 10, 43 15 C 43 19, 48 18, 52 13"/><path class="u" d="M6 24 C 20 22, 36 24, 54 19"/></svg>
+          <span class="date">12.10</span></div></div>
+      </div>
+      <p class="badge">공무원을 위한 AI 행정문서 작성 프로그램</p>
+      <span class="field-label">제목</span>
+      <p class="headline">공무원 전용 AI<br><u>반려 없는 공문 결산 계산검증</u></p>
+    </div>
+  </section>
+
+  <section class="variant">
+    <div class="notes">
+      <h3>B안<small>전자결재 표기</small></h3>
+      <ul>
+        <li>온나라 전자결재처럼 서명 대신 글자와 시각이 차례로 찍힙니다.</li>
+        <li>칸 내용이 제품 설명이 됩니다 : AI가 초안을 쓰고, 계산은 코드가 검증하고, 담당자가 승인합니다.</li>
+        <li>테두리·문서번호 정리는 A안과 같습니다.</li>
+        <li>칸 글자는 대표님이 원하시는 말로 바꿀 수 있습니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="meta"><span><span class="k">문서번호</span><span class="v">코어젠트-2026-제1210호</span></span><span class="sep"></span><span><span class="k">시행일자</span><span class="v">2026. 12. 10.</span></span></div>
+      <div class="box b" aria-hidden="true">
+        <div class="side">결재</div>
+        <div class="cell"><div class="role">담당</div><div class="body"><span class="who">AI 초안</span><span class="date">12.10 09:02</span></div></div>
+        <div class="cell"><div class="role">검토</div><div class="body"><span class="who">코드 검증</span><span class="date">12.10 09:02</span></div></div>
+        <div class="cell"><div class="role">승인</div><div class="body"><span class="who person">담당자</span><span class="date">12.10 09:05</span></div></div>
+      </div>
+      <p class="badge">공무원을 위한 AI 행정문서 작성 프로그램</p>
+      <span class="field-label">제목</span>
+      <p class="headline">공무원 전용 AI<br><u>반려 없는 공문 결산 계산검증</u></p>
+    </div>
+  </section>
+
+  <!-- ════════════════ 2. 직인 ════════════════ -->
+  <h2 class="part">2. 홈 맨 아래 직인</h2>
+
+  <section class="variant now">
+    <div class="notes">
+      <h3>현재<small>사이트 그대로</small></h3>
+      <ul>
+        <li>굵은 원과 굵은 글씨가 그림 아이콘처럼 보입니다.</li>
+        <li>크게 쾅 찍히는 움직임이 장난스럽습니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <p class="cta-eyebrow">오늘 마감을 줄이는 방법</p>
+      <p class="cta-title">문서 하나에 약 11초에서 1분, 한글 파일까지</p>
+      <div class="btns"><span class="btn solid">지니워크 살펴보기</span><span class="btn ghost">요금 보기</span></div>
+      <div class="sender">
+        <span class="sender-name">코어젠트</span>
+        <svg class="seal-now" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="45" fill="none" stroke="#C93A2C" stroke-width="4.5"/>
+          <text x="50" y="44" text-anchor="middle" fill="#C93A2C" font-family="'Noto Serif KR', serif" font-weight="900" font-size="20" letter-spacing="1">지니워크</text>
+          <text x="50" y="70" text-anchor="middle" fill="#C93A2C" font-family="'Noto Serif KR', serif" font-weight="900" font-size="20" letter-spacing="5">도입인</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="variant">
+    <div class="notes">
+      <h3>A안<small>원형 직인 다듬기</small></h3>
+      <ul>
+        <li>원 테두리를 두 줄(굵은 줄 + 가는 줄)로 바꿔 실제 인감처럼 보이게 했습니다.</li>
+        <li>글씨를 조금 가늘게 하고, 인주가 덜 묻은 듯한 질감을 넣었습니다.</li>
+        <li>쾅 찍히는 대신 살짝 눌러 찍히는 움직임으로 바꿨습니다.</li>
+        <li>위치는 지금처럼 「코어젠트」 오른쪽입니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <p class="cta-eyebrow">오늘 마감을 줄이는 방법</p>
+      <p class="cta-title">문서 하나에 약 11초에서 1분, 한글 파일까지</p>
+      <div class="btns"><span class="btn solid">지니워크 살펴보기</span><span class="btn ghost">요금 보기</span></div>
+      <div class="sender">
+        <span class="sender-name">코어젠트</span>
+        <svg class="seal round" viewBox="0 0 100 100" aria-hidden="true">
+          <g filter="url(#ink)" fill="none" stroke="#C93A2C">
+            <circle cx="50" cy="50" r="45" stroke-width="3.6"/>
+            <circle cx="50" cy="50" r="39.5" stroke-width="1.1"/>
+            <!-- 안쪽 원(지름 79) 안에 들어가도록 글자 폭을 60으로 고정 -->
+            <text x="50" y="46" text-anchor="middle" fill="#C93A2C" stroke="none" font-family="'Noto Serif KR', serif" font-weight="900" font-size="16.5" textLength="60" lengthAdjust="spacingAndGlyphs">지니워크</text>
+            <text x="50" y="69" text-anchor="middle" fill="#C93A2C" stroke="none" font-family="'Noto Serif KR', serif" font-weight="900" font-size="16.5" textLength="52" lengthAdjust="spacing">도입인</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="variant">
+    <div class="notes">
+      <h3>B안<small>사각 직인</small></h3>
+      <ul>
+        <li>기관·회사 직인에 많이 쓰는 네모 모양입니다. 원형보다 공식적으로 보입니다.</li>
+        <li>두 줄 글씨를 같은 폭으로 맞췄습니다.</li>
+        <li>실제 공문처럼 「코어젠트」 끝 글자에 살짝 겹쳐 찍었습니다.</li>
+        <li>질감·움직임은 A안과 같습니다.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <p class="cta-eyebrow">오늘 마감을 줄이는 방법</p>
+      <p class="cta-title">문서 하나에 약 11초에서 1분, 한글 파일까지</p>
+      <div class="btns"><span class="btn solid">지니워크 살펴보기</span><span class="btn ghost">요금 보기</span></div>
+      <div class="sender">
+        <span class="sender-name">코어젠트</span>
+        <svg class="seal square" viewBox="0 0 100 100" aria-hidden="true">
+          <g filter="url(#ink)" fill="none" stroke="#C93A2C">
+            <rect x="5" y="5" width="90" height="90" rx="5" stroke-width="3.6"/>
+            <rect x="11" y="11" width="78" height="78" rx="2.5" stroke-width="1.1"/>
+            <!-- 안쪽 네모(11~89)를 글자가 꽉 채우도록 — 실제 직인은 빈 곳을 거의 두지 않는다 -->
+            <text x="16" y="46" fill="#C93A2C" stroke="none" font-family="'Noto Serif KR', serif" font-weight="900" font-size="22" textLength="68" lengthAdjust="spacingAndGlyphs">지니워크</text>
+            <text x="16" y="77" fill="#C93A2C" stroke="none" font-family="'Noto Serif KR', serif" font-weight="900" font-size="22" textLength="68" lengthAdjust="spacing">도입인</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // 움직임 다시 보기 — 재생 표시를 뺐다가 다음 그림에서 다시 붙인다
+  document.getElementById('replay').addEventListener('click', () => {
+    const page = document.getElementById('page')
+    page.classList.remove('play')
+    void page.offsetWidth
+    page.classList.add('play')
+  })
+</script>
+</body>
+</html>
