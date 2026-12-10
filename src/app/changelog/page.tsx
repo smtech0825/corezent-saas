@@ -2,6 +2,9 @@
  * @파일: changelog/page.tsx
  * @설명: 제품별 변경 이력 페이지 — 로그인 필수
  *        좌측: 상품 사이드바 | 우측: 버전 타임라인
+ *        상품 고르기 목록에는 판매 중 상품만 올리고, 1개뿐이면 목록 자체를 숨긴다.
+ *        판매 중지 상품도 주소(?product=slug)로는 그대로 열린다 — 이미 산 사람이
+ *        대시보드 라이선스 화면의 링크로 내려받기를 찾아올 수 있어야 한다.
  */
 
 import { redirect } from 'next/navigation'
@@ -41,6 +44,7 @@ interface Product {
   name: string
   slug: string
   logo_url: string | null
+  is_active: boolean
   changelogs: Changelog[]
 }
 
@@ -63,7 +67,7 @@ export default async function ChangelogPage({
   // changelog가 있는 상품 목록 + 버전 조회
   const { data: raw } = await supabase
     .from('changelogs')
-    .select('id, product_id, version, release_date, is_latest, download_urls, checksums, content, products(id, name, slug, logo_url)')
+    .select('id, product_id, version, release_date, is_latest, download_urls, checksums, content, products(id, name, slug, logo_url, is_active)')
     .order('release_date', { ascending: false })
     // 같은 날 나온 판(예: v0.19.1·v0.19.2)은 판 이름 역순 — 날짜만으로는 순서가 정해지지 않는다
     .order('version', { ascending: false })
@@ -75,7 +79,7 @@ export default async function ChangelogPage({
     if (!p) return
     if (!productMap.has(p.id)) {
       productMap.set(p.id, {
-        id: p.id, name: p.name, slug: p.slug, logo_url: p.logo_url, changelogs: [],
+        id: p.id, name: p.name, slug: p.slug, logo_url: p.logo_url, is_active: p.is_active === true, changelogs: [],
       })
     }
     productMap.get(p.id)!.changelogs.push({
@@ -95,11 +99,16 @@ export default async function ChangelogPage({
   })
 
   const products = [...productMap.values()]
+  // 고르기 목록 — 판매 중 상품만. 둘 이상일 때만 목록을 그린다(1개면 고를 것이 없다)
+  const listedProducts = products.filter((p) => p.is_active)
+  const showPicker = listedProducts.length > 1
 
+  // 선택 — 주소로 고른 상품은 판매 중지여도 연다(이미 산 사람의 내려받기 경로). 기본은 판매 중 첫 상품
   const { product: selectedSlug } = await searchParams
+  const fallbackProduct = listedProducts[0] ?? products[0]
   const selectedProduct = selectedSlug
-    ? products.find((p) => p.slug === selectedSlug) ?? products[0]
-    : products[0]
+    ? products.find((p) => p.slug === selectedSlug) ?? fallbackProduct
+    : fallbackProduct
 
   if (products.length === 0) {
     return (
@@ -116,13 +125,15 @@ export default async function ChangelogPage({
   return (
     <div className="theme-paper min-h-screen bg-paper font-sans text-ink">
       <Navbar />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-10 flex gap-8">
+      {/* 목록이 없으면 본문 폭을 줄인다 — 6xl 그대로면 한 줄이 너무 길어 읽기 힘들다 */}
+      <div className={`${showPicker ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-10 flex gap-8`}>
 
-        {/* 사이드바 — 상품 목록 */}
+        {/* 사이드바 — 상품 목록(판매 중 상품이 둘 이상일 때만) */}
+        {showPicker && (
         <aside className="w-56 shrink-0 hidden md:block">
           <p className="text-xs font-semibold text-ink-faint uppercase tracking-wider mb-4 px-2">제품</p>
           <nav className="space-y-1">
-            {products.map((p) => {
+            {listedProducts.map((p) => {
               const isActive = p.id === selectedProduct?.id
               return (
                 <Link
@@ -148,6 +159,7 @@ export default async function ChangelogPage({
             })}
           </nav>
         </aside>
+        )}
 
         {/* 메인 — 타임라인 */}
         <main className="flex-1 min-w-0">
@@ -162,10 +174,11 @@ export default async function ChangelogPage({
             </Link>
           </div>
 
-          {/* 모바일 상품 선택 */}
+          {/* 모바일 상품 선택(판매 중 상품이 둘 이상일 때만) */}
+          {showPicker && (
           <div className="md:hidden mb-6">
             <div className="flex gap-2 overflow-x-auto pb-2">
-              {products.map((p) => {
+              {listedProducts.map((p) => {
                 const isActive = p.id === selectedProduct?.id
                 return (
                   <Link
@@ -183,6 +196,7 @@ export default async function ChangelogPage({
               })}
             </div>
           </div>
+          )}
 
           {selectedProduct && (
             <>

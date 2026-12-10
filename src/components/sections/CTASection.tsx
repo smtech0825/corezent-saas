@@ -1,11 +1,11 @@
 /**
  * @컴포넌트: CTASection
- * @설명: 하단 CTA — 공문 발신명의 + 직인(스탬프) 스타일. DB 콘텐츠 우선, 없으면 기본값.
+ * @설명: 하단 CTA — 제목·설명·버튼. DB 콘텐츠 우선, 없으면 기본값.
+ *        발신명의 「코어젠트」+ 직인(도장)은 2026-12-10 걷어냈다(소품이 전문성을 깎는다는 점검 결과).
  */
 
 import Button from '@/components/ui/Button'
 import Container from '@/components/ui/Container'
-import StampSeal from '@/components/sections/StampSeal'
 import { CTA_DEFAULTS } from '@/lib/front-defaults'
 
 export interface CtaContent {
@@ -54,14 +54,6 @@ export default function CTASection({ content }: Props) {
           </div>
 
           {c.footnote && <p className="mt-6 text-xs text-ink-faint">{c.footnote}</p>}
-
-          {/* 발신명의 + 직인 */}
-          <div className="mt-16 pt-10 border-t border-rule flex items-center justify-center gap-3">
-            <span className="font-serif font-black text-xl sm:text-2xl tracking-[0.3em] [text-indent:0.3em] text-ink">
-              코어젠트
-            </span>
-            <StampSeal />
-          </div>
         </div>
       </Container>
     </section>

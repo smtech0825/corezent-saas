@@ -15,6 +15,7 @@ import Image from 'next/image'
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildPageMetadata } from '@/lib/seo'
+import { fetchSoleActiveProductSlug } from '@/lib/sole-product'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import DynamicIcon from '@/components/DynamicIcon'
@@ -115,11 +116,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   // 없게 만들고, 캐시하면 한 사람의 코드가 굳어 모든 구매가 그 사람 실적이 된다.
   // 되살리려면 resolveCheckoutAffiliateRef()를 다시 불러 아래 affiliateRef에 넘긴다.
   const affiliateRef = ''
-  const [{ optionRows, axis1Name, axis2Name }, bankRes] = await Promise.all([
+  const [{ optionRows, axis1Name, axis2Name }, bankRes, soleSlug] = await Promise.all([
     getProductOptions(optClient, product.id as string),
     optClient.from('front_settings').select('key, value')
       .in('key', ['bank_transfer_enabled', 'bank_transfer_bank', 'bank_transfer_account_number', 'bank_transfer_account_holder']),
+    // 판매 중 상품이 1개면 /product가 이 화면으로 되돌려 보내므로 「제품 목록」 단계가 의미 없다
+    fetchSoleActiveProductSlug(optClient),
   ])
+  const hasProductList = soleSlug === null
 
   // 계좌이체 안내(front_settings) — 활성 + 계좌번호가 있을 때만 결제방법으로 노출
   const bankMap = new Map((bankRes.data ?? []).map((r) => [r.key, r.value ?? '']))
@@ -202,7 +206,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     }),
     breadcrumbJsonLd([
       { name: '홈', path: '/' },
-      { name: '제품', path: '/product' },
+      // 목록이 없을 때(상품 1개) 넣으면 검색엔진에 "다른 주소로 넘어가는 단계"를 알리게 된다
+      ...(hasProductList ? [{ name: '제품', path: '/product' }] : []),
       { name, path: `/product/${slug}` },
     ]),
   ]
@@ -220,10 +225,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <main className="theme-paper min-h-screen bg-paper text-ink">
           <section className="relative pt-10 sm:pt-14 pb-16 px-4 sm:px-6">
             <div className="relative z-10 max-w-4xl mx-auto">
-              {/* 뒤로 */}
-              <Link href="/product" className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink transition-colors py-2 -mt-2 mb-6">
-                <ArrowLeft size={14} /> 제품 목록
-              </Link>
+              {/* 뒤로 — 상품이 둘 이상일 때만. 1개면 누르면 이 화면으로 되돌아오는 헛걸음이 된다 */}
+              {hasProductList && (
+                <Link href="/product" className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink transition-colors py-2 -mt-2 mb-6">
+                  <ArrowLeft size={14} /> 제품 목록
+                </Link>
+              )}
 
               {/* 기관 도입 안내 진입 — 하단 고정 구매 바를 피해 항상 본문 위쪽에만 둔다 */}
               <PublicSectorBanner className="mb-8" />
