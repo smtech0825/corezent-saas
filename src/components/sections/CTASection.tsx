@@ -55,12 +55,12 @@ export default function CTASection({ content }: Props) {
 
           {c.footnote && <p className="mt-6 text-xs text-ink-faint">{c.footnote}</p>}
 
-          {/* 발신명의 + 직인 */}
+          {/* 발신명의 + 직인 — 실제 공문처럼 직인이 이름 끝 글자에 살짝 겹친다(-ml로 간격을 당김) */}
           <div className="mt-16 pt-10 border-t border-rule flex items-center justify-center gap-3">
             <span className="font-serif font-black text-xl sm:text-2xl tracking-[0.3em] [text-indent:0.3em] text-ink">
               코어젠트
             </span>
-            <StampSeal />
+            <StampSeal className="-ml-[22px]" />
           </div>
         </div>
       </Container>

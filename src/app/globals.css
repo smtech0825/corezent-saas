@@ -100,17 +100,16 @@
 
   /* 모션 — 페이지 로드 리빌·직인 스탬프 */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-  --animate-stamp:   stamp 0.55s cubic-bezier(0.2, 0.85, 0.35, 1.25) both;
+  /* 직인 — 2026-12-10 승인 시안 B안 : 크게 쾅 대신 살짝 눌러 찍힌다(사각 직인, -2도) */
+  --animate-stamp:   stamp 0.38s cubic-bezier(0.3, 0.7, 0.3, 1) both;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: none; }
   }
   @keyframes stamp {
-    0%   { opacity: 0; transform: rotate(-6deg) scale(1.9); }
-    55%  { opacity: 1; transform: rotate(-6deg) scale(0.94); }
-    78%  { transform: rotate(-6deg) scale(1.04); }
-    100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+    from { opacity: 0;    transform: rotate(-2deg) scale(1.08); }
+    to   { opacity: 0.94; transform: rotate(-2deg) scale(1); }
   }
 }
 
@@ -180,8 +179,9 @@
   .theme-paper :focus-visible { outline-color: #1D3FB0; }
   .theme-paper ::selection    { background: rgba(29, 63, 176, 0.14); }
 
-  /* 볼펜 서명(결재란)·타이핑 커서 키프레임 */
+  /* 볼펜 서명(결재란)·결재 날짜·타이핑 커서 키프레임 */
   @keyframes draw-stroke { to { stroke-dashoffset: 0; } }
+  @keyframes fade-in { to { opacity: 1; } }
   @keyframes caret-blink { 50% { opacity: 0; } }
 
   /* 모션 최소화 설정 존중 — 모든 애니메이션을 최종 상태로 즉시 완료 */
