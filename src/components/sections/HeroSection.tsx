@@ -133,7 +133,8 @@ export default function HeroSection({ content }: Props) {
 
         {/* 제목 서식 — 중앙 정렬 */}
         <div className="flex flex-col items-center animate-fade-up" style={{ animationDelay: '0.1s' }}>
-          <p className="mb-4 font-sans text-sm font-medium text-pen">{c.badge}</p>
+          {/* 제품 소개 한 줄 — 14px는 너무 작다는 대표님 지적(2026-12-10)으로 휴대폰 16px·PC 18px(본문 설명과 같은 크기) */}
+          <p className="mb-4 font-sans text-base sm:text-lg font-semibold text-pen break-keep">{c.badge}</p>
           <FieldLabel>제목</FieldLabel>
           {/* 밑줄 간격은 글자 크기에 비례(0.22em) — 고정 8px일 때 PC 큰 글씨에서 획이 밑줄에 닿았다.
               1024px 미만에선 둘째 줄이 다시 꺾여 밑줄이 아랫줄 글자에 붙으므로 줄 간격도 넓힌다. */}
