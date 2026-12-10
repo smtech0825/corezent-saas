@@ -161,9 +161,10 @@ export default function HeroSection({ content }: Props) {
           {['계산은 코드가', '자료는 내 PC에', '한글·PDF 바로 출력', '조달청 등록 제품'].map((item) => (
             <span
               key={item}
-              className="inline-flex items-center gap-2 rounded border border-rule bg-paper-shade px-3 py-1 font-sans text-xs text-ink-soft"
+              // 13px는 작다는 대표님 지적(2026-12-10) — 휴대폰 14px·PC 16px, 여백·점도 비례해 키움
+              className="inline-flex items-center gap-2 rounded border border-rule bg-paper-shade px-3.5 py-1.5 font-sans text-sm sm:text-base text-ink-soft"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-pen shrink-0" />
+              <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-pen shrink-0" />
               {item}
             </span>
           ))}
