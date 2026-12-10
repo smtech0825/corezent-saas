@@ -69,17 +69,17 @@ export default function Navbar({ sticky = true }: NavbarProps) {
   // 네비게이션 링크 — hidden: true면 메뉴에서만 숨긴다(페이지·주소 직접 접근은 그대로).
   // 다시 보이게 하려면 해당 항목의 hidden만 지우면 된다. 데스크톱·모바일 메뉴가
   // 아래 visibleNavLinks 하나를 같이 쓰므로 여기 한 곳이 켬/끔의 전부다.
+  // 2026-12-10 지니워크 1개 상품 기준으로 정리(점검보고서 §2) — 회사소개·업데이트 내역·FAQ는 푸터로 옮겼다.
+  // 「기능」은 /product로 가고, 판매 중 상품이 1개면 거기서 그 상품 상세로 넘어간다(lib/sole-product.ts).
+  // 「사용 설명서」(/docs) 첫 화면이 PDF 설명서(/manual)와 AI 키 발급 안내를 함께 안내한다.
   const navLinks: { label: string; href: string; external?: boolean; hidden?: boolean }[] = [
-    { label: '회사소개', href: '/about' },
-    { label: '제품', href: '/product' },
+    { label: '기능', href: '/product' },
     { label: '요금', href: '/pricing' },
     { label: '기관 도입', href: '/public-sector' },
-    { label: '업데이트 내역', href: '/changelog' },
-    { label: '매뉴얼', href: '/docs' },
+    { label: '보안', href: '/security' },
+    { label: '사용 설명서', href: '/docs' },
     { label: '블로그', href: '/blog' },
     { label: '부동산 계산기', href: '/tax' },
-    { label: '사용 설명서', href: '/manual', external: true, hidden: true },
-    { label: 'FAQ', href: '/faq' },
     { label: '문의하기', href: '/contact' },
   ]
   const visibleNavLinks = navLinks.filter((link) => !link.hidden)

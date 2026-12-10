@@ -1,12 +1,15 @@
 /**
  * @파일: app/product/page.tsx
  * @설명: 상품 목록 페이지 (/product)
- *        - DB에서 활성 상품을 가져와 카드 그리드로 표시
+ *        - 판매 중 상품이 1개뿐이면 목록 대신 그 상품 상세로 보낸다(lib/sole-product.ts)
+ *        - 둘 이상이면 DB에서 활성 상품을 가져와 카드 그리드로 표시
  *        - 각 카드에 "More Info" 버튼으로 상품 특징 아코디언 확장
  */
 
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { fetchSoleActiveProductSlug } from '@/lib/sole-product'
 import { buildPageMetadata } from '@/lib/seo'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -29,6 +32,11 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default async function ProductPage() {
   const client = createAdminClient()
+
+  // 판매 중 상품이 하나뿐이면 카드 1장짜리 목록을 보여 줄 이유가 없다 — 바로 상세로.
+  // 임시 이동(307)이다: 상품이 다시 늘면 이 주소가 목록으로 돌아와야 하므로 영구 이동을 쓰지 않는다.
+  const soleSlug = await fetchSoleActiveProductSlug(client)
+  if (soleSlug) redirect(`/product/${soleSlug}`)
 
   // 활성 상품 + 가격 정보 조회 (order_index 순)
   // category_group(마이그레이션 035) 우선 조회 → 컬럼 미적용 시 폴백(목록은 정상, 카테고리 필터만 비활성)

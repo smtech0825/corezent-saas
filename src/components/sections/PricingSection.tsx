@@ -43,8 +43,6 @@ export interface PricingSectionProduct {
 interface Props {
   products: PricingSectionProduct[]
   affiliateRef: string
-  /** 대표 제품 하나만 보여주는 모드일 때 true — 카드 아래에 「요금 보기」 버튼을 붙인다 */
-  showViewPricing?: boolean
 }
 
 interface CardProps {
@@ -53,10 +51,12 @@ interface CardProps {
   userId: string | null
   affiliateRef: string
   highlighted: boolean
+  /** 「추천」 글자 표시 여부 — 상품이 둘 이상일 때만 true */
+  recommended: boolean
 }
 
 /** 개별 상품 카드 */
-function PricingCard({ product, annual, userId, affiliateRef, highlighted }: CardProps) {
+function PricingCard({ product, annual, userId, affiliateRef, highlighted, recommended }: CardProps) {
   // 구매 수량 (기본 1 — 같은 상품 N개 결제, 장바구니 아님)
   const [qty, setQty] = useState(1)
 
@@ -82,7 +82,7 @@ function PricingCard({ product, annual, userId, affiliateRef, highlighted }: Car
         ? 'border-[1.5px] border-pen shadow-[0_4px_20px_rgba(29,63,176,0.10)]'
         : 'border border-rule shadow-[0_1px_2px_rgba(35,39,46,0.05)]'
     }`}>
-      {highlighted && (
+      {recommended && (
         <span className="absolute -top-3 left-7 inline-flex items-center rounded border-[1.5px] border-pen bg-paper px-2.5 py-0.5 font-sans text-xs font-bold tracking-wider text-pen">
           추천
         </span>
@@ -181,7 +181,7 @@ function PricingCard({ product, annual, userId, affiliateRef, highlighted }: Car
   )
 }
 
-export default function PricingSection({ products, affiliateRef, showViewPricing = false }: Props) {
+export default function PricingSection({ products, affiliateRef }: Props) {
   const [annual, setAnnual]   = useState(false)
   const [userId, setUserId]   = useState<string | null>(null)
 
@@ -248,18 +248,15 @@ export default function PricingSection({ products, affiliateRef, showViewPricing
             userId={userId}
             affiliateRef={affiliateRef}
             highlighted={i === 0}
+            // 「추천」 글자는 고를 상품이 둘 이상일 때만 뜻이 있다 — 1장짜리 카드에 붙으면 어색하다(점검보고서 §1-4).
+            // 테두리 강조(highlighted)는 그대로 둔다
+            recommended={products.length > 1 && i === 0}
           />
         ))}
       </div>
 
-      {/* 대표 제품 모드에서만 — 전체 요금은 요금 페이지에서. 버튼은 기존 outline 방식 그대로 */}
-      {showViewPricing && (
-        <div className="flex justify-center mt-8">
-          <Button href="/pricing" variant="outline" size="md">
-            요금 보기
-          </Button>
-        </div>
-      )}
+      {/* 카드 아래 「요금 보기」 버튼은 2026-12-10 뺐다 — 카드 안 「자세히 보기」와 겹치고,
+          요금 페이지도 같은 카드 1장이라 더 보여 줄 것이 없다 */}
 
       {/* 절차 안내 — 가입은 무료, 구매는 로그인 후 상품 페이지에서(신용카드·계좌이체는 ProductBuyBar 결제방법과 같다).
           AI 사용료 문장은 요금 페이지(PricingClient)와 같은 문장 — 근거: 정본 §6「AI 사용료」 */}
