@@ -117,7 +117,7 @@ export default async function BlogPostPage(props: BlogPostProps) {
               {page.data.tags && page.data.tags.length > 0 && (
                 <span className="flex flex-wrap gap-2">
                   {page.data.tags.map((tag) => (
-                    <span key={tag} className="rounded-full bg-paper-shade px-2.5 py-1 text-xs text-ink-soft">
+                    <span key={tag} className="rounded border border-rule px-2 py-0.5 text-xs text-ink-soft">
                       {tag}
                     </span>
                   ))}

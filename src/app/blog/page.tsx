@@ -1,6 +1,7 @@
 /**
  * @파일: app/blog/page.tsx
  * @설명: 블로그 목록 — 카드형(제목·날짜·설명·태그), 최신순. 마케팅 사이트 톤(Navbar/Footer·페이퍼 테마).
+ *        글 상자 모서리 6px·명조 제목·반듯한 꼬리표(2026-12-10 승인 시안 5) — 다른 공개 화면과 결을 맞춤.
  *        글은 content/blog의 MDX에서 동적으로 읽으므로 글 추가 시 코드 수정이 필요 없다.
  */
 import type { Metadata } from 'next'
@@ -172,11 +173,11 @@ export default async function BlogListPage({
                 <Link
                   key={post.url}
                   href={post.url}
-                  className="group block rounded-2xl border border-rule bg-paper-raised p-6 transition-all hover:border-pen/50 hover:-translate-y-0.5"
+                  className="group block rounded-md border border-rule bg-paper-raised p-6 transition-all hover:border-pen/50 hover:-translate-y-0.5"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     {post.data.category && (
-                      <span className="rounded-full border border-pen/30 bg-pen/5 px-2 py-0.5 text-xs font-medium text-pen">
+                      <span className="rounded border border-pen/40 bg-pen/5 px-2 py-0.5 text-xs font-semibold text-pen">
                         {post.data.category}
                       </span>
                     )}
@@ -184,7 +185,7 @@ export default async function BlogListPage({
                       {formatDate(post.data.date)}
                     </time>
                   </div>
-                  <h2 className="mt-2 text-xl font-bold text-ink transition-colors group-hover:text-pen">
+                  <h2 className="mt-2 text-xl font-serif font-bold leading-snug text-ink transition-colors group-hover:text-pen">
                     {post.data.title}
                   </h2>
                   {post.data.description && (
@@ -195,7 +196,7 @@ export default async function BlogListPage({
                       {post.data.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-paper-shade px-2.5 py-1 text-xs text-ink-soft"
+                          className="rounded border border-rule px-2 py-0.5 text-xs text-ink-soft"
                         >
                           {tag}
                         </span>

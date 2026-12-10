@@ -160,7 +160,7 @@ export default async function PricingPage() {
             </div>
             <Link
               href="/public-sector"
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-mark text-white text-sm font-semibold px-5 py-2.5 rounded-md hover:brightness-95 transition-colors"
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-mark text-white text-sm font-semibold px-6 min-h-11 py-1.5 rounded-md hover:brightness-95 transition-colors"
             >
               기관 도입 안내 보기
             </Link>

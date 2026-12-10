@@ -14,6 +14,7 @@ import { PRODUCT_BADGE_COLORS_PAPER } from '@/lib/products'
 import { formatPrice } from '@/lib/price'
 import QuantityStepper from '@/components/common/QuantityStepper'
 import ProcurementBadge from '@/components/common/ProcurementBadge'
+import BillingToggle from '@/components/common/BillingToggle'
 import Button from '@/components/ui/Button'
 import Section, { SectionHeader } from '@/components/ui/Section'
 import { EVENT, trackEvent } from '@/lib/analytics-events'
@@ -198,6 +199,10 @@ export default function PricingSection({ products, affiliateRef, showViewPricing
   // 연간 플랜이 하나라도 있을 때만 토글 표시
   const hasAnyAnnual = products.some((p) => !p.isOneTime && p.hasAnnualPlan)
 
+  // 연간 할인율 — /pricing(PricingClient)과 같은 계산: 연간 플랜이 있는 첫 상품 기준
+  const withAnnual = products.find((p) => !p.isOneTime && p.hasAnnualPlan && p.monthlyPrice > 0)
+  const savePct = withAnnual ? Math.round((1 - withAnnual.annualMonthlyPrice / withAnnual.monthlyPrice) * 100) : 0
+
   // 상품 수에 따른 그리드 레이아웃
   const gridClass =
     products.length === 1
@@ -210,31 +215,10 @@ export default function PricingSection({ products, affiliateRef, showViewPricing
     <Section id="pricing" width="wide">
       <SectionHeader label="라이선스" title="간단하고 투명한 요금제" align="center" />
 
-      {/* 공유 토글 */}
+      {/* 공유 토글 — /pricing과 같은 둥근 버튼(BillingToggle) */}
       {hasAnyAnnual && (
-        <div className="flex items-center justify-center gap-4 mb-10 -mt-4">
-          <span className={`text-sm transition-colors ${!annual ? 'text-ink font-semibold' : 'text-ink-faint'}`}>
-            월간
-          </span>
-          <button
-            onClick={() => setAnnual(!annual)}
-            className="relative w-12 h-6 rounded-full transition-colors"
-            style={{ backgroundColor: annual ? 'var(--color-pen)' : 'var(--color-rule)' }}
-            aria-label="연간 결제 전환"
-            aria-pressed={annual}
-          >
-            {/* 손잡이 — left-0 필수. 빼면 absolute의 기준이 '버튼 안 글자가 놓였을 자리'가 되어
-                브라우저 기본 버튼 여백·정렬만큼 밀린 채로 translateX가 더해진다. 그 결과
-                켜짐(28px)에서 손잡이가 트랙(48px) 밖으로 빠져나간다. 실측: left 없음 52~68px.
-                기준을 트랙 왼쪽 끝으로 고정하면 꺼짐 4~20px, 켜짐 28~44px로 양쪽 여백이 맞는다. */}
-            <span
-              className="absolute left-0 top-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200"
-              style={{ transform: annual ? 'translateX(28px)' : 'translateX(4px)' }}
-            />
-          </button>
-          <span className={`text-sm transition-colors ${annual ? 'text-ink font-semibold' : 'text-ink-faint'}`}>
-            연간
-          </span>
+        <div className="flex justify-center mb-10 -mt-4">
+          <BillingToggle annual={annual} onChange={setAnnual} savePct={savePct} />
         </div>
       )}
 

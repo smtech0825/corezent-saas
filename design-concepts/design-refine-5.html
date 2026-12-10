@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 다듬기 5가지 시안 (2026-12-10)</title>
+<!-- 사이트와 같은 서체 — 못 받아 와도 맑은 고딕·바탕으로 대신 그려진다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&display=swap">
+<style>
+  /* 사이트 globals.css 페이퍼 토큰 그대로 */
+  :root {
+    --paper: #FBFAF6; --raised: #FFFFFF; --shade: #F1EFE7;
+    --ink: #23272E; --ink-soft: #565C66; --ink-faint: #666B75;
+    --rule: #D8D4C8; --seal: #C93A2C; --pen: #1D3FB0; --pen-dark: #16339A;
+    --sans: 'Pretendard', system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --serif: 'Noto Serif KR', 'Batang', serif;
+    --mono: 'JetBrains Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECEAE3; color: var(--ink); font-family: var(--sans); line-height: 1.6; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+  .doc-head h1 { font-family: var(--serif); font-weight: 900; font-size: 30px; margin: 0 0 6px; }
+  .doc-head p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+
+  h2.part { font-family: var(--serif); font-weight: 900; font-size: 22px; margin: 56px 0 6px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+  .part-note { margin: 10px 0 18px; font-size: 14px; color: var(--ink-soft); }
+  .part-note b { color: var(--ink); }
+
+  /* 비교 한 줄 — 왼쪽 현재, 오른쪽 바꾼 뒤 */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pair.three { grid-template-columns: 1fr 1fr 1fr; }
+  .card { background: var(--raised); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .card > .cap { padding: 10px 16px; border-bottom: 1px solid var(--rule); font-size: 14px; font-weight: 700; background: var(--paper); }
+  .card > .cap small { font-weight: 500; color: var(--ink-faint); margin-left: 6px; font-size: 13px; }
+  .card.after > .cap { color: var(--pen); }
+  .card.after { border-color: rgba(29, 63, 176, .45); }
+  .stage { background: var(--paper); padding: 22px 20px; flex: 1; }
+  .row-label { font-size: 12px; color: var(--ink-faint); margin: 16px 0 6px; }
+  .row-label:first-child { margin-top: 0; }
+  .card.after .row-label { font-size: 13px; }
+
+  /* ── 1. 작은 글자 ───────────────────────────────── */
+  .ann { background: var(--shade); padding: 7px 10px; text-align: center; color: var(--ink-soft); border-radius: 4px; }
+  .ann a { color: var(--pen); text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+  .foot { color: var(--ink-faint); text-align: center; margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill { border-radius: 999px; background: var(--shade); color: var(--ink-soft); padding: 3px 10px; }
+  .cl-badge { display: inline-block; border: 1px solid; border-radius: 999px; padding: 1px 9px; font-weight: 700; }
+  .cl-badge.v { color: #6D28D9; background: #F5F3FF; border-color: #C4B5FD; }
+  .cl-badge.g { color: #047857; background: #ECFDF5; border-color: #6EE7B7; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; padding: 3px; background: var(--raised); gap: 2px; }
+  .seg span { padding: 6px 12px; border-radius: 4px; font-weight: 500; color: var(--ink-soft); }
+  .seg span.on { background: var(--pen); color: #fff; }
+  .s12 { font-size: 12px; } .s13 { font-size: 13px; }
+
+  /* ── 2. 버튼 ───────────────────────────────────── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; font-family: var(--sans); font-weight: 600; text-decoration: none; cursor: default; white-space: nowrap; }
+  .btn.fill { background: var(--pen); color: #fff; }
+  .btn.line { color: var(--pen); }
+  .btns { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: flex-start; }
+  .bwrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .bwrap em { font-style: normal; font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .card.after .bwrap em { font-size: 13px; }
+  .bwrap em.bad { color: var(--seal); font-weight: 600; }
+  /* 현재 — 실측 그대로 (높이·모서리·테두리 두께) */
+  .now-b-lg   { height: 52px; padding: 0 32px; font-size: 16px; border-radius: 6px; }
+  /* 홈 맨 위 두 버튼 — 테두리 버튼(55)에 맞춰 줄 전체가 늘어나 둘 다 54로 잰다 */
+  .now-b-54   { height: 54px; padding: 0 32px; font-size: 16px; border-radius: 6px; }
+  .now-b-54o  { height: 54px; padding: 0 32px; font-size: 16px; border-radius: 6px; border: 1.5px solid var(--pen); }
+  .now-b-md   { height: 44px; padding: 0 24px; font-size: 14px; border-radius: 6px; }
+  .now-b-mdo  { height: 47px; padding: 0 24px; font-size: 14px; border-radius: 6px; border: 1.5px solid var(--pen); }
+  .now-b-48   { height: 48px; padding: 0 24px; font-size: 14px; border-radius: 6px; }
+  .now-b-40   { height: 40px; padding: 0 20px; font-size: 14px; border-radius: 6px; }
+  .now-b-40r8 { height: 40px; padding: 0 20px; font-size: 14px; border-radius: 8px; }
+  /* 바꾼 뒤 — 큰 52 / 보통 44, 모서리 6, 테두리는 안쪽 선이라 높이를 늘리지 않음 */
+  .new-lg { height: 52px; padding: 0 32px; font-size: 16px; border-radius: 6px; }
+  .new-md { height: 44px; padding: 0 24px; font-size: 14px; border-radius: 6px; }
+  .btn.line.new-lg, .btn.line.new-md { box-shadow: inset 0 0 0 1.5px var(--pen); }
+
+  /* ── 3. 월간/연간 ─────────────────────────────── */
+  .tg-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .tg-where { font-size: 13px; color: var(--ink-faint); }
+  .sw { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+  .sw .lbl { color: var(--ink-faint); } .sw .lbl.on { color: var(--ink); font-weight: 600; }
+  .sw button { position: relative; width: 48px; height: 24px; border-radius: 999px; border: 0; background: var(--rule); cursor: pointer; padding: 0; transition: background .2s; }
+  .sw button[aria-pressed="true"] { background: var(--pen); }
+  .sw button i { position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transform: translateX(4px); transition: transform .2s; }
+  .sw button[aria-pressed="true"] i { transform: translateX(28px); }
+  .sg { display: inline-flex; align-items: center; border: 1px solid var(--rule); background: var(--raised); border-radius: 999px; padding: 6px; gap: 2px; }
+  .sg button { display: inline-flex; align-items: center; gap: 8px; font: 500 14px var(--sans); color: var(--ink-soft); background: none; border: 0; border-radius: 999px; padding: 8px 20px; cursor: pointer; transition: background .2s, color .2s; }
+  .sg button.on { background: var(--pen); color: #fff; }
+  .sg .save { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #D1FAE5; color: #047857; }
+  .sg.after .save { font-size: 13px; }
+  .sg button.on .save { background: rgba(255,255,255,.2); color: #fff; }
+  .sw .save-t { font-size: 13px; font-weight: 700; color: #047857; }
+  .divider { width: 100%; border-top: 1px dashed var(--rule); }
+
+  /* ── 4. 매뉴얼 ─────────────────────────────────── */
+  .docs { text-align: left; }
+  .docs .d-h1 { margin: 0 0 8px; }
+  .docs .d-desc { margin: 0 0 18px; color: var(--ink-soft); font-size: 15px; }
+  .docs .d-h2 { margin: 18px 0 8px; }
+  .docs ul { margin: 0 0 12px; padding-left: 18px; font-size: 14px; color: var(--ink-soft); }
+  .docs ul a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 3px; }
+  .docs .callout { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-soft); padding: 10px 12px; margin-bottom: 12px; }
+  .docs .callout .dot { flex: none; width: 15px; height: 15px; border-radius: 50%; background: var(--pen); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+  .docs .next { display: block; text-align: right; padding: 12px 14px; font-size: 14px; color: var(--ink); }
+  .docs .next small { display: block; color: var(--ink-faint); }
+  /* 현재 */
+  .docs.now .d-h1 { font: 600 28px/1.3 var(--sans); }
+  .docs.now .d-h2 { font: 600 22px/1.3 var(--sans); }
+  .docs.now .callout { background: var(--raised); border: 1px solid var(--rule); border-left: 3px solid rgba(29,63,176,.5); border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .docs.now .next { border: 1px solid var(--rule); border-radius: 8px; }
+  .docs.now .next small { font-size: 12px; }
+  /* 바꾼 뒤 */
+  .docs.new .d-h1 { font: 900 34px/1.3 var(--serif); letter-spacing: -.01em; }
+  .docs.new .d-h2 { font: 700 22px/1.35 var(--serif); padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+  .docs.new .callout { background: var(--shade); border: 1px solid var(--rule); border-radius: 6px; }
+  .docs.new .next { border: 1px solid var(--rule); border-radius: 6px; background: var(--raised); }
+  .docs.new .next small { font-size: 13px; }
+
+  /* ── 5. 블로그 ─────────────────────────────────── */
+  .posts { display: grid; gap: 14px; text-align: left; }
+  .post { display: block; border: 1px solid var(--rule); background: var(--raised); padding: 20px; text-decoration: none; color: inherit; }
+  .post .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .post p { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
+  .post .tags { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  /* 현재 */
+  .posts.now .post { border-radius: 16px; }
+  .posts.now .cat { border: 1px solid rgba(29,63,176,.3); background: rgba(29,63,176,.05); color: var(--pen); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 500; }
+  .posts.now time { font-size: 12px; color: var(--ink-faint); }
+  .posts.now h4 { margin: 8px 0 0; font: 700 19px/1.4 var(--sans); }
+  .posts.now .tags span { border-radius: 999px; background: var(--shade); color: var(--ink-soft); padding: 3px 10px; font-size: 12px; }
+  /* 바꾼 뒤 */
+  .posts.new .post { border-radius: 6px; transition: border-color .2s; }
+  .posts.new .post:hover { border-color: rgba(29,63,176,.5); }
+  .posts.new .cat { border: 1px solid rgba(29,63,176,.4); background: rgba(29,63,176,.05); color: var(--pen); border-radius: 4px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
+  .posts.new time { font-size: 13px; color: var(--ink-faint); }
+  .posts.new h4 { margin: 8px 0 0; font: 700 19px/1.45 var(--serif); }
+  .posts.new .tags span { border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-soft); padding: 2px 8px; font-size: 13px; }
+
+  .pick { margin-top: 10px; font-size: 13.5px; color: var(--ink-soft); }
+  .pick b { color: var(--pen); }
+
+  @media (max-width: 860px) {
+    .pair, .pair.three { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  button:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="doc-head">
+    <h1>디자인 다듬기 5가지 시안</h1>
+    <p>대표님이 고르신 다섯 가지를 「현재」와 「바꾼 뒤」로 나란히 놓았습니다. 사이트에는 아직 아무것도 적용하지 않았습니다. 고르지 않으신 「사이트 색 바꾸기」는 넣지 않았습니다(아래 초록·보라 색은 지금 사이트 그대로입니다).</p>
+  </header>
+
+  <!-- ════════ 1. 작은 글자 ════════ -->
+  <h2 class="part">1. 작은 글자 키우기 (12px → 13px)</h2>
+  <p class="part-note">사이트에서 가장 작은 글자 단계(12px)를 <b>13px</b>로 올립니다. 이 단계를 쓰는 글자가 한꺼번에 바뀝니다. 공개 화면뿐 아니라 <b>대시보드·관리자 화면의 작은 글자도 같이</b> 커집니다. 오늘 승인하신 결재란 칸 이름(11px)과 서명 날짜는 결재 서식 모양이라 그대로 둡니다.</p>
+  <div class="pair">
+    <div class="card"><div class="cap">현재 <small>12px</small></div><div class="stage s12">
+      <div class="row-label">맨 위 안내 띠</div>
+      <div class="ann">지니워크 : 공무원 행정문서 작성 앱 · 자료만 넣으면 한글 파일로<a>자세히 보기 →</a></div>
+      <div class="row-label">요금 아래 안내문</div>
+      <p class="foot">가입은 무료이며, 결제는 로그인 후 상품 페이지에서 신용카드 또는 계좌이체로 진행합니다.</p>
+      <div class="row-label">블로그 날짜·태그</div>
+      <div class="chips"><span style="color:var(--ink-faint)">2026년 9월 8일</span><span class="pill">지니워크사용법</span><span class="pill">대금청구기안문</span><span class="pill">공무원ai활용</span></div>
+      <div class="row-label">업데이트 내역 분류</div>
+      <div class="chips"><span class="cl-badge v">개선 사항</span><span class="cl-badge g">버그 수정</span></div>
+      <div class="row-label">제품 화면 구매 바</div>
+      <div class="seg"><span class="on">월간</span><span>연간</span></div>
+    </div></div>
+    <div class="card after"><div class="cap">바꾼 뒤 <small>13px</small></div><div class="stage s13">
+      <div class="row-label">맨 위 안내 띠</div>
+      <div class="ann">지니워크 : 공무원 행정문서 작성 앱 · 자료만 넣으면 한글 파일로<a>자세히 보기 →</a></div>
+      <div class="row-label">요금 아래 안내문</div>
+      <p class="foot">가입은 무료이며, 결제는 로그인 후 상품 페이지에서 신용카드 또는 계좌이체로 진행합니다.</p>
+      <div class="row-label">블로그 날짜·태그</div>
+      <div class="chips"><span style="color:var(--ink-faint)">2026년 9월 8일</span><span class="pill">지니워크사용법</span><span class="pill">대금청구기안문</span><span class="pill">공무원ai활용</span></div>
+      <div class="row-label">업데이트 내역 분류</div>
+      <div class="chips"><span class="cl-badge v">개선 사항</span><span class="cl-badge g">버그 수정</span></div>
+      <div class="row-label">제품 화면 구매 바</div>
+      <div class="seg"><span class="on">월간</span><span>연간</span></div>
+    </div></div>
+  </div>
+
+  <!-- ════════ 2. 버튼 ════════ -->
+  <h2 class="part">2. 버튼 통일 (큰 버튼 52px · 보통 버튼 44px)</h2>
+  <p class="part-note">글자와 위치는 그대로 두고 높이와 모서리만 맞춥니다. 테두리만 있는 버튼은 지금 테두리 두께만큼 3px 더 큽니다. 테두리를 안쪽 선으로 바꿔 색칠된 버튼과 높이를 같게 합니다. 버튼 아래 숫자가 실제 높이이고, 빨간 숫자가 기준에서 벗어난 것입니다. 대시보드·관리자 버튼은 따로 정한 규격이 있어 이번에 넣지 않았습니다.</p>
+  <div class="pair">
+    <div class="card"><div class="cap">현재 <small>40 · 44 · 47 · 48 · 52 · 54px, 모서리 6·8px</small></div><div class="stage">
+      <div class="row-label">홈 맨 위 · 맨 아래</div>
+      <div class="btns">
+        <span class="bwrap"><a class="btn fill now-b-54">지니워크 살펴보기</a><em class="bad">54</em></span>
+        <span class="bwrap"><a class="btn line now-b-54o">요금 보기</a><em class="bad">54</em></span>
+        <span class="bwrap"><a class="btn fill now-b-lg">지니워크 살펴보기</a><em>52</em></span>
+      </div>
+      <div class="row-label">홈 요금 · 요금 화면 · 문의 · 기관 도입</div>
+      <div class="btns">
+        <span class="bwrap"><a class="btn fill now-b-md">자세히 보기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn line now-b-mdo">요금 보기</a><em class="bad">47</em></span>
+        <span class="bwrap"><a class="btn fill now-b-48">자세히 보기</a><em class="bad">48</em></span>
+        <span class="bwrap"><a class="btn line now-b-mdo">무료 체험 신청</a><em class="bad">47</em></span>
+        <span class="bwrap"><a class="btn fill now-b-40">기관 도입 안내 보기</a><em class="bad">40</em></span>
+        <span class="bwrap"><a class="btn fill now-b-48">메시지 보내기</a><em class="bad">48</em></span>
+        <span class="bwrap"><a class="btn fill now-b-40r8">견적 요청 보내기</a><em class="bad">40 · 모서리 8</em></span>
+      </div>
+    </div></div>
+    <div class="card after"><div class="cap">바꾼 뒤 <small>큰 52 · 보통 44, 모서리 6px 하나</small></div><div class="stage">
+      <div class="row-label">홈 맨 위 · 맨 아래 (큰 버튼)</div>
+      <div class="btns">
+        <span class="bwrap"><a class="btn fill new-lg">지니워크 살펴보기</a><em>52</em></span>
+        <span class="bwrap"><a class="btn line new-lg">요금 보기</a><em>52</em></span>
+      </div>
+      <div class="row-label">그 밖의 화면 (보통 버튼)</div>
+      <div class="btns">
+        <span class="bwrap"><a class="btn fill new-md">자세히 보기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn line new-md">요금 보기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn fill new-md">자세히 보기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn line new-md">무료 체험 신청</a><em>44</em></span>
+        <span class="bwrap"><a class="btn fill new-md">기관 도입 안내 보기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn fill new-md">메시지 보내기</a><em>44</em></span>
+        <span class="bwrap"><a class="btn fill new-md">견적 요청 보내기</a><em>44</em></span>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ════════ 3. 월간/연간 ════════ -->
+  <h2 class="part">3. 월간/연간 전환 모양 맞추기</h2>
+  <p class="part-note">지금은 홈과 요금 화면의 모양이 다릅니다. 둘 중 한 모양으로 맞춥니다. 눌러서 움직여 볼 수 있습니다. 제품 화면 아래쪽 구매 바의 「월간·연간」은 옆의 「PC 개수」 「결제 방법」과 한 묶음이라 그대로 둡니다.</p>
+  <div class="pair three">
+    <div class="card"><div class="cap">현재 <small>화면마다 다름</small></div><div class="stage tg-stage">
+      <span class="tg-where">홈 요금 부분</span>
+      <div class="sw" data-sw><span class="lbl on">월간</span><button aria-pressed="false" aria-label="연간 결제 전환"><i></i></button><span class="lbl">연간</span></div>
+      <div class="divider"></div>
+      <span class="tg-where">요금 화면</span>
+      <div class="sg" data-sg><button class="on">월간</button><button>연간 <span class="save">17% 절약</span></button></div>
+    </div></div>
+    <div class="card after"><div class="cap">A안 <small>둘 다 둥근 버튼 (권함)</small></div><div class="stage tg-stage">
+      <span class="tg-where">홈 요금 부분</span>
+      <div class="sg after" data-sg><button class="on">월간</button><button>연간 <span class="save">17% 절약</span></button></div>
+      <div class="divider"></div>
+      <span class="tg-where">요금 화면</span>
+      <div class="sg after" data-sg><button class="on">월간</button><button>연간 <span class="save">17% 절약</span></button></div>
+      <p class="pick">지금 무엇이 골라져 있는지 한눈에 보이고, 홈에서도 <b>연간 17% 절약</b>이 바로 보입니다.</p>
+    </div></div>
+    <div class="card after"><div class="cap">B안 <small>둘 다 스위치</small></div><div class="stage tg-stage">
+      <span class="tg-where">홈 요금 부분</span>
+      <div class="sw" data-sw><span class="lbl on">월간</span><button aria-pressed="false" aria-label="연간 결제 전환"><i></i></button><span class="lbl">연간 <span class="save-t">17% 절약</span></span></div>
+      <div class="divider"></div>
+      <span class="tg-where">요금 화면</span>
+      <div class="sw" data-sw><span class="lbl on">월간</span><button aria-pressed="false" aria-label="연간 결제 전환"><i></i></button><span class="lbl">연간 <span class="save-t">17% 절약</span></span></div>
+      <p class="pick">자리를 적게 차지합니다. 다만 스위치는 어느 쪽이 켜진 상태인지 헷갈릴 수 있습니다.</p>
+    </div></div>
+  </div>
+
+  <!-- ════════ 4. 매뉴얼 ════════ -->
+  <h2 class="part">4. 매뉴얼 겉모양</h2>
+  <p class="part-note">내용과 배치(왼쪽 목차·오른쪽 「이 페이지」)는 그대로 둡니다. 다른 화면처럼 제목을 명조로 바꾸고, 그림자 있는 흰 안내 상자를 종이색 상자로 바꾸고, 모서리를 6px로 맞춥니다.</p>
+  <div class="pair">
+    <div class="card"><div class="cap">현재</div><div class="stage docs now">
+      <h3 class="d-h1">CoreZent 매뉴얼</h3>
+      <p class="d-desc">CoreZent 제품을 처음 쓰는 분도 막힘없이 따라올 수 있도록, 준비물과 설정 방법을 한곳에 모았어요.</p>
+      <h4 class="d-h2">이런 내용을 담고 있어요</h4>
+      <ul><li><a>AI API 키 발급</a>: 지니워크를 쓰려면 Claude와 Gemini 키가 모두 필요합니다.</li></ul>
+      <div class="callout"><span class="dot">i</span><span>왼쪽 사이드바에서 원하는 문서를 고르거나, 상단 검색창에 키워드를 입력해 바로 찾을 수 있어요.</span></div>
+      <a class="next">시작하기 전에 ›<small>발급 전에 알아두실 것과 키를 넣는 위치</small></a>
+    </div></div>
+    <div class="card after"><div class="cap">바꾼 뒤</div><div class="stage docs new">
+      <h3 class="d-h1">CoreZent 매뉴얼</h3>
+      <p class="d-desc">CoreZent 제품을 처음 쓰는 분도 막힘없이 따라올 수 있도록, 준비물과 설정 방법을 한곳에 모았어요.</p>
+      <h4 class="d-h2">이런 내용을 담고 있어요</h4>
+      <ul><li><a>AI API 키 발급</a>: 지니워크를 쓰려면 Claude와 Gemini 키가 모두 필요합니다.</li></ul>
+      <div class="callout"><span class="dot">i</span><span>왼쪽 사이드바에서 원하는 문서를 고르거나, 상단 검색창에 키워드를 입력해 바로 찾을 수 있어요.</span></div>
+      <a class="next">시작하기 전에 ›<small>발급 전에 알아두실 것과 키를 넣는 위치</small></a>
+    </div></div>
+  </div>
+
+  <!-- ════════ 5. 블로그 ════════ -->
+  <h2 class="part">5. 블로그 글 상자</h2>
+  <p class="part-note">두 칸 배치와 내용은 그대로 둡니다. 크게 둥근 상자(16px)를 다른 화면과 같은 6px로 줄이고, 글 제목을 명조로, 분류·태그를 둥근 알약 모양에서 반듯한 꼬리표 모양으로 바꿉니다.</p>
+  <div class="pair">
+    <div class="card"><div class="cap">현재</div><div class="stage"><div class="posts now">
+      <a class="post"><div class="meta"><span class="cat">지니워크 소개</span><time>2026년 9월 8일</time></div>
+        <h4>지니워크 대금 청구 기안문 : 부가세·선금 공제 자동 계산</h4>
+        <p>계약 정보 세 개만 넣으면 부가세와 선금 공제가 계산된 대금 청구 기안문이 나옵니다.</p>
+        <div class="tags"><span>지니워크사용법</span><span>대금청구기안문</span><span>공무원ai활용</span><span>공무원ai</span></div></a>
+      <a class="post"><div class="meta"><span class="cat">공문·보고서 작성법</span><time>2026년 9월 8일</time></div>
+        <h4>공문 수신·경유란 작성법 : 헷갈리는 표기 정리</h4>
+        <p>수신란에 기관명만 쓸지 부서까지 쓸지, 여러 곳에 보낼 때는 어떻게 할지 정리했습니다.</p>
+        <div class="tags"><span>공문수신란</span><span>경유란</span><span>공문서작성법</span><span>신규공무원</span></div></a>
+    </div></div></div>
+    <div class="card after"><div class="cap">바꾼 뒤</div><div class="stage"><div class="posts new">
+      <a class="post"><div class="meta"><span class="cat">지니워크 소개</span><time>2026년 9월 8일</time></div>
+        <h4>지니워크 대금 청구 기안문 : 부가세·선금 공제 자동 계산</h4>
+        <p>계약 정보 세 개만 넣으면 부가세와 선금 공제가 계산된 대금 청구 기안문이 나옵니다.</p>
+        <div class="tags"><span>지니워크사용법</span><span>대금청구기안문</span><span>공무원ai활용</span><span>공무원ai</span></div></a>
+      <a class="post"><div class="meta"><span class="cat">공문·보고서 작성법</span><time>2026년 9월 8일</time></div>
+        <h4>공문 수신·경유란 작성법 : 헷갈리는 표기 정리</h4>
+        <p>수신란에 기관명만 쓸지 부서까지 쓸지, 여러 곳에 보낼 때는 어떻게 할지 정리했습니다.</p>
+        <div class="tags"><span>공문수신란</span><span>경유란</span><span>공문서작성법</span><span>신규공무원</span></div></a>
+    </div></div></div>
+  </div>
+</div>
+
+<script>
+  // 시안 안에서 눌러 보기 — 스위치·둥근 버튼 전환만 한다
+  document.querySelectorAll('[data-sw]').forEach(function (sw) {
+    var b = sw.querySelector('button'), l = sw.querySelectorAll('.lbl');
+    b.addEventListener('click', function () {
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      l[0].classList.toggle('on', !on); l[1].classList.toggle('on', on);
+    });
+  });
+  document.querySelectorAll('[data-sg]').forEach(function (sg) {
+    var bs = sg.querySelectorAll('button');
+    bs.forEach(function (b) { b.addEventListener('click', function () { bs.forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
+  });
+</script>
+</body>
+</html>
