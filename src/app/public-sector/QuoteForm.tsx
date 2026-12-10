@@ -153,7 +153,7 @@ export default function QuoteForm() {
         <button
           type="submit"
           disabled={sending}
-          className="inline-flex items-center justify-center gap-2 bg-mark text-white text-sm font-semibold px-5 py-2.5 rounded-lg hover:brightness-95 disabled:opacity-60 transition-colors"
+          className="inline-flex items-center justify-center gap-2 bg-mark text-white text-sm font-semibold px-6 min-h-11 py-1.5 rounded-md hover:brightness-95 disabled:opacity-60 transition-colors"
         >
           {sending && <Loader2 size={14} className="animate-spin" />}
           {sending ? '보내는 중…' : '견적 요청 보내기'}

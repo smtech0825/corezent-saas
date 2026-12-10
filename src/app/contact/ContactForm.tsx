@@ -132,7 +132,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={sending}
-        className="w-full flex items-center justify-center gap-2 bg-pen hover:bg-pen-dark text-white text-sm font-semibold px-6 py-3.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-pen/40"
+        className="w-full flex items-center justify-center gap-2 bg-pen hover:bg-pen-dark text-white text-sm font-semibold px-6 min-h-11 py-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-pen/40"
       >
         {sending ? (
           <>

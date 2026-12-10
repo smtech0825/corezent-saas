@@ -15,6 +15,7 @@ import { CATEGORY_BADGE_PAPER, PRODUCT_BADGE_COLORS_PAPER } from '@/lib/products
 import { formatPrice } from '@/lib/price'
 import ProcurementBadge from '@/components/common/ProcurementBadge'
 import TrialApplyButton from '@/components/common/TrialApplyButton'
+import BillingToggle from '@/components/common/BillingToggle'
 // 측정 사건은 공용 단일 출처(lib/analytics-events)만 사용 — 로컬 track 사본 금지
 import { EVENT, trackEvent } from '@/lib/analytics-events'
 
@@ -121,33 +122,11 @@ export default function PricingClient({ products }: Props) {
 
           {/* 월간/연간 토글 — 연간 플랜이 있는 제품이 하나라도 있을 때만 표시 */}
           {hasAnyAnnualPlan && (
-            <div className="inline-flex items-center border border-rule bg-paper-raised rounded-full p-1.5 gap-0.5">
-              <button
-                onClick={() => { setAnnual(false); trackEvent(EVENT.PRICING_TOGGLE, { plan: 'monthly' }) }}
-                className={`whitespace-nowrap px-5 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
-                  !annual ? 'bg-pen text-white' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                월간
-              </button>
-              <button
-                onClick={() => { setAnnual(true); trackEvent(EVENT.PRICING_TOGGLE, { plan: 'annual' }) }}
-                className={`whitespace-nowrap inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
-                  annual ? 'bg-pen text-white' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                연간
-                {savePct > 0 && (
-                  <span
-                    className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full transition-colors duration-200 ${
-                      annual ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'
-                    }`}
-                  >
-                    {savePct}% 절약
-                  </span>
-                )}
-              </button>
-            </div>
+            <BillingToggle
+              annual={annual}
+              savePct={savePct}
+              onChange={(next) => { setAnnual(next); trackEvent(EVENT.PRICING_TOGGLE, { plan: next ? 'annual' : 'monthly' }) }}
+            />
           )}
         </div>
 
@@ -309,7 +288,7 @@ export default function PricingClient({ products }: Props) {
                       <Link
                         href={`/product/${product.slug}`}
                         onClick={() => trackEvent(EVENT.VIEW_PRODUCT, { product: product.name, has_options: hasOptions })}
-                        className="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-md text-sm font-semibold bg-pen text-white hover:bg-pen-dark hover:shadow-[0_8px_24px_rgba(29,63,176,0.25)] hover:-translate-y-0.5 transition-all duration-200"
+                        className="inline-flex items-center justify-center gap-2 w-full min-h-11 py-1.5 rounded-md text-sm font-semibold bg-pen text-white hover:bg-pen-dark hover:shadow-[0_8px_24px_rgba(29,63,176,0.25)] hover:-translate-y-0.5 transition-all duration-200"
                       >
                         자세히 보기
                         <ArrowRight size={14} />

@@ -41,6 +41,11 @@
 :root {
   --font-sans-site: 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-mono-site: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* 가장 작은 글자 단계(text-xs) 정본 — 12px → 13px (2026-12-10 대표님 승인 시안 1).
+     정부 디자인 시스템(KRDS) 캡션 13px 기준. 매뉴얼(fumadocs.css)도 이 값을 가리킨다. */
+  --text-xs-site: 0.8125rem;                  /* 13px */
+  --text-xs-lh-site: calc(1.125 / 0.8125);    /* 줄 높이 18px */
 }
 
 /* ----------------------------------------------------------
@@ -69,6 +74,10 @@
   /* 폰트 — 값은 위 :root(--font-sans-site·--font-mono-site)가 정본 */
   --font-sans:             var(--font-sans-site);
   --font-mono:             var(--font-mono-site);
+
+  /* 가장 작은 글자 — 값은 위 :root(--text-xs-site)가 정본 */
+  --text-xs:               var(--text-xs-site);
+  --text-xs--line-height:  var(--text-xs-lh-site);
 }
 
 /* ----------------------------------------------------------
