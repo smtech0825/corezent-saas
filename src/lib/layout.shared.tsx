@@ -13,7 +13,7 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: '지니워크 사용 설명서',
+      title: 'CoreZent 매뉴얼',
       url: '/',
     },
     // 사이트가 라이트 전용이라 다크 모드를 꺼 두었는데(레이아웃의 theme.enabled=false)

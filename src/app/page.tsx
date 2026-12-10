@@ -157,7 +157,7 @@ export default async function HomePage() {
 
   // 홈 대표 제품만 남긴다(관리자 설정 home_featured_product) — 일치하는 활성 상품이
   // 없으면 거르지 않고 전체 표시(폴백). 이 필터는 홈 요금 섹션에만 적용된다.
-  const { rows: featuredProducts } = filterHomeFeatured(allPricingProducts, homeFeaturedSlug)
+  const { rows: featuredProducts, matched: homeFiltered } = filterHomeFeatured(allPricingProducts, homeFeaturedSlug)
 
   // front_content key-value 맵 생성
   const contentMap = Object.fromEntries((contentRes.data ?? []).map((c) => [c.key, c.value]))
@@ -208,7 +208,7 @@ export default async function HomePage() {
     // 이걸 넣으면 방문자별 값이라 이 화면을 캐시할 수 없고, 캐시하면 한 사람의 코드가
     // 굳어 모든 구매가 그 사람 실적이 된다. 되살리려면 resolveCheckoutAffiliateRef()를
     // 다시 불러 넘기고 아래 revalidate를 force-dynamic으로 되돌린다.
-    pricing:      <PricingSection products={featuredProducts} affiliateRef="" />,
+    pricing:      <PricingSection products={featuredProducts} affiliateRef="" showViewPricing={homeFiltered} />,
     testimonials: <TestimonialsSection testimonials={testimonials.length > 0 ? testimonials : undefined} />,
     faq:          <FAQSection faqs={faqs} />,
     cta:          <CTASection content={ctaContent} />,

@@ -9,7 +9,6 @@
 
 import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { fetchSoleActiveProductSlug } from '@/lib/sole-product'
 import { SITE_URL } from '@/lib/site'
 import { source, blog } from '@/lib/source'
 import { TAX_CALCULATORS } from '@/lib/tax/calculators'
@@ -56,15 +55,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 활성 상품 상세 페이지(/product/[slug]) — DB에서 동적 조회
   let productRoutes: MetadataRoute.Sitemap = []
-  // 판매 중 상품이 1개면 /product는 상세로 넘어가는 주소라 사이트맵에서 뺀다(lib/sole-product.ts와 같은 기준)
-  let soleSlug: string | null = null
   try {
     const client = createAdminClient()
-    const [{ data }, sole] = await Promise.all([
-      client.from('products').select('slug, updated_at').eq('is_active', true),
-      fetchSoleActiveProductSlug(client),
-    ])
-    soleSlug = sole
+    const { data } = await client
+      .from('products')
+      .select('slug, updated_at')
+      .eq('is_active', true)
 
     productRoutes = (data ?? [])
       .filter((p): p is { slug: string; updated_at: string | null } => Boolean(p?.slug))
@@ -103,9 +99,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     blogRoutes = []
   }
 
-  const publicRoutes = soleSlug
-    ? staticRoutes.filter((r) => r.url !== `${SITE_URL}/product`)
-    : staticRoutes
-
-  return [...publicRoutes, ...taxRoutes, ...productRoutes, ...docsRoutes, ...blogRoutes]
+  return [...staticRoutes, ...taxRoutes, ...productRoutes, ...docsRoutes, ...blogRoutes]
 }

@@ -36,7 +36,7 @@ export default async function Page(props: DocsPageProps) {
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
-      <PageBreadcrumb trail={[{ name: '사용 설명서', path: '/docs' }, { name: page.data.title, path: page.url }]} />
+      <PageBreadcrumb trail={[{ name: '매뉴얼', path: '/docs' }, { name: page.data.title, path: page.url }]} />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
