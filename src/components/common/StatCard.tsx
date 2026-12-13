@@ -13,11 +13,16 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 
-/** 구분선 아래 보조 수치 한 행 — growth가 null이면 증감률 대신 – 를 보여준다 */
+/**
+ * 구분선 아래 보조 수치 한 행.
+ * growth: 숫자면 증감률, null이면 – (비교 데이터 없음), 넘기지 않으면 아무것도 붙이지 않는다.
+ * compare: 비교 문장(예: 「지난달 같은 기간 2명」) — 넘기면 행 아래 오른쪽에 작게 한 줄.
+ */
 export interface SubMetricRow {
   label: string
   value: string
-  growth: number | null
+  growth?: number | null
+  compare?: string
 }
 
 interface Props {
@@ -71,24 +76,27 @@ export default function StatCard({
       {subMetrics && subMetrics.length > 0 && (
         <div className="mt-3 pt-3 border-t border-rule space-y-1.5">
           {subMetrics.map((row) => (
-            <div key={row.label} className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-ink-faint shrink-0">{row.label}</span>
-              <span className="flex items-center gap-1 min-w-0">
-                <span className="text-[11px] font-medium text-ink-soft truncate">{row.value}</span>
-                {row.growth !== null ? (
-                  <span
-                    className={`flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
-                      row.growth >= 0 ? 'text-ok' : 'text-danger'
-                    }`}
-                  >
-                    {row.growth >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
-                    {Math.abs(row.growth)}%
-                  </span>
-                ) : (
-                  // 비교할 값이 없는 구간 — 억지 % 대신 –
-                  <span className="text-[10px] text-ink-faint shrink-0" title="비교 데이터 없음">–</span>
-                )}
-              </span>
+            <div key={row.label}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-ink-faint shrink-0">{row.label}</span>
+                <span className="flex items-center gap-1 min-w-0">
+                  <span className="text-[11px] font-medium text-ink-soft truncate">{row.value}</span>
+                  {row.growth === undefined ? null : row.growth !== null ? (
+                    <span
+                      className={`flex items-center gap-0.5 text-[10px] font-semibold shrink-0 ${
+                        row.growth >= 0 ? 'text-ok' : 'text-danger'
+                      }`}
+                    >
+                      {row.growth >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                      {Math.abs(row.growth)}%
+                    </span>
+                  ) : (
+                    // 비교할 값이 없는 구간 — 억지 % 대신 –
+                    <span className="text-[10px] text-ink-faint shrink-0" title="비교 데이터 없음">–</span>
+                  )}
+                </span>
+              </div>
+              {row.compare && <p className="text-[10px] text-ink-faint text-right truncate">{row.compare}</p>}
             </div>
           ))}
         </div>

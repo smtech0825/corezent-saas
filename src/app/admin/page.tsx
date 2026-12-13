@@ -1,14 +1,18 @@
 /**
  * @파일: admin/page.tsx
  * @설명: 관리자 대시보드 개요 — 핵심 통계 카드 + 최근 주문/가입 테이블
- *        월간/연간 신규 가입자·매출 서브 지표 + 성장률 추가
- *        Open Tickets 아이콘 → /admin/support 링크
+ *        이번 달·올해 신규 가입자·매출(한국 시간 기준) + 지난달/작년 같은 기간과 숫자로 비교
+ *        (2026-12-13: % 대신 숫자 — 숫자가 작을 때 %는 뜻 없이 흔들렸다. 경계는 _lib/overview-periods.ts)
+ *        지니워크 키 카드는 외부 DB라 Suspense로 따로 그린다(_components/GwKeyStatCard.tsx)
+ *        열린 티켓 아이콘 → /admin/support 링크
  */
+
+import { Suspense } from 'react'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatMoney, sumAndFormat } from '@/lib/money'
 import {
-  Users, DollarSign, Key, MessageSquare,
+  Users, DollarSign, MessageSquare,
   TrendingUp, UserPlus,
 } from 'lucide-react'
 import ChurnAnalysis, { type CancelEntry } from './ChurnAnalysis'
@@ -17,6 +21,8 @@ import EmptyState from '@/components/common/EmptyState'
 import StatCard from '@/components/common/StatCard'
 import InitialAvatar from '@/components/common/InitialAvatar'
 import { requireAdminPage } from '@/lib/require-admin'
+import { kstOverviewPeriods } from './_lib/overview-periods'
+import GwKeyStatCard, { GwKeyStatCardFallback } from './_components/GwKeyStatCard'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,37 +37,14 @@ function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** 성장률 계산 — 전기 대비 % (전기=0이면 신규 100% 처리) */
-function growthRate(current: number, prev: number): number | null {
-  if (current === 0 && prev === 0) return null
-  if (prev === 0) return 100
-  return Math.round(((current - prev) / prev) * 100)
-}
-
 /**
- * @함수명: growthDisplay
- * @설명: 증감률을 화면에 보여줄지 정하는 표시 조건. 계산식(growthRate)은 그대로 두고
- *        여기서만 거른다 — 비교할 이전 값이 없으면(전기 0) "신규 100%"는 억지 수치이고,
- *        이번 기간 값이 아직 0이면(월초·연초) "↘100%"가 매달 초 반복되는 소음이라
- *        둘 다 표시하지 않는다(화면에는 – 로 나간다). 양쪽 다 값이 있을 때만 %를 보인다.
- * @매개변수: current - 이번 기간 값 / prev - 이전 기간 값
- * @반환값: 표시할 증감률. 표시하지 않을 때 null
+ * @함수명: revenueLabel
+ * @설명: 기간 매출을 통화별로 합산해 표시 문자열로 만듭니다. 주문이 없으면 「없음」.
+ * @매개변수: rows - amount(최소단위)·currency를 가진 주문 행
+ * @반환값: 표시 문자열
  */
-function growthDisplay(current: number, prev: number): number | null {
-  if (current <= 0 || prev <= 0) return null
-  return growthRate(current, prev)
-}
-
-/**
- * @함수명: sumAmount
- * @설명: 증감률 계산에 쓸 매출 합계(숫자)를 냅니다. 표시는 이 값이 아니라 sumAndFormat이 맡습니다.
- *        ⚠️ 통화가 섞인 기간이면 이 숫자는 증감 "방향"을 보는 용도로만 뜻이 있습니다
- *           (서로 다른 통화를 하나로 더한 값이라 금액 자체로는 읽지 않습니다).
- * @매개변수: rows - amount(최소단위)를 가진 주문 행
- * @반환값: 합계(최소단위)
- */
-function sumAmount(rows: AmountRow[]): number {
-  return rows.reduce((s, o) => s + (o.amount ?? 0), 0)
+function revenueLabel(rows: AmountRow[]): string {
+  return rows.length > 0 ? sumAndFormat(rows) : '없음'
 }
 
 const statusColors: Record<string, string> = {
@@ -89,15 +72,8 @@ export default async function AdminPage() {
   await requireAdminPage()
   const adminClient = createAdminClient()
 
-  // ── UTC 기준 날짜 경계 (서버 타임존 무관) ─────────────────────
-  const now = new Date()
-  const y  = now.getUTCFullYear()
-  const m  = now.getUTCMonth()
-
-  const startOfMonth     = new Date(Date.UTC(y, m,     1)).toISOString()
-  const startOfPrevMonth = new Date(Date.UTC(y, m - 1, 1)).toISOString()
-  const startOfYear      = new Date(Date.UTC(y, 0,     1)).toISOString()
-  const startOfPrevYear  = new Date(Date.UTC(y - 1, 0, 1)).toISOString()
+  // ── 한국 시간 기준 기간 경계 + 지난달/작년 '같은 기간' 끝 ─────────────
+  const p = kstOverviewPeriods()
 
   // ── 최근 가입자 · 주문자 이메일 · 구독 취소 사유 ─────────────────
   // 아래 큰 묶음과 함께 돌린다(뒤에서 차례로 기다리면 DB 왕복이 세 번 더 든다).
@@ -127,12 +103,12 @@ export default async function AdminPage() {
     licenseCountRes,
     ticketCountRes,
     recentOrdersRes,
-    // Users: 이번 달 / 지난달 / 올해 / 작년
+    // 가입: 이번 달 / 지난달 같은 기간 / 올해 / 작년 같은 기간
     usersMonthRes,
     usersPrevMonthRes,
     usersYearRes,
     usersPrevYearRes,
-    // Revenue (paid): 이번 달 / 지난달 / 올해 / 작년
+    // 매출(paid): 이번 달 / 지난달 같은 기간 / 올해 / 작년 같은 기간
     revMonthRes,
     revPrevMonthRes,
     revYearRes,
@@ -148,25 +124,25 @@ export default async function AdminPage() {
       .order('created_at', { ascending: false })
       .limit(8),
 
-    // Users 월간/연간
+    // 가입 — 이번 달·올해는 지금까지, 비교는 지난달·작년의 같은 경과 시간까지
     adminClient.from('profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', startOfMonth),
+      .gte('created_at', p.monthStart),
     adminClient.from('profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', startOfPrevMonth).lt('created_at', startOfMonth),
+      .gte('created_at', p.prevMonthStart).lt('created_at', p.prevMonthCut),
     adminClient.from('profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', startOfYear),
+      .gte('created_at', p.yearStart),
     adminClient.from('profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', startOfPrevYear).lt('created_at', startOfYear),
+      .gte('created_at', p.prevYearStart).lt('created_at', p.prevYearCut),
 
-    // Revenue 월간/연간 (paid only)
+    // 매출 (paid만) — 기간은 위와 같다
     adminClient.from('orders').select('amount, currency').eq('status', 'paid')
-      .gte('created_at', startOfMonth),
+      .gte('created_at', p.monthStart),
     adminClient.from('orders').select('amount, currency').eq('status', 'paid')
-      .gte('created_at', startOfPrevMonth).lt('created_at', startOfMonth),
+      .gte('created_at', p.prevMonthStart).lt('created_at', p.prevMonthCut),
     adminClient.from('orders').select('amount, currency').eq('status', 'paid')
-      .gte('created_at', startOfYear),
+      .gte('created_at', p.yearStart),
     adminClient.from('orders').select('amount, currency').eq('status', 'paid')
-      .gte('created_at', startOfPrevYear).lt('created_at', startOfYear),
+      .gte('created_at', p.prevYearStart).lt('created_at', p.prevYearCut),
   ])
 
   // ── 집계 ─────────────────────────────────────────────────────
@@ -180,15 +156,12 @@ export default async function AdminPage() {
   const newUsersYear   = usersYearRes.count ?? 0
   const prevUsersYear  = usersPrevYearRes.count ?? 0
 
-  const revMonth     = sumAmount(revMonthRes.data ?? [])
-  const prevRevMonth = sumAmount(revPrevMonthRes.data ?? [])
-  const revYear      = sumAmount(revYearRes.data ?? [])
-  const prevRevYear  = sumAmount(revPrevYearRes.data ?? [])
-
   // 화면에 찍을 금액은 통화별로 합산해 표기한다(합계 숫자를 다시 나누거나 기호를 붙이지 않는다).
   const totalRevenueLabel = sumAndFormat(revenueAllRes.data ?? [])
-  const revMonthLabel     = sumAndFormat(revMonthRes.data ?? [])
-  const revYearLabel      = sumAndFormat(revYearRes.data ?? [])
+  const revMonthLabel     = revenueLabel(revMonthRes.data ?? [])
+  const prevRevMonthLabel = revenueLabel(revPrevMonthRes.data ?? [])
+  const revYearLabel      = revenueLabel(revYearRes.data ?? [])
+  const prevRevYearLabel  = revenueLabel(revPrevYearRes.data ?? [])
 
   const [{ data: recentUsers }, emailMap, { data: cancelledSubs }] = await extrasPromise
 
@@ -214,8 +187,8 @@ export default async function AdminPage() {
           value={fmt(totalUsers)}
           label="총 사용자"
           subMetrics={[
-            { label: '신규 (월간)', value: fmt(newUsersMonth), growth: growthDisplay(newUsersMonth, prevUsersMonth) },
-            { label: '신규 (연간)', value: fmt(newUsersYear), growth: growthDisplay(newUsersYear, prevUsersYear) },
+            { label: '이번 달 신규', value: fmt(newUsersMonth), compare: `지난달 같은 기간 ${fmt(prevUsersMonth)}명` },
+            { label: '올해 신규', value: fmt(newUsersYear), compare: `작년 같은 기간 ${fmt(prevUsersYear)}명` },
           ]}
         />
         <StatCard
@@ -223,15 +196,14 @@ export default async function AdminPage() {
           value={totalRevenueLabel}
           label="총 매출"
           subMetrics={[
-            { label: '매출 (월간)', value: revMonthLabel, growth: growthDisplay(revMonth, prevRevMonth) },
-            { label: '매출 (연간)', value: revYearLabel, growth: growthDisplay(revYear, prevRevYear) },
+            { label: '이번 달 매출', value: revMonthLabel, compare: `지난달 같은 기간 ${prevRevMonthLabel}` },
+            { label: '올해 매출', value: revYearLabel, compare: `작년 같은 기간 ${prevRevYearLabel}` },
           ]}
         />
-        <StatCard
-          icon={<Key size={17} className="text-mark" />}
-          value={fmt(activeLicenses)}
-          label="활성 라이선스"
-        />
+        {/* 지니워크 키 — 외부 DB라 따로 그린다(느려도 다른 카드가 먼저 뜬다). 사이트 구매 기록 수는 아래 줄에 */}
+        <Suspense fallback={<GwKeyStatCardFallback siteLicenses={activeLicenses} />}>
+          <GwKeyStatCard siteLicenses={activeLicenses} />
+        </Suspense>
         <StatCard
           icon={<MessageSquare size={17} className="text-mark" />}
           value={fmt(openTickets)}
