@@ -76,7 +76,7 @@ export default function Navbar({ sticky = true }: NavbarProps) {
     { label: '요금', href: '/pricing' },
     { label: '기관 도입', href: '/public-sector' },
     { label: '업데이트 내역', href: '/changelog' },
-    { label: '매뉴얼', href: '/docs' },
+    { label: '사용 설명서', href: '/docs' }, // 2026-12-13 「매뉴얼」→「사용 설명서」(푸터·메일·대시보드와 같은 이름)
     { label: '블로그', href: '/blog' },
     { label: '부동산 계산기', href: '/tax' },
     { label: '사용 설명서', href: '/manual', external: true, hidden: true },

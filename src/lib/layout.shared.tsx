@@ -14,9 +14,12 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: 'CoreZent 매뉴얼',
+      title: '지니워크 사용 설명서',
       url: '/docs',
     },
+    // 왼쪽 목록 맨 위 — 전체 설명서 파일(/manual 중계)을 새 창으로. 외부 표시 아이콘은 Fumadocs가 붙인다.
+    // 쪽수·파일 형식은 관리자가 파일을 바꾸면 달라지므로 이름에 넣지 않는다
+    links: [{ text: '사용 설명서 전체 보기', url: '/manual', external: true }],
     // 사이트가 라이트 전용이라 다크 모드를 꺼 두었는데(레이아웃의 theme.enabled=false)
     // 해/달 버튼만 남아 눌러도 아무 일이 없었다. 버튼 자체를 없앤다.
     themeSwitch: { enabled: false },

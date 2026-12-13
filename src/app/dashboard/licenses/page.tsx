@@ -273,7 +273,7 @@ export default async function LicensesPage({
                               className="inline-flex items-center gap-1.5 min-h-11 text-xs text-ink-soft hover:text-ink border border-rule hover:border-ink-faint px-3 rounded-lg transition-colors"
                             >
                               <BookOpen size={11} />
-                              사용설명서 보기
+                              사용 설명서 보기
                             </a>
                           )}
                           {changelog && lic.products?.slug && (
