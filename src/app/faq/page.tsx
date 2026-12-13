@@ -39,6 +39,7 @@ export default async function FaqPage() {
     id: f.id,
     question: f.question,
     answerHtml: renderRichHtml(f.answer),
+    answerText: richToPlainText(f.answer), // 검색칸이 답 내용에서도 찾도록
   }))
 
   // 검색엔진용 FAQ 구조화 데이터 — 답변은 원본(HTML/평문)을 평문화해 넣는다.
@@ -55,7 +56,7 @@ export default async function FaqPage() {
           여백을 겹쳐 주면 머리말 아래에 빈 띠가 생기고 섹션 윗선만 덩그러니 그어진다 */}
       <main className="flex-1">
         {faqItems.length > 0 ? (
-          <FAQSection faqs={faqItems} headingLevel="h1" />
+          <FAQSection faqs={faqItems} headingLevel="h1" searchable />
         ) : (
           <div className="flex items-center justify-center py-40">
             <p className="text-ink-faint text-sm">아직 등록된 FAQ가 없습니다.</p>
