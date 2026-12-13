@@ -1,9 +1,9 @@
 /**
  * @파일: admin/org-license/page.tsx
- * @설명: 기관 라이선스 발급 — 계좌이체(수기 계약) 기관용 SQL 만들기 화면.
+ * @설명: 기관 라이선스 발급 — 계좌이체(수기 계약) 기관 1곳 발급 화면.
  *        관리자 확인은 admin 레이아웃(role=admin)이 담당한다(다른 관리자 화면과 동일).
- *        ⚠️ 이 화면(Wave 1)은 어떤 DB에도 쓰지 않는다 — SQL을 만들어 복사만 제공하고,
- *        실행은 대표님이 지니워크 라이선스 프로젝트(ecltbezstxufivhbhsjp)에서 직접 한다.
+ *        기본 흐름은 「바로 발급」(서버 액션이 지니워크 라이선스 DB에 등록, actions.ts의 관리자 확인).
+ *        SQL 복사 방식은 맨 아래 고급 접기에 남겨 둔 비상용이다(수정계획 5-5, 2026-12-13).
  */
 
 import PageContainer from '@/components/common/PageContainer'
@@ -21,7 +21,7 @@ export default function OrgLicensePage() {
       <div>
         <h1 className="text-2xl font-bold font-serif text-ink">기관 라이선스 발급</h1>
         <p className="text-sm text-ink-soft mt-1">
-          칸을 채우면 등록 SQL이 만들어집니다 · 지니워크 라이선스 프로젝트에서 실행하십시오
+          칸을 채우고 검산·미리보기를 확인한 뒤 바로 발급합니다
         </p>
       </div>
       <OrgIssueClient />
