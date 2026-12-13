@@ -8,6 +8,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { isValidBank, normalizeAccountNumber } from '@/lib/banks'
+import { getAffiliateConfig } from '@/lib/affiliate'
 import { revalidatePath } from 'next/cache'
 
 /**
@@ -24,6 +25,13 @@ export async function savePayoutAccount(input: {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, message: '로그인이 필요합니다.' }
+
+  // 프로그램이 꺼져 있으면 저장하지 않는다 — 화면은 이미 계좌 칸을 숨기지만,
+  // 서버 액션은 화면 밖에서도 불릴 수 있어 여기서도 막는다(설정을 못 읽으면 예전처럼 저장).
+  const cfg = await getAffiliateConfig()
+  if (cfg && !cfg.program_enabled) {
+    return { ok: false, message: '제휴 프로그램이 준비 중이라 지금은 정산 계좌를 저장할 수 없습니다.' }
+  }
 
   const bank = (input.bank ?? '').trim()
   const accountNumber = normalizeAccountNumber(input.accountNumber ?? '')

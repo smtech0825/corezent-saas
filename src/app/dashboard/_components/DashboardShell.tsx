@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation'
 import { Menu } from 'lucide-react'
 import DashboardSidebar, { dashboardPageLabel } from './DashboardSidebar'
 import { ToastProvider } from '@/components/common/Toast'
+import SkipLink from '@/components/common/SkipLink'
 
 interface Props {
   user: { email: string; name: string; initials: string }
@@ -29,6 +30,8 @@ export default function DashboardShell({ user, supportBadge = 0, isAdmin = false
   return (
     <ToastProvider>
       <div className="theme-paper accent-pen bg-paper text-ink min-h-screen flex">
+        {/* 본문 바로가기 — 사이드바보다 앞이어야 첫 Tab에 잡힌다 */}
+        <SkipLink />
         {/* 데스크톱 사이드바 */}
         <div className="hidden lg:flex lg:flex-col">
           <div className="h-screen sticky top-0">
@@ -82,7 +85,7 @@ export default function DashboardShell({ user, supportBadge = 0, isAdmin = false
           </div>
 
           {/* 페이지 콘텐츠 */}
-          <main className="flex-1 overflow-y-auto">
+          <main id="main-content" className="flex-1 overflow-y-auto">
             {children}
           </main>
         </div>

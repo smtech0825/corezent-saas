@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { Menu } from 'lucide-react'
 import AdminSidebar from './AdminSidebar'
+import SkipLink from '@/components/common/SkipLink'
 
 interface Props {
   user: { email: string; name: string; initials: string }
@@ -21,6 +22,8 @@ export default function AdminShell({ user, supportBadge = 0, children }: Props) 
 
   return (
     <div className="theme-paper accent-seal bg-paper text-ink min-h-screen flex">
+      {/* 본문 바로가기 — 사이드바보다 앞이어야 첫 Tab에 잡힌다 */}
+      <SkipLink />
       {/* 데스크톱 사이드바 */}
       <div className="hidden lg:flex lg:flex-col">
         <div className="h-screen sticky top-0">
@@ -68,7 +71,7 @@ export default function AdminShell({ user, supportBadge = 0, children }: Props) 
 
         {/* 페이지 콘텐츠 — 스크롤은 문서(body)가 담당. overflow-y-auto는 실제 내부 스크롤을 만들지 않으면서
          * 편집기 툴바 등의 position:sticky를 이 컨테이너에 가둬(무력화) 버리므로 두지 않는다. */}
-        <main className="flex-1">
+        <main id="main-content" className="flex-1">
           {children}
         </main>
       </div>

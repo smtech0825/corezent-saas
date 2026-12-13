@@ -8,6 +8,7 @@
 import type { Metadata } from 'next'
 import { Noto_Serif_KR } from 'next/font/google'
 import './globals.css'
+import './pretendard.css' // 본문 글꼴 — 글자 범위별 조각으로 나눠 받기(파일 설명 참고)
 import Analytics from '@/components/Analytics'
 import CookieConsentBanner from '@/components/CookieConsentBanner'
 import SignupTracker from '@/components/common/SignupTracker'

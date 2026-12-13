@@ -317,7 +317,7 @@ export default async function LicensesPage({
           icon={<Key size={22} className="text-ink-faint" />}
           message="아직 라이선스가 없습니다"
           description="제품을 구매하면 라이선스 키를 받을 수 있습니다."
-          cta={{ label: '제품 둘러보기', href: '/pricing' }}
+          cta={{ label: '요금제 보기', href: '/pricing' }}
         />
       )}
     </PageContainer>

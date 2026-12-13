@@ -3,21 +3,10 @@
 /* ----------------------------------------------------------
  * 폰트 정의
  * 한국어 사이트 — Pretendard(가변 폰트)를 본문/헤딩 기본으로 사용.
- * 한글+영문 모두 커버하며 단일 woff2로 전 weight(45~920) 지원.
+ * ★ Pretendard의 @font-face는 app/pretendard.css에 있다(글자 범위별 조각 92개 — 쓴 글자만 받는다).
+ *   예전에는 여기서 2MB 파일 하나를 통째로 받았다(2026-12-13 나눠 받기로 교체, 글자 모양은 동일).
+ *   라이선스: SIL Open Font License 1.1 (OFL-1.1) — 재배포·자체 호스팅 허용.
  * ---------------------------------------------------------- */
-@font-face {
-  font-family: 'Pretendard';
-  /* 자체 호스팅 — 예전에 쓰던 외부 CDN 주소는 저장소 구조 변경으로 404가 되어
-     사이트 전체가 대체 글꼴로 보였다. 파일을 프로젝트에 두어 외부 주소에 의존하지 않는다.
-     라이선스: SIL Open Font License 1.1 (OFL-1.1) — 재배포·자체 호스팅 허용.
-     가변 폰트 1개가 실제 쓰는 굵기(400·500·600·700·900)를 모두 담으며,
-     같은 굵기의 정적 파일 5개(합 3.9MB)보다 작다. */
-  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
-  font-weight: 45 920;
-  font-style: normal;
-  font-display: swap;
-}
-
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('/fonts/JetBrainsMono-Regular.woff2') format('woff2');

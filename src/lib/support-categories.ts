@@ -15,6 +15,12 @@ export const SUPPORT_CATEGORIES = [
   { value: 'other',        label: '기타' },
 ] as const
 
+/**
+ * 답변 시간 안내 — 대표님 확정 문구(2026-12-13). 문의 화면(회원·비회원)이 모두 이 한 곳을 쓴다.
+ * 관리자 답변은 대시보드와 메일(support/[id] 답변 알림) 둘 다로 가므로 「메일로」가 사실과 맞다.
+ */
+export const SUPPORT_REPLY_TIME = '평일 오전 9시~오후 6시에 확인하며, 영업일 기준 1일 안에 메일로 답변드립니다.'
+
 export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number]['value']
 
 /**

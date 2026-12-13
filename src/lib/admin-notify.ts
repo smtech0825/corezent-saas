@@ -15,6 +15,7 @@ import { createAdminClient } from './supabase/admin'
 import { sendEmail } from './email'
 import { logNotification } from './notification-log'
 import { formatDateTimeKR } from './datetime'
+import { supportPriorityLabel } from './support-categories'
 
 /** 알림 종류 — 켬/끔 스위치(front_settings notify_*)와 기록의 분류 키 */
 export type AdminNotifyKind = 'new_order' | 'new_ticket' | 'license_issue'
@@ -221,7 +222,7 @@ export async function notifyNewTicket(input: {
           ['접수 시각', `${formatDateTimeKR(new Date().toISOString())} (한국 시간)`],
           ['계정', escapeHtml(input.userEmail)],
           ['제목', escapeHtml(input.subject), true],
-          ['우선순위', escapeHtml(input.priority)],
+          ['우선순위', escapeHtml(supportPriorityLabel(input.priority))],
           ['내용 앞부분', escapeHtml(preview)],
         ],
         '관리자 → 고객지원에서 전체 내용을 확인하고 답변할 수 있습니다.',

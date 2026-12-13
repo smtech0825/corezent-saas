@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation'
 import { Menu, X, Zap, ChevronDown, User, LogOut, LayoutDashboard } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import TrialApplyButton from '@/components/common/TrialApplyButton'
+import SkipLink from '@/components/common/SkipLink'
 
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 
@@ -182,6 +183,9 @@ export default function Navbar({ sticky = true }: NavbarProps) {
       ref={headerRef}
       className={`${sticky ? 'sticky top-0' : 'relative'} inset-x-0 z-50 flex flex-col`}
     >
+      {/* 본문 바로가기 — Tab을 누를 때만 보인다(KRDS). 머리말 맨 앞이어야 첫 Tab에 잡힌다 */}
+      <SkipLink />
+
       {/* 공지 배너 — Admin에서 관리 */}
       {banner.visible === 'true' && (
         <div className="w-full bg-paper-shade border-b border-rule py-2 text-center text-xs text-ink-soft px-4">

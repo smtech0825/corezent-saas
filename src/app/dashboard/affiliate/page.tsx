@@ -3,6 +3,7 @@
  * @설명: 제휴(추천) 대시보드 — 읽기·표시 전용(DB 쓰기 없음).
  *        내 추천 코드/링크, 클릭·가입·전환 지표, 적립 현황(pending/approved/paid/reversed),
  *        스토어 크레딧 잔액(원장 합계)을 표시한다. 금액은 정수 cents → 표시 시에만 포맷.
+ *        ★ 관리자 설정에서 프로그램이 꺼져 있으면 제목과 '준비 중' 안내만 보여 준다(2026-12-13).
  */
 
 import { createClient } from '@/lib/supabase/server'
@@ -40,14 +41,34 @@ export default async function AffiliatePage() {
     .eq('id', user.id)
     .maybeSingle()
   const code: string | null = profile?.affiliate_code ?? null
+
+  // 프로그램이 꺼져 있으면(관리자 → 제휴 설정) 안내만 보여 준다. 꺼진 동안은 추천 링크를 눌러도
+  // 기록·적립이 되지 않아(lib/affiliate.ts가 program_enabled를 먼저 본다) 링크·실적·계좌 칸이 오해만 준다.
+  // 설정을 다시 켜면 아래 원래 화면이 그대로 돌아온다. 설정을 못 읽으면(null) 예전처럼 전체를 보여 준다.
+  const cfgForGate = await getAffiliateConfig()
+  if (cfgForGate && !cfgForGate.program_enabled) {
+    return (
+      <PageContainer variant="dashboard">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-ink font-serif">제휴 프로그램</h1>
+        </div>
+        <div className="flex items-center gap-3 bg-caution-soft border border-caution/20 rounded-xl px-4 py-3">
+          <DynamicIcon name="Info" size={16} className="text-caution shrink-0" />
+          <p className="text-sm text-ink-soft">
+            제휴 프로그램은 현재 준비 중입니다. 시작하면 이 화면에서 내 추천 링크와 적립 현황을 볼 수 있습니다.
+          </p>
+        </div>
+      </PageContainer>
+    )
+  }
   const payout = {
     bank: (profile?.payout_bank as string) ?? '',
     accountNumber: (profile?.payout_account_number as string) ?? '',
     accountHolder: (profile?.payout_account_holder as string) ?? '',
   }
 
-  const [cfg, signupsRes, conversionsRes, commissionsRes, ledgerRes, clicksRes] = await Promise.all([
-    getAffiliateConfig(),
+  const cfg = cfgForGate
+  const [signupsRes, conversionsRes, commissionsRes, ledgerRes, clicksRes] = await Promise.all([
     supabase.from('affiliate_attributions')
       .select('id', { count: 'exact', head: true })
       .eq('referrer_user_id', user.id),
@@ -112,16 +133,6 @@ export default async function AffiliatePage() {
           내 추천 링크로 친구를 초대하면 결제 확정 후 스토어 크레딧을 적립받습니다.
         </p>
       </div>
-
-      {/* 프로그램 비활성 안내 */}
-      {cfg && !cfg.program_enabled && (
-        <div className="mb-6 flex items-center gap-3 bg-caution-soft border border-caution/20 rounded-xl px-4 py-3">
-          <DynamicIcon name="Info" size={16} className="text-caution shrink-0" />
-          <p className="text-sm text-ink-soft">
-            제휴 프로그램은 현재 준비 중입니다. 적립은 프로그램이 활성화된 이후 결제부터 집계됩니다.
-          </p>
-        </div>
-      )}
 
       {/* 내 추천 링크 (벤토 wide) */}
       <section className="mb-6 bg-paper-raised border border-rule rounded-card p-6">

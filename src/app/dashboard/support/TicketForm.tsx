@@ -2,7 +2,8 @@
 
 /**
  * @컴포넌트: TicketForm
- * @설명: 로그인 고객의 새 문의 폼 — 제목·문의 유형·우선순위·내용·첨부(공용 AttachmentField).
+ * @설명: 로그인 고객의 새 문의 폼 — 제목·문의 유형·내용·첨부(공용 AttachmentField).
+ *        우선순위 칸은 2026-12-13에 뺐다(서버가 늘 '보통'으로 저장).
  *        page.tsx에 있던 폼을 분리한 것. 서버 액션의 결과값을 받아 실패를 화면에 알린다
  *        (기존에는 실패해도 무음이었다). 성공하면 입력을 비우고, 실패하면 입력을 보존한다.
  */
@@ -17,15 +18,8 @@ import { SUPPORT_CATEGORIES } from '@/lib/support-categories'
 /** 서버 액션 결과 — 실패 사유는 화면에 그대로 보여줄 한국어 문장 */
 export type TicketSubmitResult = { ok: true } | { ok: false; reason: string }
 
-const priorityOptions = [
-  { value: 'low', label: '낮음' },
-  { value: 'normal', label: '보통' },
-  { value: 'high', label: '높음' },
-  { value: 'urgent', label: '긴급' },
-]
-
 export default function TicketForm({ action }: {
-  /** 서버 액션 — FormData(제목·유형·우선순위·내용·첨부)를 받아 결과를 돌려준다 */
+  /** 서버 액션 — FormData(제목·유형·내용·첨부)를 받아 결과를 돌려준다 */
   action: (formData: FormData) => Promise<TicketSubmitResult>
 }) {
   const { showToast } = useToast()
@@ -79,21 +73,13 @@ export default function TicketForm({ action }: {
         />
       </div>
 
-      {/* 문의 유형 + 우선순위 */}
+      {/* 문의 유형 — 예전(우선순위와 2칸)과 같은 폭을 유지하려고 2칸 격자를 그대로 둔다(PC에서 절반 폭) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <label htmlFor="category" className="text-xs font-medium text-ink-soft">문의 유형</label>
           <SelectField size="md" id="category" name="category" defaultValue="other">
             {SUPPORT_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </SelectField>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="priority" className="text-xs font-medium text-ink-soft">우선순위</label>
-          <SelectField size="md" id="priority" name="priority" defaultValue="normal">
-            {priorityOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </SelectField>
         </div>
