@@ -75,7 +75,7 @@ export default function IssuePanel({ input, preview, errCount }: Props) {
 
   return (
     <div className="border border-rule bg-paper-raised rounded-card p-5">
-      <h2 className="text-base font-bold text-ink border-b-2 border-ink pb-2 mb-2">4-1. 바로 발급</h2>
+      <h2 className="text-base font-bold text-ink border-b-2 border-ink pb-2 mb-2">4. 바로 발급</h2>
       <p className="text-xs text-ink-faint mb-3">
         위와 같은 값으로 서버가 직접 등록합니다(두 표 한 묶음 — 한쪽만 써지는 경우 없음).
         SQL 복사 방식과 같은 계산을 씁니다. <b className="text-caution">[발급]은 진짜로 등록됩니다 — 시험 삼아 누르지 마십시오.</b>
@@ -118,7 +118,7 @@ export default function IssuePanel({ input, preview, errCount }: Props) {
               ) : (
                 <p className="text-xs text-ink-soft">
                   이번 달 한도·1인당 몫은 위 검산과 같은 규칙으로 계산된 값입니다(서버 함수 값 아님).
-                  서버 함수 기준의 최종 확인은 5번의 「확인 SQL」을 SQL Editor에서 실행해 주세요.
+                  서버 함수 기준의 최종 확인은 맨 아래 「고급(개발자용)」의 확인 SQL을 SQL Editor에서 실행해 주세요.
                 </p>
               )}
               <button

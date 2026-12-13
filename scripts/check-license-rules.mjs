@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {
   pcTier, tierPcCount, isYmd, kstEndOfDayIso, kstYmd, kstDateTime, kstToday, kstMonth, addMonthsYmd, keyState,
+  keyKind, kstMonthRange,
 } from '../src/app/admin/gw-keys/_lib/keyRules.ts'
 import { csvCell } from '../src/lib/csv.ts'
 
@@ -32,6 +33,21 @@ assert.equal(kstYmd(null), '')
 const kstEarly = new Date('2026-12-31T15:30:00.000Z') // 한국 2027-01-01 00:30
 assert.equal(kstToday(kstEarly), '2027-01-01')
 assert.equal(kstMonth(kstEarly), '2027-01')
+
+// 키 구분 — 시험 키가 기관보다 먼저, 무료 체험 키(test-)는 시험 키가 아니다
+assert.equal(keyKind('GW-TEST-ABCD', 'manual', true), 'test')
+assert.equal(keyKind('GW-AAAA-BBBB', 'manual', true), 'org')
+assert.equal(keyKind('test-abcd1234', 'tester', false), 'trial')
+assert.equal(keyKind('test-abcd1234', 'tester-admin', false), 'trial')
+assert.equal(keyKind('04D300F0-XXXX', 'lemon_squeezy', false), 'purchase')
+assert.equal(keyKind('GW-AAAA-CCCC', 'bank_transfer', false), 'purchase')
+assert.equal(keyKind('GW-AAAA-DDDD', 'manual', false), 'manual')
+assert.equal(keyKind('GW-AAAA-EEEE', null, false), 'manual')
+
+// 한국 달 범위 — 12월 다음은 이듬해 1월, 형식이 틀리면 null
+assert.deepEqual(kstMonthRange('2026-12'), { from: '2026-11-30T15:00:00.000Z', to: '2026-12-31T15:00:00.000Z' })
+assert.equal(kstMonthRange('2026-13'), null)
+assert.equal(kstMonthRange('2026-1'), null)
 
 // 개월 더하기 — 없는 날은 말일로
 assert.equal(addMonthsYmd('2027-01-31', 1), '2027-02-28')

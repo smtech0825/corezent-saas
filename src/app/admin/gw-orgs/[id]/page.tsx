@@ -85,8 +85,8 @@ export default async function GwOrgDetailPage({ params }: { params: Promise<{ id
           <div><dt className="text-xs text-ink-faint">1인당 이번 달 몫</dt><dd className="text-ink font-semibold">{limitNow !== null && Number.isFinite(limitNow) && org.pc_count > 0 ? won(Math.floor(limitNow / org.pc_count)) : '확인 못 함'}</dd></div>
           <div><dt className="text-xs text-ink-faint">추가분 남은 개월(지금)</dt><dd className="text-ink font-semibold">{leftNow !== null ? `${leftNow}개월` : '확인 못 함'}</dd></div>
           <div><dt className="text-xs text-ink-faint">등록된 PC</dt><dd className="text-ink font-semibold">{pcs.error ? '확인 못 함' : `${pcs.count ?? 0}대`} / {org.pc_count}대</dd></div>
-          <div><dt className="text-xs text-ink-faint">키의 PC 수 <span className="font-mono">tier</span></dt><dd className="text-ink font-semibold">{(keyRow.tier as string | null) ?? '—'}</dd></div>
-          <div><dt className="text-xs text-ink-faint">키의 만료 <span className="font-mono">expires_at</span></dt><dd className="text-ink font-semibold">{keyRow.expires_at ? kstDateTime(keyRow.expires_at as string) : '기한 없음'}</dd></div>
+          <div><dt className="text-xs text-ink-faint">키의 PC 수 <span className="font-mono text-[10px] opacity-70">tier</span></dt><dd className="text-ink font-semibold">{(keyRow.tier as string | null) ?? '—'}</dd></div>
+          <div><dt className="text-xs text-ink-faint">키의 만료 <span className="font-mono text-[10px] opacity-70">expires_at</span></dt><dd className="text-ink font-semibold">{keyRow.expires_at ? kstDateTime(keyRow.expires_at as string) : '기한 없음'}</dd></div>
         </dl>
         <p className="text-xs text-ink-soft mt-4 border-t border-rule pt-3">
           키를 중지하거나 등록된 PC를 초기화하려면{' '}
@@ -100,7 +100,7 @@ export default async function GwOrgDetailPage({ params }: { params: Promise<{ id
         <dl className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-3 text-sm">
           {ORG_COLUMNS.map((col) => (
             <div key={col}>
-              <dt className="text-xs text-ink-faint"><span className="font-mono">{col}</span> · {ORG_COLUMN_LABEL[col]}</dt>
+              <dt className="text-xs text-ink-faint">{ORG_COLUMN_LABEL[col]} <span className="font-mono text-[10px] opacity-70">{col}</span></dt>
               <dd className={`text-ink break-all ${col === 'license_key' ? 'font-mono' : ''}`}>{shown(col, org)}</dd>
             </div>
           ))}

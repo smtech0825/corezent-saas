@@ -2,9 +2,10 @@
 
 /**
  * @컴포넌트: OrgIssueClient
- * @설명: 기관 라이선스 발급 — SQL 만들기 화면(Wave 1). 칸을 채우면 등록·확인·충전
- *        SQL 세 벌을 만들어 복사만 제공한다. ⚠️ 이 화면은 어떤 DB에도 쓰지 않는다 —
- *        실행은 대표님이 지니워크 라이선스 프로젝트 SQL Editor에서 직접 한다.
+ * @설명: 기관 라이선스 발급 — 칸 채우기 → 검산 → 미리보기 → 바로 발급(IssuePanel).
+ *        2026-12-13(수정계획 5-5): 바로 발급이 기본 흐름이 되어, SQL 세 벌(등록·확인·충전)과
+ *        프로젝트 안내는 맨 아래 「고급(개발자용) · SQL로 직접 넣기」 접기 안으로 옮겼다(기본 닫힘).
+ *        SQL 상자는 복사만 제공한다 — 실행은 대표님이 지니워크 라이선스 프로젝트 SQL Editor에서 직접 한다.
  *        계산·검증·SQL은 전부 _lib/orgLicenseSql.ts(정본 이식, 글자 단위 대조 완료)만
  *        쓴다 — 여기서 다시 계산하지 말 것(사본 금지).
  */
@@ -76,27 +77,16 @@ export default function OrgIssueClient() {
 
   return (
     <div className="space-y-6">
-      {/* 어느 프로젝트에서 실행하는가 — 원본 안내 그대로 */}
-      <div className="border border-rule bg-paper-raised rounded-card p-5 text-sm">
-        <p className="font-bold text-ink mb-2">어느 프로젝트에서 실행하는가</p>
-        <p className="font-bold text-ok">✔ 지니워크 <code className="font-mono text-xs border border-rule rounded px-1.5 py-0.5 bg-paper">ecltbezstxufivhbhsjp</code> — 여기서 실행합니다</p>
-        <p className="font-bold text-caution mt-1">✘ 지니스톡 <code className="font-mono text-xs border border-rule rounded px-1.5 py-0.5 bg-paper">vpwmaqrqwpwfdsvseqvb</code> — 여기가 아닙니다</p>
-        <p className="text-ink-soft mt-2">
-          두 프로젝트가 <code className="font-mono text-xs">license_keys</code>·<code className="font-mono text-xs">hwid_mapping</code>을 같은 이름으로
-          갖고 있어 헷갈리기 쉽습니다. 붙여넣기 전에 Supabase 화면 왼쪽 위의 프로젝트 이름을 먼저 확인하십시오.
-        </p>
-      </div>
-
-      {/* 쓰는 법 — 원본 4단계 안내 그대로(SQL 복사 흐름. 바로 발급은 4-1절에 자체 안내) */}
+      {/* 쓰는 법 — 바로 발급 흐름(칸 채우기 → 검산 → 미리보기 → 발급). SQL 방식은 맨 아래 고급 접기 */}
       <div className="border border-rule bg-paper-raised rounded-card p-5 text-sm">
         <p className="font-bold text-ink mb-2">쓰는 법</p>
         <ol className="list-decimal pl-5 space-y-1 text-ink-soft">
           <li>아래 칸을 채웁니다. <b className="text-ink">붉은 별표</b>가 붙은 10개는 반드시 채워야 합니다.</li>
-          <li>중간의 <b className="text-ink">검산</b>에서 이번 달 한도와 1인당 몫이 계약서와 맞는지 눈으로 봅니다.</li>
-          <li><b className="text-ink">[등록 SQL 복사]</b>를 누르고 Supabase의 SQL Editor에 붙여넣어 실행합니다.</li>
-          <li>그다음 <b className="text-ink">[확인 SQL 복사]</b>를 실행해 숫자가 맞는지 봅니다.</li>
+          <li>바로 아래 <b className="text-ink">검산</b>에서 이번 달 한도와 1인당 몫이 계약서와 맞는지 눈으로 봅니다.</li>
+          <li>4번 <b className="text-ink">바로 발급</b>에서 [미리보기]를 눌러 만들어질 값을 확인합니다.</li>
+          <li><b className="text-ink">[발급]</b>을 누르면 앱 DB에 바로 등록됩니다. 되돌릴 수 없으니 미리보기 값을 한 번 더 보십시오.</li>
         </ol>
-        <p className="text-xs text-ink-faint mt-2">입력값은 이 브라우저에 자동 저장됩니다.</p>
+        <p className="text-xs text-ink-faint mt-2">입력값은 이 브라우저에 자동 저장됩니다. SQL로 직접 넣어야 할 때는 맨 아래 「고급(개발자용)」을 여십시오.</p>
       </div>
 
       {/* 검산 — 원본 검산 6개 그대로 */}
@@ -178,17 +168,12 @@ export default function OrgIssueClient() {
         </div>
       ))}
 
-      {/* SQL 세 벌 — 복사만 제공(자동 실행 없음) */}
-      <SqlBox title="4. 등록 SQL" desc="지니워크 라이선스 프로젝트(ecltbezstxufivhbhsjp)의 SQL Editor에 붙여넣어 실행하십시오" copyLabel="등록 SQL 복사" value={sqlRegister} rows={18} />
-
-      {/* 바로 발급(Wave 2) — 같은 계산·같은 입력으로 서버가 직접 등록(미리보기→확인→발급) */}
+      {/* 바로 발급 — 같은 계산·같은 입력으로 서버가 직접 등록(미리보기→확인→발급) */}
       <IssuePanel input={input} preview={pv} errCount={errCount} />
-      <SqlBox title="5. 등록 직후 확인 SQL" desc="숫자가 계약서와 맞는지 눈으로 봅니다 · 한도·1인당 몫은 위 검산과 같은 값이 나와야 합니다" copyLabel="확인 SQL 복사" value={sqlCheck} rows={9} />
-      <SqlBox title="6. 나중에 추가 패키지를 팔 때 (충전)" desc="위 3번의 추가 패키지 총액과 남은 개월을 고쳐 넣고 아래를 복사하십시오. 기준 달은 자동으로 갱신됩니다" copyLabel="충전 SQL 복사" value={sqlTopup} rows={7} />
 
       {/* 잘못 넣기 쉬운 자리 — 원본 표 그대로 */}
       <div className="border border-rule bg-paper-raised rounded-card p-5">
-        <h2 className="text-base font-bold text-ink border-b-2 border-ink pb-2 mb-3">7. 잘못 넣기 쉬운 자리</h2>
+        <h2 className="text-base font-bold text-ink border-b-2 border-ink pb-2 mb-3">5. 잘못 넣기 쉬운 자리</h2>
         <table className="w-full text-sm">
           <thead><tr className="text-left text-xs text-ink-faint">
             <th className="py-2 pr-3 w-[30%] font-bold">실수</th><th className="py-2 font-bold">무슨 일이 생기나</th>
@@ -203,6 +188,33 @@ export default function OrgIssueClient() {
           </tbody>
         </table>
       </div>
+
+      {/* 고급(개발자용) — SQL 세 벌과 프로젝트 안내. 기본 닫힘. 계산·SQL 글자는 orgLicenseSql.ts 그대로(복사만, 자동 실행 없음) */}
+      <details className="border border-rule bg-paper-raised rounded-card group">
+        <summary className="cursor-pointer select-none px-5 py-4 text-sm font-bold text-ink list-none flex items-center justify-between gap-3">
+          <span>고급(개발자용) · SQL로 직접 넣기</span>
+          <span className="text-xs font-normal text-ink-faint group-open:hidden">펼치기</span>
+          <span className="text-xs font-normal text-ink-faint hidden group-open:inline">접기</span>
+        </summary>
+        <div className="px-5 pb-5 space-y-4">
+          <p className="text-xs text-ink-soft">
+            바로 발급이 안 될 때만 씁니다. 위 칸을 채운 값으로 만든 SQL을 Supabase SQL Editor에 붙여넣어 직접 실행합니다.
+          </p>
+          {/* 어느 프로젝트에서 실행하는가 — 원본 안내 그대로 */}
+          <div className="border border-rule bg-paper-raised rounded-card p-5 text-sm">
+            <p className="font-bold text-ink mb-2">어느 프로젝트에서 실행하는가</p>
+            <p className="font-bold text-ok">✔ 지니워크 <code className="font-mono text-xs border border-rule rounded px-1.5 py-0.5 bg-paper">ecltbezstxufivhbhsjp</code> — 여기서 실행합니다</p>
+            <p className="font-bold text-caution mt-1">✘ 지니스톡 <code className="font-mono text-xs border border-rule rounded px-1.5 py-0.5 bg-paper">vpwmaqrqwpwfdsvseqvb</code> — 여기가 아닙니다</p>
+            <p className="text-ink-soft mt-2">
+              두 프로젝트가 <code className="font-mono text-xs">license_keys</code>·<code className="font-mono text-xs">hwid_mapping</code>을 같은 이름으로
+              갖고 있어 헷갈리기 쉽습니다. 붙여넣기 전에 Supabase 화면 왼쪽 위의 프로젝트 이름을 먼저 확인하십시오.
+            </p>
+          </div>
+          <SqlBox title="등록 SQL" desc="지니워크 라이선스 프로젝트(ecltbezstxufivhbhsjp)의 SQL Editor에 붙여넣어 실행하십시오" copyLabel="등록 SQL 복사" value={sqlRegister} rows={18} />
+          <SqlBox title="등록 직후 확인 SQL" desc="숫자가 계약서와 맞는지 눈으로 봅니다 · 한도·1인당 몫은 위 검산과 같은 값이 나와야 합니다" copyLabel="확인 SQL 복사" value={sqlCheck} rows={9} />
+          <SqlBox title="나중에 추가 패키지를 팔 때 (충전)" desc="위 3번의 추가 패키지 총액과 남은 개월을 고쳐 넣고 아래를 복사하십시오. 기준 달은 자동으로 갱신됩니다" copyLabel="충전 SQL 복사" value={sqlTopup} rows={7} />
+        </div>
+      </details>
     </div>
   )
 }

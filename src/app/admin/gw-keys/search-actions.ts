@@ -58,7 +58,7 @@ export async function searchKeys(form: FormData): Promise<void> {
   const [denied, hit] = await Promise.all([guardAdmin(), findExactKey(q)])
   if (denied) redirect(KEYS_PATH)
   if (hit) redirect(`${KEYS_PATH}/${hit.id}`)
-  redirect(listUrl(KEYS_PATH, { kind: field(form, 'kind'), state: field(form, 'state'), q }))
+  redirect(listUrl(KEYS_PATH, { kind: field(form, 'kind'), state: field(form, 'state'), month: field(form, 'month'), test: field(form, 'test'), q }))
 }
 
 /**
@@ -72,5 +72,5 @@ export async function searchOrgs(form: FormData): Promise<void> {
   const [denied, hit] = await Promise.all([guardAdmin(), findExactKey(q)])
   if (denied) redirect(ORGS_PATH)
   if (hit) redirect(`${hit.isOrg ? ORGS_PATH : KEYS_PATH}/${hit.id}`)
-  redirect(listUrl(ORGS_PATH, { status: field(form, 'status'), q }))
+  redirect(listUrl(ORGS_PATH, { status: field(form, 'status'), test: field(form, 'test'), q }))
 }
