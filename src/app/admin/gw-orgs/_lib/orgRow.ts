@@ -60,6 +60,13 @@ export const ORG_STATUS_OPTIONS = [
   { value: 'unpaid', label: 'unpaid (미납)' },
   { value: 'terminated', label: 'terminated (해지)' },
 ] as const
+/** 상태 값의 한글 이름과 색 — 목록 화면용(값이 네 가지 밖이면 원래 값을 그대로 보인다) */
+export const ORG_STATUS_VIEW: Record<string, { label: string; cls: string }> = {
+  active: { label: '정상', cls: 'text-ok bg-ok-soft border border-ok/20' },
+  suspended: { label: '정지', cls: 'text-caution bg-caution-soft border border-caution/20' },
+  unpaid: { label: '미납', cls: 'text-caution bg-caution-soft border border-caution/20' },
+  terminated: { label: '해지', cls: 'text-ink-soft bg-paper-shade border border-rule' },
+}
 /** 상태 값이 네 가지 중 하나인지 */
 export const isOrgStatus = (s: unknown): boolean => ORG_STATUS_OPTIONS.some((o) => o.value === s)
 

@@ -140,3 +140,48 @@ export const KEY_STATE_VIEW: Record<KeyState, { label: string; cls: string }> = 
   expired: { label: '만료', cls: 'text-danger bg-danger-soft border border-danger/20' },
   stopped: { label: '중지', cls: 'text-ink-soft bg-paper-shade border border-rule' },
 }
+
+/** 시험용 키 접두사 — 이 글자로 시작하는 키는 목록에서 기본으로 숨긴다.
+ *  ★ 무료 체험 키(test- 로 시작)는 손님에게 준 실제 키라 숨기지 않는다. */
+export const TEST_KEY_PREFIX = 'GW-TEST-'
+
+/** 출처(source) 값 — 사이트 구매: 카드 결제 웹훅(lemon_squeezy)·계좌이체 자동 발급(bank_transfer) */
+export const PURCHASE_SOURCES = ['lemon_squeezy', 'bank_transfer'] as const
+/** 출처(source) 값 — 무료 체험 키 */
+export const TRIAL_SOURCES = ['tester', 'tester-admin'] as const
+
+/** 키 구분 — 시험 키 / 기관 / 무료 체험 / 사이트 구매 / 직접 발급 */
+export type KeyKind = 'test' | 'org' | 'trial' | 'purchase' | 'manual'
+
+/** 구분별 화면 글자 */
+export const KEY_KIND_LABEL: Record<KeyKind, string> = {
+  test: '시험 키', org: '기관', trial: '무료 체험', purchase: '사이트 구매', manual: '직접 발급',
+}
+
+/**
+ * @함수명: keyKind
+ * @설명: 키 한 줄의 구분을 정합니다. 위에서부터 먼저 맞는 것 — 시험 키(GW-TEST-) → 기관 표에 있음 →
+ *        체험 출처 → 구매 출처 → 나머지(직접 발급).
+ *        ★ Supabase 보기 license_keys_by_kind(supabase/license-migrations/010)의 CASE와 같은 순서다 — 바꿀 때 둘 다.
+ * @매개변수: licenseKey - 키 / source - 출처 칸 / isOrg - 기관 표에 이 키가 있는지
+ */
+export function keyKind(licenseKey: string, source: string | null, isOrg: boolean): KeyKind {
+  if (licenseKey.startsWith(TEST_KEY_PREFIX)) return 'test'
+  if (isOrg) return 'org'
+  if ((TRIAL_SOURCES as readonly string[]).includes(source ?? '')) return 'trial'
+  if ((PURCHASE_SOURCES as readonly string[]).includes(source ?? '')) return 'purchase'
+  return 'manual'
+}
+
+/**
+ * @함수명: kstMonthRange
+ * @설명: 'YYYY-MM'(한국 달)의 시작·끝(다음 달 1일 0시) 시각을 ISO로 돌려줍니다. 형식이 틀리면 null.
+ */
+export function kstMonthRange(month: string): { from: string; to: string } | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return null
+  const first = `${month}-01`
+  return {
+    from: new Date(`${first}T00:00:00+09:00`).toISOString(),
+    to: new Date(`${addMonthsYmd(first, 1)}T00:00:00+09:00`).toISOString(),
+  }
+}

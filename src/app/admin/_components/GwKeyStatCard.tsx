@@ -11,10 +11,9 @@
 import { Key } from 'lucide-react'
 import StatCard from '@/components/common/StatCard'
 import { gwClient } from '@/app/admin/gw-keys/_lib/gwDb'
+import { TEST_KEY_PREFIX } from '@/app/admin/gw-keys/_lib/keyRules'
 
 const TIMEOUT_MS = 2500
-/** 시험용 키 접두사 — 개인 라이선스 화면의 시험 키 기준과 같다(test- 는 실제 무료 체험 키라 센다) */
-const TEST_KEY_PREFIX = 'GW-TEST-'
 const LABEL = '사용 중인 지니워크 키'
 
 interface Props {

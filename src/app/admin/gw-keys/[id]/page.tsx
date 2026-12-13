@@ -94,7 +94,7 @@ export default async function GwKeyDetailPage({ params }: { params: Promise<{ id
         <dl className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
           {cells.map(([col, label, value]) => (
             <div key={col}>
-              <dt className="text-xs text-ink-faint"><span className="font-mono">{col}</span> · {label}</dt>
+              <dt className="text-xs text-ink-faint">{label} <span className="font-mono text-[10px] opacity-70">{col}</span></dt>
               <dd className="text-ink break-all">{value}</dd>
             </div>
           ))}
