@@ -16,7 +16,8 @@ const footerLinks = {
     { label: '회사소개', href: '/about' },
   ],
   자료: [
-    { label: '사용 설명서', href: '/manual' }, // 예전 구글 사이트는 내용이 비어 있었다
+    // 설명서 첫 화면으로(2026-12-13). 전체 설명서 파일은 그 화면 맨 위·왼쪽 목록의 「사용 설명서 전체 보기」로 연다
+    { label: '사용 설명서', href: '/docs' },
     { label: '보안·개인정보', href: '/security' },
     { label: '고객지원', href: '/dashboard/support' },
   ],

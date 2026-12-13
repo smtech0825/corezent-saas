@@ -16,9 +16,9 @@ export const dynamic = 'force-dynamic'
 
 /** 파일이 없거나 못 읽을 때의 안내 화면(내용이 짧아 문자열로 유지 — 색 지정 없음, 기본색) */
 const NOT_READY_HTML = `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>사용설명서</title></head>
+<html lang="ko"><head><meta charset="utf-8"><title>사용 설명서</title></head>
 <body style="font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0">
-<p>사용설명서를 아직 준비 중입니다. 잠시 후 다시 시도해 주세요.</p>
+<p>사용 설명서를 아직 준비 중입니다. 잠시 후 다시 시도해 주세요.</p>
 </body></html>`
 
 /**
