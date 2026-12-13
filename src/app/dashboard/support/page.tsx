@@ -15,8 +15,8 @@ import { notifyNewTicket } from '@/lib/admin-notify'
 // ★ 'use client'인 AttachmentField가 아니라 중립 모듈에서 가져온다 — 서버가 클라이언트
 //   모듈의 값을 import하면 검증이 깨진다(검증 도구 지적)
 import { MAX_ATTACHMENT_SIZE, normalizeAttachmentExt, isAllowedAttachment } from '@/lib/attachment'
-import { isSupportCategory } from '@/lib/support-categories'
-import { parsePageParam, isOneOf } from '@/lib/validate'
+import { isSupportCategory, SUPPORT_REPLY_TIME } from '@/lib/support-categories'
+import { parsePageParam } from '@/lib/validate'
 import Pagination from '@/components/common/Pagination'
 import TicketList from './TicketList'
 import TicketForm, { type TicketSubmitResult } from './TicketForm'
@@ -95,13 +95,12 @@ export default async function SupportPage({
 
     const rawSubject = formData.get('subject')
     const rawMessage = formData.get('message')
-    const rawPriority = formData.get('priority')
     const rawCategory = formData.get('category')
     const subject = typeof rawSubject === 'string' ? rawSubject.trim() : ''
     const message = typeof rawMessage === 'string' ? rawMessage.trim() : ''
-    // 우선순위는 허용값만 저장(CHECK 위반으로 접수가 통째로 실패하지 않게 보정)
-    const priority = typeof rawPriority === 'string' && isOneOf(rawPriority, ['low', 'normal', 'high', 'urgent'] as const)
-      ? rawPriority : 'normal'
+    // 우선순위는 손님이 고르지 않는다(2026-12-13 선택 칸 제거 — 정렬·필터에 쓰는 곳이 없었고,
+    // 손님마다 '긴급'을 골라 의미가 없었다). 칸(support_tickets.priority)은 그대로 두고 늘 보통.
+    const priority = 'normal'
     // 유형은 선택 입력 — 목록에 없는 값(변조 등)은 저장을 생략할 뿐 접수를 막지 않는다
     const category = typeof rawCategory === 'string' && isSupportCategory(rawCategory) ? rawCategory : null
 
@@ -223,7 +222,7 @@ export default async function SupportPage({
       <div>
         <h1 className="text-2xl font-bold text-ink font-serif">고객지원</h1>
         <p className="text-sm text-ink-soft mt-1">
-          문의를 남겨주시면 최대한 빠르게 답변드리겠습니다.
+          {SUPPORT_REPLY_TIME}
         </p>
       </div>
 
