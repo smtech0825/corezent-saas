@@ -1,7 +1,8 @@
 /**
  * @파일: lib/layout.shared.tsx
- * @설명: 매뉴얼/블로그 Fumadocs 레이아웃의 공통 옵션.
- *        상단 로고 클릭 시 CoreZent 홈('/')으로 이동해 마케팅 사이트와의 이동 동선을 유지한다.
+ * @설명: 매뉴얼 Fumadocs 레이아웃(DocsLayout)의 옵션.
+ *        왼쪽 목록 맨 위 제목을 누르면 매뉴얼 첫 화면(/docs)으로 간다 — 사이트 홈은 위 메뉴 로고가 맡는다
+ *        (2026-12-13 수정계획 3-1 가: 예전에는 '/'라 매뉴얼 첫 화면으로 돌아갈 길이 없었다).
  */
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
 
@@ -14,7 +15,7 @@ export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
       title: 'CoreZent 매뉴얼',
-      url: '/',
+      url: '/docs',
     },
     // 사이트가 라이트 전용이라 다크 모드를 꺼 두었는데(레이아웃의 theme.enabled=false)
     // 해/달 버튼만 남아 눌러도 아무 일이 없었다. 버튼 자체를 없앤다.

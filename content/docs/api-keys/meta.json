@@ -1,4 +1,5 @@
 {
   "title": "AI API 키 발급",
+  "defaultOpen": true,
   "pages": ["index", "claude", "gemini"]
 }

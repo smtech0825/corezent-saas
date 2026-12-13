@@ -73,3 +73,46 @@
   border-radius: 6px;
   background: var(--color-paper-raised, #ffffff);
 }
+
+/* ----------------------------------------------------------
+ * 매뉴얼 틀을 사이트 틀에 맞춘다 — 2026-12-13 대표님 승인 시안(design-concepts/docs-refine.html, 수정계획 3-1 가).
+ * ---------------------------------------------------------- */
+:root {
+  /* 폭 — 사이트 머리·푸터와 같은 1280px. 기본값(화면 전체)이면 왼쪽 목록이 화면 맨 왼쪽 끝에 붙는다.
+     1280px보다 좁은 화면은 지금과 같다(여백 계산이 0이 된다) */
+  --fd-layout-width: 1280px;
+  /* 안내 상자 아이콘·왼쪽 줄 색 — Fumadocs 기본 파랑·노랑·초록·빨강 대신 사이트에 이미 있는 색 */
+  --color-fd-info: var(--color-pen, #1d3fb0);
+  --color-fd-warning: var(--color-caution, #8a5a00);
+  --color-fd-success: var(--color-ok, #1e7a46);
+  --color-fd-error: var(--color-danger, #b23124);
+}
+/* 왼쪽 목록 — 흰색 → 본문과 같은 종이색(오른쪽 선만 남는다).
+   목록 상자는 화면 왼쪽 끝부터 시작하므로 흰색이면 왼쪽 여백까지 흰 띠가 생긴다 */
+#nd-sidebar {
+  background: var(--color-paper, #fbfaf6);
+}
+/* 푸터 — 고정된 왼쪽 목록(z 20)·오른쪽 목차가 푸터를 덮어 약관 링크가 가려지던 것을 막는다.
+   휴대폰 위쪽 막대(z 30)보다는 아래(25). 푸터의 반투명 바탕(종이 음영 60%)은 목록이 비치지 않게
+   같은 색의 불투명 값으로 바꾼다(겉보기 색은 그대로) */
+.theme-paper:has(#nd-sidebar) > footer {
+  position: relative;
+  z-index: 25;
+  background-color: color-mix(in srgb, var(--color-paper-shade, #f1efe7) 60%, var(--color-paper, #fbfaf6));
+}
+/* 위쪽 막대(휴대폰 문서 막대·태블릿 목차 막대) — 반투명 흐림 → 불투명 종이색(뒤 글자가 비치지 않게) */
+#nd-subnav,
+#nd-tocnav {
+  backdrop-filter: none;
+  background: var(--color-paper, #fbfaf6);
+}
+/* 휴대폰(768px 미만)에서는 목차 줄을 없앤다 — 대표님 결정(막대 4줄 → 3줄).
+   Fumadocs가 :root:has(...)로 막대 높이 40px를 잡아 두므로 그 값도 0으로 되돌린다(id 선택자로 이긴다) */
+@media (width < 48rem) {
+  #nd-tocnav {
+    display: none;
+  }
+  :root:has(#nd-tocnav) {
+    --fd-tocnav-height: 0px;
+  }
+}

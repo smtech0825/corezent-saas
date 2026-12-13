@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매뉴얼 겉모양 맞추기 — 지금과 바꾼 뒤 (수정계획 3-1 가)</title>
+<style>
+  :root { --paper:#FBFAF6; --shade:#F1EFE7; --ink:#23272E; --soft:#565C66; --rule:#D8D4C8; --pen:#1D3FB0; --caution:#8A5A00; --ok:#1E7A46; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 'Pretendard', system-ui, 'Malgun Gothic', sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font: 900 30px/1.3 'Noto Serif KR', 'Batang', serif; margin: 0 0 6px; }
+  h2 { font: 700 21px/1.4 'Noto Serif KR', 'Batang', serif; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+  .lead { color: var(--soft); margin: 0 0 24px; }
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .pair { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 16px 0 8px; } /* 위: 지금 · 아래: 바꾼 뒤 — 글자가 읽히게 한 줄에 하나 */
+  .pair figure, .one figure { margin: 0; }
+  figcaption { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  figcaption.after { color: var(--pen); }
+  img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  .one { max-width: 760px; margin: 16px 0 8px; }
+  .note { background: var(--shade); border-left: 3px solid var(--caution); border-radius: 6px; padding: 12px 16px; margin: 16px 0; }
+  .keep { background: var(--shade); border-left: 3px solid var(--ok); border-radius: 6px; padding: 12px 16px; margin: 16px 0; }
+  .cap { color: var(--soft); font-size: 14px; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>매뉴얼 겉모양을 사이트에 맞추기</h1>
+  <p class="lead">수정계획 3-1의 「가」 · 2026-12-13 · 운영 화면(/docs/api-keys/claude)을 그대로 찍고, 바꾼 뒤 모습은 같은 화면에 고칠 내용을 제 브라우저에서만 입혀 찍었습니다. 사이트는 아직 바뀌지 않았습니다.</p>
+
+  <h2>무엇이 바뀌나</h2>
+  <ul>
+    <li><b>폭</b> : 왼쪽 목록이 화면 맨 끝이 아니라 위 메뉴의 「CoreZent」 로고와 같은 세로줄에서 시작합니다(사이트 폭 1280px 안).</li>
+    <li><b>왼쪽 목록 색</b> : 흰색 → 본문과 같은 종이색. 오른쪽 선만 남습니다.</li>
+    <li><b>푸터</b> : 맨 아래로 내려도 왼쪽 목록이 푸터를 가리지 않습니다.</li>
+    <li><b>영어 → 한국어</b> : 「Search」 → 「검색」, 「On this page」 → 「이 페이지」. 검색 결과가 없을 때는 「검색 결과가 없습니다」, 이전·다음 글 안내도 한국어로 나옵니다.</li>
+    <li><b>겹친 선</b> : 단계마다 두 줄이던 선(가로줄 + 제목 밑줄)이 제목 밑줄 한 줄로 줄어듭니다. 글자는 그대로입니다.</li>
+    <li><b>안내 상자 색</b> : 아이콘과 왼쪽 줄이 사이트 색으로 바뀝니다. 안내는 볼펜 파랑, 주의는 갈색, 완료는 초록입니다. 새로 만든 색은 없습니다.</li>
+    <li><b>휴대폰 위쪽 막대</b> : 반투명 흐림 → 불투명 종이색(뒤 글자가 비쳐 보이지 않음). 정하신 대로 목차 줄(「1단계 · Anthropic 계정 만들기 ⌄」)은 없앱니다. 막대 4줄 → 3줄.</li>
+    <li><b>화면에 안 보이는 것</b> : 목록 맨 위 「CoreZent 매뉴얼」을 누르면 사이트 홈이 아니라 매뉴얼 첫 화면으로 갑니다. 「AI API 키 발급」 묶음은 처음부터 펼쳐져 있습니다.</li>
+  </ul>
+
+  <h2>PC — 맨 위</h2>
+  <div class="pair">
+    <figure><figcaption>지금</figcaption><img src="docs-refine/pc-before-top.webp" alt="지금 매뉴얼 PC 화면 맨 위 — 왼쪽 목록이 화면 왼쪽 끝에 흰색으로 붙어 있음"></figure>
+    <figure><figcaption class="after">바꾼 뒤</figcaption><img src="docs-refine/pc-after-top.webp" alt="바꾼 뒤 매뉴얼 PC 화면 맨 위 — 왼쪽 목록이 로고 줄에 맞춰 종이색"></figure>
+  </div>
+  <p class="cap">왼쪽 목록이 로고 줄로 들어오고, 「검색」·「이 페이지」가 한국어가 됩니다. 「문서를 만드는 AI입니다…」 아래 가로줄이 없어져 1단계 제목 밑줄 한 줄만 남습니다.</p>
+
+  <h2>PC — 맨 아래</h2>
+  <div class="pair">
+    <figure><figcaption>지금</figcaption><img src="docs-refine/pc-before-bottom.webp" alt="지금 매뉴얼 PC 화면 맨 아래 — 왼쪽 목록이 푸터 왼쪽을 덮음"></figure>
+    <figure><figcaption class="after">바꾼 뒤</figcaption><img src="docs-refine/pc-after-bottom.webp" alt="바꾼 뒤 매뉴얼 PC 화면 맨 아래 — 푸터가 목록에 가리지 않음"></figure>
+  </div>
+  <p class="cap">지금은 흰 목록이 푸터 왼쪽을 세로로 덮고 있습니다. 바꾼 뒤에는 푸터가 온전히 보입니다. 안내 상자 아이콘도 사이트 파랑·초록이 됩니다.</p>
+
+  <h2>휴대폰 (390px 폭)</h2>
+  <div class="one">
+    <figure><figcaption>맨 위 — 왼쪽 지금 / 오른쪽 바꾼 뒤</figcaption><img src="docs-refine/mobile-top.webp" alt="휴대폰 폭 맨 위 비교 — 목차 줄이 없어지고 겹친 선이 한 줄로"></figure>
+  </div>
+  <div class="one">
+    <figure><figcaption>내려 본 모습 — 왼쪽 지금 / 오른쪽 바꾼 뒤</figcaption><img src="docs-refine/mobile-scroll.webp" alt="휴대폰 폭 내려 본 비교 — 위쪽 막대가 불투명해지고 주의 상자가 갈색"></figure>
+  </div>
+  <p class="cap">지금은 위쪽 막대 두 줄이 반투명이라 뒤 글자(「체크카드를 등록합니다」)가 비쳐 보입니다. 바꾼 뒤에는 막대 한 줄, 불투명입니다. 주의 상자(노란 세모)는 갈색이 됩니다.</p>
+
+  <h2>알아 두실 점</h2>
+  <div class="note">
+    큰 모니터(1920px)에서는 본문 글 폭이 약 850px → 645px로 좁아져 줄이 조금 더 자주 바뀝니다(위 PC 맨 위 사진의 첫 안내 상자가 두 줄이 된 것). 노트북(1280px 이하)에서는 지금과 똑같습니다. 사이트의 다른 화면(블로그·요금 등)도 같은 1280px 폭이라 맞춘 것입니다.
+  </div>
+  <div class="keep">
+    <b>그대로 두는 것</b> : 12월 10일에 승인하신 다듬기(명조 제목 34px, 제목 밑줄, 종이색 안내 상자, 모서리 6px), 문서 글자, 왼쪽·오른쪽 배치, 블로그(이 틀을 쓰지 않아 영향 없음).
+  </div>
+
+  <h2>다음 순서</h2>
+  <ul>
+    <li>이 시안대로 적용하면 고칠 곳은 매뉴얼 전용 스타일 파일, 매뉴얼 레이아웃·설정, 문서 파일 2개(Claude·Gemini 안내의 가로줄 12개 지우기)입니다.</li>
+    <li>그다음 따로 「나」를 합니다. 이름을 「사용 설명서」, 제목을 「지니워크 사용 설명서」로 바꾸고, 푸터 「사용 설명서」를 매뉴얼 첫 화면으로 보내고, 문구를 손질합니다(이미 정해 주신 것).</li>
+  </ul>
+</main>
+</body>
+</html>
