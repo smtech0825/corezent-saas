@@ -4,23 +4,27 @@
  * @컴포넌트: EmailChangeSection
  * @설명: 계정 이메일 변경 섹션 — 인증 도구(Supabase Auth)의 확인 메일 방식을 그대로 쓴다.
  *        새 주소로 확인 메일을 보내고, 메일의 링크를 눌러야 실제로 바뀐다(확인 없이 즉시 변경 없음).
- *        보안 설정(Secure email change)이 켜져 있으면 기존 주소로도 확인 메일이 가서
- *        계정을 빼앗겼을 때 알아챌 수 있다. 결제사(Lemon Squeezy)에 등록된 주소는
- *        우리가 바꿀 수 없으므로 그 한계를 화면에 밝힌다.
+ *        보안 설정(Secure email change)이 켜져 있어 지금 주소로도 확인 메일이 가고, 두 링크를 모두
+ *        눌러야 바뀐다(2026-12-14 auth.users의 email_change_token_current·confirm_status로 켜짐 확인).
+ *        문구는 짧게(2026-12-14 수정계획 4-10): 본문 3문장 + 보조 한 줄. 결제사 영수증 주소 안내는
+ *        카드 구독이 있는 회원에게만 보인다(계좌이체 회원에겐 해당 없음). 결제 회사를 옮기면 다시 고칠 것.
  */
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/components/common/Toast'
 import { isEmailInUse, isRateLimited } from '@/lib/auth-error'
 import { SITE_URL } from '@/lib/site'
 import { FormField, SubmitButton, inputCls } from './settings-ui'
 
-export default function EmailChangeSection({ currentEmail, pendingEmail }: {
+export default function EmailChangeSection({ currentEmail, pendingEmail, hasCardSubscription }: {
   /** 지금 로그인에 쓰는 이메일 (auth.users.email) */
   currentEmail: string
   /** 확인 대기 중인 새 이메일 (auth.users.new_email — 확인 링크를 아직 안 누른 상태) */
   pendingEmail: string | null
+  /** 카드(결제사) 구독이 있는 회원인지 — 영수증 주소 안내를 이 회원에게만 보인다 */
+  hasCardSubscription: boolean
 }) {
   const supabase = createClient()
   const { showToast } = useToast()
@@ -87,11 +91,11 @@ export default function EmailChangeSection({ currentEmail, pendingEmail }: {
   return (
     <section className="bg-paper-raised border border-rule rounded-card p-6 mt-6 max-w-2xl">
       <h2 className="text-base font-semibold text-ink mb-1.5">이메일 변경</h2>
-      <p className="text-sm text-ink-soft mb-5">
-        새 주소로 확인 메일을 보내드립니다. 메일의 링크를 눌러야 실제로 바뀝니다.
-        보안 설정에 따라 지금 주소로도 확인 메일이 갈 수 있습니다.
-        확인 링크는 <b className="text-ink">변경을 요청한 이 브라우저에서</b> 열어 주세요.
+      <p className="text-sm text-ink-soft">
+        새 주소로 확인 메일을 보냅니다. 메일 속 링크를 눌러야 바뀝니다.
+        지금 주소로 온 메일의 링크도 눌러야 합니다.
       </p>
+      <p className="text-xs text-ink-faint mt-1 mb-5">링크는 지금 쓰는 이 브라우저에서 열어 주세요.</p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormField label="현재 이메일" htmlFor="set-email-current">
@@ -122,11 +126,12 @@ export default function EmailChangeSection({ currentEmail, pendingEmail }: {
           </div>
         )}
 
-        <p className="text-xs text-ink-faint">
-          결제 영수증·결제 안내 메일은 결제사(Lemon Squeezy)에 등록된 주소로 발송되며,
-          여기서 바꿔도 결제사 쪽 주소는 바뀌지 않습니다. 결제사 주소는 결제 화면의
-          &lsquo;결제수단 변경&rsquo;에서 열리는 관리 화면에서 바꿀 수 있습니다.
-        </p>
+        {hasCardSubscription && (
+          <p className="text-xs text-ink-faint">
+            카드 결제 영수증은 결제할 때 적은 주소로 갑니다. 바꾸려면{' '}
+            <Link href="/dashboard/support" className="underline underline-offset-2 hover:text-ink-soft">고객지원</Link>에 알려 주세요.
+          </p>
+        )}
 
         <div className="flex justify-end">
           <SubmitButton loading={loading} label="확인 메일 보내기" />
