@@ -8,7 +8,8 @@
  *        칸 순서(2026-12-14 수정계획 2-13, 담당자가 보는 순서 — 지운 칸 없이 옮기기만):
  *        도입 근거(조달청·창업기업·서류) → 활용 사례(업무별 쓰임새 예시) → 도입 조건(사용 환경·보안·대수별 요금)
  *        → 구매 절차(+법령·세금계산서) → 기관용 질문 → 견적 요청.
- *        「도입 기관」 칸은 관리자 「도입 기관」(front_partners)에 보임 기관이 있을 때만 활용 사례 앞에 나온다(0곳이면 칸 없음).
+ *        「도입 기관」 칸은 관리자 「도입 기관·사례」(front_partners)에 보임 기관이 있을 때만 활용 사례 앞에 나온다(0곳이면 칸 없음).
+ *        활용 사례는 보임 사례(front_org_cases, 071)가 있으면 「실제 도입 사례」 카드 → 그 아래 기존 예시 4개.
  */
 
 import type { Metadata } from 'next'
@@ -24,7 +25,7 @@ import CertificateDocs from '@/components/common/CertificateDocs'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
 import FAQSection from '@/components/sections/FAQSection'
 import { renderRichHtml } from '@/lib/sanitize-html'
-import UseCases from './UseCases'
+import UseCases, { OrgCaseList, OrgChipList, type OrgCase } from './UseCases'
 import PurchaseSteps from './PurchaseSteps'
 
 /**
@@ -54,7 +55,7 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function PublicSectorPage() {
   const client = createAdminClient()
 
-  const [productsRes, pricesRes, settingsRes, faqRes, orgsRes] = await Promise.all([
+  const [productsRes, pricesRes, settingsRes, faqRes, orgsRes, casesRes] = await Promise.all([
     client
       .from('products')
       .select('id, name, slug, system_requirements, procurement_item_number, procurement_class_number')
@@ -67,8 +68,10 @@ export default async function PublicSectorPage() {
     client.from('front_settings').select('key, value').in('key', ['company_name']),
     client.from('front_faqs').select('id, question, answer').eq('is_published', true).in('id', ORG_FAQ_IDS),
     client.from('front_partners').select('id, name, url').eq('is_visible', true).order('order_index'),
+    client.from('front_org_cases').select('id, org_name, title, body, result').eq('is_visible', true).order('order_index'),
   ])
   const orgs = orgsRes.data ?? []
+  const cases = (casesRes.data ?? []) as OrgCase[]
 
   const products = productsRes.data ?? []
   const prices = (pricesRes.data ?? []) as TierPriceRow[]
@@ -177,29 +180,28 @@ export default async function PublicSectorPage() {
         {orgs.length > 0 && (
           <Section width="text" className="border-b border-rule">
             <SectionHeader label="도입 기관" title="지니워크를 쓰는 기관" sub="공개를 허락해 주신 기관만 싣습니다." />
-            <ul className="flex flex-wrap justify-center gap-3">
-              {orgs.map((o) => (
-                <li key={o.id} className="border border-rule bg-paper-raised rounded-md text-base text-ink break-keep">
-                  {o.url ? (
-                    <a href={o.url} target="_blank" rel="noopener noreferrer" className="block px-4 py-2.5 hover:text-pen">
-                      {o.name} <span aria-hidden>↗</span><span className="sr-only"> (새 창)</span>
-                    </a>
-                  ) : (
-                    <span className="block px-4 py-2.5">{o.name}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <OrgChipList orgs={orgs} />
           </Section>
         )}
 
-        {/* ③ 활용 사례 — 실제 사례 전까지 업무별 쓰임새 예시(예시라고 밝힌다) */}
+        {/* ③ 활용 사례 — 관리자가 넣은 보임 사례가 있으면 실제 사례 → 그 아래 예시, 없으면 예시만(예시라고 밝힌다) */}
         <Section width="text">
-          <SectionHeader
-            label="활용 사례"
-            title="업무별 쓰임새"
-            sub="실제 도입 기관의 사례가 아니라, 지니워크 기능으로 할 수 있는 일을 업무별로 모은 예시입니다."
-          />
+          {cases.length > 0 ? (
+            <>
+              <SectionHeader label="활용 사례" title="실제 도입 사례" sub="공개를 허락해 주신 기관의 사례입니다." />
+              <OrgCaseList cases={cases} />
+              <h3 className="mt-16 font-serif text-xl font-bold text-ink text-center">업무별 쓰임새 예시</h3>
+              <p className="mt-2 mb-6 text-base text-ink-soft text-center break-keep">
+                실제 사례가 아니라, 지니워크 기능으로 할 수 있는 일을 업무별로 모은 예시입니다.
+              </p>
+            </>
+          ) : (
+            <SectionHeader
+              label="활용 사례"
+              title="업무별 쓰임새"
+              sub="실제 도입 기관의 사례가 아니라, 지니워크 기능으로 할 수 있는 일을 업무별로 모은 예시입니다."
+            />
+          )}
           <UseCases />
         </Section>
 
