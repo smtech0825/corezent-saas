@@ -191,7 +191,8 @@ export default function LicenseTable({ licenses, initialStatus = 'all' }: Props)
           <EmptyState message="라이선스가 없습니다." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[800px]">
+            {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
+            <table className="w-full text-sm min-w-[800px] table-cards">
               <thead>
                 <tr className="border-b border-rule">
                   <th className="text-left px-6 py-3 text-xs text-ink-faint font-medium whitespace-nowrap">시리얼 키</th>
@@ -210,23 +211,25 @@ export default function LicenseTable({ licenses, initialStatus = 'all' }: Props)
                   const periodBadge = getPeriodBadge(l.period)
                   return (
                     <tr key={l.id} className="border-b border-rule/50 hover:bg-paper-shade transition-colors">
-                      <td className="px-6 py-3">
+                      <td className="px-6 py-3" data-label="시리얼 키">
                         <span className="font-mono text-xs text-ink-soft whitespace-nowrap">{l.serialKey}</span>
                       </td>
-                      <td className="px-4 py-3 max-w-[160px]">
-                        <div className="text-ink text-sm truncate">{l.productName || '—'}</div>
-                        {l.option && <div className="text-mark text-xs truncate">{l.option}</div>}
+                      <td className="px-4 py-3 max-w-[160px]" data-label="제품">
+                        <div>
+                          <div className="text-ink text-sm truncate">{l.productName || '—'}</div>
+                          {l.option && <div className="text-mark text-xs truncate">{l.option}</div>}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 max-w-[200px]">
+                      <td className="px-4 py-3 max-w-[200px] card-title">
                         {l.name && <div className="text-ink text-sm truncate">{l.name}</div>}
                         <div className="text-ink-soft text-xs truncate">{l.email}</div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" data-label="상태">
                         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${badge.cls}`}>
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" data-label="결제 주기">
                         {periodBadge ? (
                           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${periodBadge.cls}`}>
                             {periodBadge.label}
@@ -235,9 +238,9 @@ export default function LicenseTable({ licenses, initialStatus = 'all' }: Props)
                           <span className="text-xs text-ink-faint">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap text-xs">{fmtDateTime(l.renewalDate)}</td>
-                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap text-xs">{fmtDateTime(l.expiresAt)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap text-xs" data-label="갱신일">{fmtDateTime(l.renewalDate)}</td>
+                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap text-xs" data-label="만료일">{fmtDateTime(l.expiresAt)}</td>
+                      <td className="px-4 py-3" data-label="작업">
                         {l.status !== 'revoked' ? (
                           <button
                             onClick={() => handleRevoke(l)}

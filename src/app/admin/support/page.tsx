@@ -144,7 +144,8 @@ export default async function SupportPage({
           <EmptyState message="티켓이 없습니다." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
+            <table className="w-full text-sm table-cards">
               <thead>
                 <tr className="border-b border-rule">
                   <th className="text-left px-6 py-3 text-xs text-ink-faint font-medium">ID</th>
@@ -163,10 +164,10 @@ export default async function SupportPage({
                     key={t.id}
                     className={`border-b border-rule hover:bg-paper-shade transition-colors ${!t.is_read ? 'bg-mark/5' : ''}`}
                   >
-                    <td className="px-6 py-3">
+                    <td className="px-6 py-3" data-label="번호">
                       <span className="font-mono text-xs text-ink-faint">#{t.shortId}</span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 card-title">
                       <span className={`font-medium ${!t.is_read ? 'text-ink' : 'text-ink-soft'}`}>
                         {!t.is_read && (
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger mr-2 align-middle animate-pulse" />
@@ -174,20 +175,20 @@ export default async function SupportPage({
                         {t.subject}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-ink-soft truncate max-w-[160px]">{t.email}</td>
-                    <td className="px-4 py-3 text-xs text-ink-soft whitespace-nowrap">{supportCategoryLabel(t.category)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-ink-soft truncate max-w-[160px]" data-label="사용자">{t.email}</td>
+                    <td className="px-4 py-3 text-xs text-ink-soft whitespace-nowrap" data-label="유형">{supportCategoryLabel(t.category)}</td>
+                    <td className="px-4 py-3" data-label="우선순위">
                       <span className={`text-xs font-medium capitalize ${priorityColors[t.priority] ?? 'text-ink-soft'}`}>
                         {supportPriorityLabel(t.priority)}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" data-label="상태">
                       <span className={`text-xs font-semibold px-2 py-1 rounded-full capitalize ${statusColors[t.status] ?? 'text-ink-soft bg-paper-shade'}`}>
                         {supportStatusLabel(t.status)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-ink-faint whitespace-nowrap">{fmtDate(t.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-ink-faint whitespace-nowrap" data-label="날짜">{fmtDate(t.created_at)}</td>
+                    <td className="px-4 py-3" data-label="작업">
                       <Link
                         href={`/admin/support/${t.id}`}
                         className="text-xs text-mark hover:text-ink transition-colors"
