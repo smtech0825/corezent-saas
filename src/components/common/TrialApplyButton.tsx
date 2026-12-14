@@ -16,7 +16,7 @@ import { EVENT, trackEvent } from '@/lib/analytics-events'
 
 interface Props {
   /** 놓인 자리 — 흐름 측정용 구분값(개인정보 아님) */
-  placement: 'nav' | 'nav-mobile' | 'pricing' | 'download' | 'product'
+  placement: 'nav' | 'nav-mobile' | 'pricing' | 'download' | 'product' | 'dashboard'
   /** true면 버튼 아래에 안내문(「신청하시면 안내드립니다」)을 붙인다 — 자리가 있는 곳만 */
   showNote?: boolean
   className?: string

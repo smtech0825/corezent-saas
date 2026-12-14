@@ -26,9 +26,17 @@ interface Props {
   downloadUrls: Record<string, string>   // { mac: "url", windows: "url", ... }
   isNew: boolean                          // last_downloaded_version ≠ latest version
   onDownloaded?: (productId: string) => void  // 부모에서 같은 상품 배지 동기화용
+  /** 버튼 글자(기본 「다운로드」) — 대시보드 「내 프로그램」 상자는 「설치 파일 받기」 */
+  label?: string
+  /** 버튼 생김새(기본 작은 테두리 버튼) — 넘기면 이것으로 바꾼다 */
+  className?: string
+  /** 아이콘 크기(기본 11) */
+  iconSize?: number
 }
 
-export default function DownloadButton({ productId, version, downloadUrls, isNew, onDownloaded }: Props) {
+const DEFAULT_CLS = 'relative inline-flex items-center gap-1.5 text-xs text-mark hover:text-ink border border-mark/40 hover:border-mark/60 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50'
+
+export default function DownloadButton({ productId, version, downloadUrls, isNew, onDownloaded, label = '다운로드', className = DEFAULT_CLS, iconSize = 11 }: Props) {
   const platforms = Object.entries(downloadUrls).filter(([, url]) => url)
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -67,13 +75,13 @@ export default function DownloadButton({ productId, version, downloadUrls, isNew
         type="button"
         onClick={() => handleDownload(url)}
         disabled={loading}
-        className="relative inline-flex items-center gap-1.5 text-xs text-mark hover:text-ink border border-mark/40 hover:border-mark/60 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+        className={className}
       >
         {loading
-          ? <Loader2 size={11} className="animate-spin" />
-          : <Download size={11} />
+          ? <Loader2 size={iconSize} className="animate-spin" />
+          : <Download size={iconSize} />
         }
-        다운로드
+        {label}
         {!done && (
           <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-mark text-white text-[8px] font-bold flex items-center justify-center">
             N
@@ -90,13 +98,13 @@ export default function DownloadButton({ productId, version, downloadUrls, isNew
         type="button"
         onClick={() => setOpen((p) => !p)}
         disabled={loading}
-        className="relative inline-flex items-center gap-1.5 text-xs text-mark hover:text-ink border border-mark/40 hover:border-mark/60 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+        className={className}
       >
         {loading
-          ? <Loader2 size={11} className="animate-spin" />
-          : <Download size={11} />
+          ? <Loader2 size={iconSize} className="animate-spin" />
+          : <Download size={iconSize} />
         }
-        다운로드
+        {label}
         <ChevronDown size={10} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         {!done && (
           <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-mark text-white text-[8px] font-bold flex items-center justify-center">
