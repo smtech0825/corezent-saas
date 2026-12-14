@@ -8,7 +8,7 @@
  *        칸 순서(2026-12-14 수정계획 2-13, 담당자가 보는 순서 — 지운 칸 없이 옮기기만):
  *        도입 근거(조달청·창업기업·서류) → 활용 사례(업무별 쓰임새 예시) → 도입 조건(사용 환경·보안·대수별 요금)
  *        → 구매 절차(+법령·세금계산서) → 기관용 질문 → 견적 요청.
- *        「도입 기관」 칸은 공개 허락받은 기관이 생기면 활용 사례 앞에 넣는다(지금은 없음 → 칸 없음).
+ *        「도입 기관」 칸은 관리자 「도입 기관」(front_partners)에 보임 기관이 있을 때만 활용 사례 앞에 나온다(0곳이면 칸 없음).
  */
 
 import type { Metadata } from 'next'
@@ -54,7 +54,7 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function PublicSectorPage() {
   const client = createAdminClient()
 
-  const [productsRes, pricesRes, settingsRes, faqRes] = await Promise.all([
+  const [productsRes, pricesRes, settingsRes, faqRes, orgsRes] = await Promise.all([
     client
       .from('products')
       .select('id, name, slug, system_requirements, procurement_item_number, procurement_class_number')
@@ -66,7 +66,9 @@ export default async function PublicSectorPage() {
       .eq('is_active', true),
     client.from('front_settings').select('key, value').in('key', ['company_name']),
     client.from('front_faqs').select('id, question, answer').eq('is_published', true).in('id', ORG_FAQ_IDS),
+    client.from('front_partners').select('id, name, url').eq('is_visible', true).order('order_index'),
   ])
+  const orgs = orgsRes.data ?? []
 
   const products = productsRes.data ?? []
   const prices = (pricesRes.data ?? []) as TierPriceRow[]
@@ -171,7 +173,25 @@ export default async function PublicSectorPage() {
           </div>
         </Section>
 
-        {/* ② 도입 기관 — 공개 허락받은 기관이 생기면 이 자리(지금은 없어 칸을 그리지 않는다) */}
+        {/* ② 도입 기관 — 관리자가 넣은 「보임」 기관만. 0곳이면 칸을 그리지 않는다. 아래 활용 사례와 같은 바탕이라 밑줄로 나눈다 */}
+        {orgs.length > 0 && (
+          <Section width="text" className="border-b border-rule">
+            <SectionHeader label="도입 기관" title="지니워크를 쓰는 기관" sub="공개를 허락해 주신 기관만 싣습니다." />
+            <ul className="flex flex-wrap justify-center gap-3">
+              {orgs.map((o) => (
+                <li key={o.id} className="border border-rule bg-paper-raised rounded-md text-base text-ink break-keep">
+                  {o.url ? (
+                    <a href={o.url} target="_blank" rel="noopener noreferrer" className="block px-4 py-2.5 hover:text-pen">
+                      {o.name} <span aria-hidden>↗</span><span className="sr-only"> (새 창)</span>
+                    </a>
+                  ) : (
+                    <span className="block px-4 py-2.5">{o.name}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {/* ③ 활용 사례 — 실제 사례 전까지 업무별 쓰임새 예시(예시라고 밝힌다) */}
         <Section width="text">

@@ -38,6 +38,7 @@ import {
   Scale,
   FileText,
   History,
+  Landmark,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { NAV_ICON_SIZE, NAV_ICON_STROKE } from '@/components/common/nav-icon'
@@ -88,6 +89,7 @@ const siteNav: NavItem[] = [
   { label: '이용 방법',    href: '/admin/content/how-it-works', icon: Workflow },
   { label: '특징',         href: '/admin/content/features',     icon: Sparkles },
   { label: '고객 후기',    href: '/admin/content/testimonials', icon: Quote },
+  { label: '도입 기관',    href: '/admin/content/partners',     icon: Landmark },
   { label: 'FAQ',          href: '/admin/content/faq',          icon: HelpCircle },
   { label: 'CTA',          href: '/admin/content/cta',          icon: Megaphone },
 ]
