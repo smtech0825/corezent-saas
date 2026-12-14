@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Package, ExternalLink } from 'lucide-react'
 import { useToast } from '@/components/common/Toast'
 import { deriveSubStatus } from '@/lib/subscription-status'
@@ -57,6 +58,7 @@ interface Props {
 
 export default function BillingTable({ rows }: Props) {
   const { showToast } = useToast()
+  const router = useRouter()
   const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set())
 
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null)
@@ -103,6 +105,8 @@ export default function BillingTable({ rows }: Props) {
       setCancelledIds((prev) => new Set([...prev, cancelTarget.id]))
       showToast('success', '구독이 취소되었습니다. 결제 기간이 끝날 때까지 서비스를 계속 이용하실 수 있습니다.')
       closeCancelModal()
+      // 위 「지금 이용 중」 상자(서버에서 그림)도 「해지 예약」으로 바뀌게 다시 읽는다 — DB는 취소 API가 이미 고쳤다
+      router.refresh()
     } finally {
       setCancelling(false)
     }

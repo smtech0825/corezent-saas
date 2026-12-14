@@ -3,6 +3,7 @@
  * @설명: 결제 — 구독과 결제 내역을 하나의 통합 표(BillingTable)로 표시.
  *        각 행은 주문 1건이며, 구독이 연결된 주문은 갱신일·구독 취소를 관리 열에 노출한다.
  *        입금 대기(계좌이체) 주문은 상단 안내 패널로 계좌·금액·기한을 재확인할 수 있다.
+ *        그 아래 「지금 이용 중」 요약 상자(UsageSummary — 2026-12-14 수정계획 4-12)가 다음 결제·결제 방법·이용 기간을 보인다.
  */
 
 import { createClient } from '@/lib/supabase/server'
@@ -10,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { CreditCard } from 'lucide-react'
 import Pagination from '@/components/common/Pagination'
 import BillingTable, { type BillingRow } from './BillingTable'
+import UsageSummary from './UsageSummary'
 // PC 한도 판정·허용 tier 목록의 단일 출처 — "더 큰 플랜" 후보 산출에 재사용
 // (대수 비교·목록 판정일 뿐 금액 계산 아님)
 import { hwidLimitForTier, isKnownTier } from '@/app/api/license/_lib_supabase'
@@ -244,6 +246,9 @@ export default async function BillingPage({
           </div>
         </section>
       )}
+
+      {/* 지금 이용 중 — 이용 중인 것이 없으면 그리지 않는다 */}
+      <UsageSummary userId={user.id} />
 
       {/* 통합 결제 표 */}
       <section>
