@@ -12,14 +12,16 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Check, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Download, Sparkles } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildPageMetadata } from '@/lib/seo'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import DynamicIcon from '@/components/DynamicIcon'
 import PublicSectorBanner from '@/components/common/PublicSectorBanner'
-import { CATEGORY_BADGE_PAPER, CATEGORY_LABELS } from '@/lib/products'
+import { CATEGORY_BADGE_PAPER, CATEGORY_LABELS, DOWNLOAD_PRODUCT_SLUG } from '@/lib/products'
+import Button from '@/components/ui/Button'
+import TrialApplyButton from '@/components/common/TrialApplyButton'
 import { formatPrice } from '@/lib/price'
 import { getProductOptions, type OptionRow } from '@/lib/product-options'
 import ProductBuyBar from './ProductBuyBar'
@@ -278,6 +280,18 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                   {tags.map((tag) => (
                     <span key={tag} className="text-xs text-ink-soft border border-rule rounded-full px-3 py-1">{tag}</span>
                   ))}
+                </div>
+              )}
+
+              {/* 설치 파일 받기·무료 체험 신청 — 나란히(2026-12-14 수정계획 2-5). 지니워크에만.
+                  구매는 아래 구매 바가 맡으므로 둘 다 테두리 버튼(구매하기와 겨루지 않게) */}
+              {slug === DOWNLOAD_PRODUCT_SLUG && (
+                <div className="flex flex-wrap items-start gap-3 mb-8">
+                  <Button href="/download" variant="outline" size="md">
+                    <Download size={16} aria-hidden="true" />
+                    설치 파일 받기
+                  </Button>
+                  <TrialApplyButton placement="product" />
                 </div>
               )}
 

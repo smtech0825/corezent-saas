@@ -113,6 +113,7 @@ CoreZent_SaaS/
 │   │   ├── contact/           # 문의 (ContactForm + Wrapper)
 │   │   ├── faq/               # FAQ
 │   │   ├── security/          # ⭐신규 보안·개인정보 안내(신뢰 센터) — DB 미조회 정적 콘텐츠, 문구 근거는 지니워크 마스터 문서
+│   │   ├── download/          # ⭐신규 지니워크 다운로드(2026-12-14) — 화면은 공개, 파일 주소는 로그인 회원만(changelogs 최신판 download_urls.windows). 제품 slug=lib/products DOWNLOAD_PRODUCT_SLUG
 │   │   └── legal/             # 이용약관·개인정보·쿠키 정책
 │   │
 │   ├── components/

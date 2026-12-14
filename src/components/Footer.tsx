@@ -11,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 const footerLinks = {
   제품: [
     { label: '요금', href: '/pricing' },
+    { label: '다운로드', href: '/download' }, // 2026-12-14 수정계획 2-5
   ],
   회사: [
     { label: '회사소개', href: '/about' },
