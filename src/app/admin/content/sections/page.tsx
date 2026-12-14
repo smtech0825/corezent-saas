@@ -17,6 +17,8 @@ export const metadata = { title: '섹션 설정' }
 // 기본 섹션 목록 — label은 코드 값을 정본으로 사용 (DB 값 무시)
 const defaultSections = [
   { name: 'hero',         label: 'Hero',          is_visible: true, order_index: 0 },
+  // 홈 첫 화면 아래 「믿을 근거」 띠(2026-12-14 수정계획 2-11) — 끄면 배포 없이 사라진다
+  { name: 'trust',        label: '믿을 근거 띠',  is_visible: true, order_index: 0 },
   { name: 'product',      label: 'Product',       is_visible: true, order_index: 1 },
   { name: 'how_it_works', label: 'How It Works',  is_visible: true, order_index: 2 },
   { name: 'features',     label: 'Features',      is_visible: true, order_index: 3 },
