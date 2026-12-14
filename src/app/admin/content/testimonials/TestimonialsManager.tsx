@@ -6,6 +6,7 @@
  */
 
 import { useState, useTransition, useRef } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, X, Star, Upload, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
@@ -237,6 +238,7 @@ export default function TestimonialsManager({
   onTogglePublish,
 }: Props) {
   const [items, setItems] = useState<Testimonial[]>(initItems)
+  const confirm = useConfirm()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
@@ -279,7 +281,7 @@ export default function TestimonialsManager({
   }
 
   async function handleDelete(id: string, authorName: string) {
-    if (!confirm(`${authorName}님의 고객 후기를 삭제할까요?\n\n랜딩 페이지에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+    if (!(await confirm({ title: '이 고객 후기를 삭제할까요?', rows: [{ label: '작성자', value: authorName }], body: '랜딩 페이지에서 바로 사라지며 되돌릴 수 없습니다.', action: '후기 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
       const res = await runAdminAction('고객 후기 삭제', () => onDelete(id))

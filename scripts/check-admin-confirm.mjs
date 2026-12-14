@@ -12,17 +12,9 @@ import { fileURLToPath } from 'node:url'
 const SRC = fileURLToPath(new URL('../src/', import.meta.url))
 const DIRS = ['app/admin', 'components/admin']
 
-// 2단계(콘텐츠 삭제)에서 바꿀 곳 + 위험 동작이 아닌 편집기 질문. 바꾸면 여기서도 지운다.
+// 위험 동작이 아닌 편집기 질문만 허용(5-8 2단계로 콘텐츠 삭제까지 모두 공용 확인창).
 const ALLOWED = new Set([
-  'app/admin/content/about/AboutManager.tsx',
-  'app/admin/content/faq/FaqManager.tsx',
-  'app/admin/content/features/FeaturesManager.tsx',
-  'app/admin/content/how-it-works/StepsManager.tsx',
-  'app/admin/content/partners/CasesManager.tsx',
-  'app/admin/content/partners/PartnersManager.tsx',
-  'app/admin/content/testimonials/TestimonialsManager.tsx',
-  'app/admin/products/ChangelogSection.tsx',
-  'components/admin/RichTextEditor.tsx',
+  'components/admin/RichTextEditor.tsx', // 유튜브 자동재생 여부 질문 — 위험 동작이 아님
 ])
 
 /** 폴더 아래 .tsx/.ts 파일을 모두 모은다 */
@@ -65,4 +57,4 @@ if (problems.length) {
   console.error('관리자 확인창 검사 실패:\n' + problems.map((p) => '  - ' + p).join('\n'))
   process.exit(1)
 }
-console.log(`관리자 확인창 검사 통과 (기본 확인창 남은 곳 ${ALLOWED.size}곳은 2단계 대상·편집기 질문)`)
+console.log(`관리자 확인창 검사 통과 (기본 확인창은 편집기 질문 ${ALLOWED.size}곳만)`)

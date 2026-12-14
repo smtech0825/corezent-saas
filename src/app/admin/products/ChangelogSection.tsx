@@ -7,6 +7,7 @@
  */
 
 import { useState, useId } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react'
 import { upsertChangelog, deleteChangelog, type ChangelogContent, type ChangelogFormData } from './changelog-actions'
 import { PLATFORMS } from '@/lib/platforms'
@@ -49,6 +50,7 @@ export default function ChangelogSection({ productId, initialChangelogs }: Props
   // 목록 안에서 여러 벌 그려지므로 이름표 연결용 id는 벌마다 다르게 만든다
   const uid = useId()
   const [changelogs, setChangelogs] = useState<ChangelogEntry[]>(initialChangelogs)
+  const confirm = useConfirm()
   const [mode, setMode] = useState<'list' | 'add' | 'edit'>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<ChangelogFormData>(emptyForm())
@@ -184,7 +186,7 @@ export default function ChangelogSection({ productId, initialChangelogs }: Props
 
   // ─── 삭제 ─────────────────────────────────────────────────────
   async function handleDelete(id: string, version: string) {
-    if (!confirm(`버전 ${version}의 변경 이력을 삭제할까요?\n\n다운로드 링크까지 함께 사라지며 되돌릴 수 없습니다.`)) return
+    if (!(await confirm({ title: '이 버전의 변경 이력을 삭제할까요?', rows: [{ label: '버전', value: version }], body: '다운로드 링크까지 함께 사라지며 되돌릴 수 없습니다.', action: '변경 이력 삭제', danger: true }))) return
     setDeletingId(id)
     try {
       const result = await deleteChangelog(id)
