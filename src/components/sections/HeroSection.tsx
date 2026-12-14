@@ -68,10 +68,12 @@ export default function HeroSection({ content }: Props) {
 
   return (
     <section id="hero" className="border-b border-rule">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16 sm:pb-24 flex flex-col items-center text-center">
+      {/* 휴대폰(sm 미만)만 여백 다섯 곳을 줄여 첫 버튼을 48px 올린다 — 버튼이 화면 아래 끝에 걸리던 문제(2026-12-14 수정계획 2-2).
+          pt-6·mb-8·mb-3·mt-4·mt-6이 그 다섯 곳이고, sm 이상은 예전 값 그대로라 PC는 바뀌지 않는다 */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-12 pb-16 sm:pb-24 flex flex-col items-center text-center">
 
         {/* 문서 정보 + 결재란 — 중앙 배치 (2026-12-10 승인 시안 A안 : 정돈된 손서명) */}
-        <div className="flex flex-col items-center gap-3.5 mb-12 sm:mb-14 animate-fade-up">
+        <div className="flex flex-col items-center gap-3.5 mb-8 sm:mb-14 animate-fade-up">
           {/* 문서번호·시행일자 — 본문 글씨, 숫자 폭 고정, 가는 세로선으로 구분 */}
           <dl className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 font-sans text-[13px] tabular-nums">
             <div className="flex items-center gap-2">
@@ -134,7 +136,7 @@ export default function HeroSection({ content }: Props) {
         {/* 제목 서식 — 중앙 정렬 */}
         <div className="flex flex-col items-center animate-fade-up" style={{ animationDelay: '0.1s' }}>
           {/* 제품 소개 한 줄 — 14px는 너무 작다는 대표님 지적(2026-12-10)으로 휴대폰 16px·PC 18px(본문 설명과 같은 크기) */}
-          <p className="mb-4 font-sans text-base sm:text-lg font-semibold text-pen break-keep">{c.badge}</p>
+          <p className="mb-3 sm:mb-4 font-sans text-base sm:text-lg font-semibold text-pen break-keep">{c.badge}</p>
           <FieldLabel>제목</FieldLabel>
           {/* 밑줄 간격은 글자 크기에 비례(0.22em) — 고정 8px일 때 PC 큰 글씨에서 획이 밑줄에 닿았다.
               1024px 미만에선 둘째 줄이 다시 꺾여 밑줄이 아랫줄 글자에 붙으므로 줄 간격도 넓힌다. */}
@@ -145,13 +147,13 @@ export default function HeroSection({ content }: Props) {
               {c.headline2}
             </span>
           </h1>
-          <p className="mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-soft break-keep">
+          <p className="mt-4 sm:mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-soft break-keep">
             {c.subtext}
           </p>
         </div>
 
         {/* CTA */}
-        <div className="mt-9 flex flex-col sm:flex-row justify-center gap-3 animate-fade-up" style={{ animationDelay: '0.2s' }}>
+        <div className="mt-6 sm:mt-9 flex flex-col sm:flex-row justify-center gap-3 animate-fade-up" style={{ animationDelay: '0.2s' }}>
           <Button href={c.cta1_href ?? '#'} size="lg">{c.cta1_text}</Button>
           <Button href={c.cta2_href ?? '#'} variant="outline" size="lg">{c.cta2_text}</Button>
         </div>
