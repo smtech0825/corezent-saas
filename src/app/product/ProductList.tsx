@@ -11,8 +11,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Sparkles, Clock, Eye } from 'lucide-react'
-import { CATEGORY_BADGE_PAPER, CATEGORY_LABELS, PRODUCT_BADGE_COLORS_PAPER } from '@/lib/products'
+import { Sparkles, Clock, Eye, Download } from 'lucide-react'
+import { CATEGORY_BADGE_PAPER, CATEGORY_LABELS, PRODUCT_BADGE_COLORS_PAPER, DOWNLOAD_PRODUCT_SLUG } from '@/lib/products'
 import { formatPrice } from '@/lib/price'
 import ProcurementBadge from '@/components/common/ProcurementBadge'
 
@@ -240,6 +240,17 @@ export default function ProductList({ products }: Props) {
                       <Eye size={14} />
                       자세히 보기
                     </Link>
+                    {/* 다운로드 — 「자세히 보기」와 같은 모양, 색만 초록(내려받기 뜻). 지니워크 카드에만
+                        (2026-12-14 대표님 지시). 받는 곳은 /download — 파일은 로그인 회원만 */}
+                    {product.slug === DOWNLOAD_PRODUCT_SLUG && (
+                      <Link
+                        href="/download"
+                        className="mt-2 w-full inline-flex items-center justify-center gap-2 bg-ok text-white font-semibold py-3 rounded-md text-sm hover:brightness-95 transition-all duration-200"
+                      >
+                        <Download size={14} />
+                        다운로드
+                      </Link>
+                    )}
                   </div>
                 ) : (
                   <div className="mt-auto mb-4">

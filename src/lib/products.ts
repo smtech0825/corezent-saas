@@ -26,6 +26,10 @@ export interface Product {
 }
 
 /** 카테고리 탭 표시 레이블 */
+/** 다운로드 화면(/download)이 안내하는 제품 — 사이트가 지니워크 단일 제품이다(2026-12-09 전환).
+ *  상품 상세의 [설치 파일 받기]·[무료 체험 신청]도 이 제품에만 붙는다(2026-12-14 수정계획 2-5) */
+export const DOWNLOAD_PRODUCT_SLUG = 'geniework'
+
 export const FILTER_LABELS: Record<FilterCategory, string> = {
   all: '전체',
   'chrome-extension': '크롬 확장 프로그램',
