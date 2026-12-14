@@ -200,7 +200,8 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
           <EmptyState message={q ? '검색 결과가 없습니다.' : '사용자가 없습니다.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
+            <table className="w-full text-sm table-cards">
               <thead>
                 <tr className="border-b border-rule">
                   <th className="text-left px-5 py-3 text-xs text-ink-faint font-medium">사용자</th>
@@ -217,7 +218,7 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
                     <tr className="border-b border-rule/50 hover:bg-paper-shade transition-colors">
 
                       {/* 아바타 + 이름 */}
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 card-title">
                         <div className="flex items-center gap-3">
                           {/* 이름 기반 자동 색(공용 InitialAvatar). 탈퇴 회원은 상태 정보라 위험색 유지 */}
                           <InitialAvatar name={u.name} fallbackText={u.email} inactive={u.status === 'inactive'} />
@@ -231,7 +232,7 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
                       </td>
 
                       {/* 이메일 + Status 배지 */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" data-label="메일 · 상태">
                         <div className="flex flex-col gap-1.5">
                           <span className="text-ink-soft text-xs truncate max-w-[160px]">{u.email}</span>
                           <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full w-fit border ${
@@ -251,12 +252,12 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
                       </td>
 
                       {/* 가입일 */}
-                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap hidden lg:table-cell">
+                      <td className="px-4 py-3 text-ink-faint whitespace-nowrap hidden lg:table-cell" data-label="가입일">
                         {fmtDate(u.created_at)}
                       </td>
 
                       {/* 액션 버튼 */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" data-label="작업">
                         <div className="flex items-center justify-end gap-1">
                           {/* 사용자 상세 */}
                           <Link

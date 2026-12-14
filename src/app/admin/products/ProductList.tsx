@@ -205,7 +205,8 @@ export default function ProductList({ products: initial, onDelete }: Props) {
 
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
+          <table className="w-full text-sm table-cards">
             <thead>
               <tr className="border-b border-rule">
                 <th className="text-left px-3 py-3 text-xs text-ink-faint font-medium w-16">순서</th>
@@ -221,8 +222,8 @@ export default function ProductList({ products: initial, onDelete }: Props) {
               {items.map((p, idx) => (
                 <tr key={p.id} className="border-b border-rule hover:bg-paper-shade transition-colors">
                   {/* 순서 변경 화살표 */}
-                  <td className="px-3 py-4">
-                    <div className="flex flex-col items-center gap-0.5">
+                  <td className="px-3 py-4" data-label="순서">
+                    <div className="flex flex-row sm:flex-col items-center gap-0.5">
                       <button
                         onClick={() => swap(idx, idx - 1)}
                         disabled={idx === 0 || busy}
@@ -245,25 +246,25 @@ export default function ProductList({ products: initial, onDelete }: Props) {
                     </div>
                   </td>
 
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-4 card-title">
                     <p className="font-semibold text-ink">{p.name}</p>
                     <p className="text-xs text-ink-faint mt-0.5">{p.tagline}</p>
                   </td>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-4" data-label="카테고리">
                     <span className={`text-xs font-medium px-2 py-1 rounded-full ${categoryColors[p.category] ?? 'text-ink-soft bg-paper-shade'}`}>
                       {p.category}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-ink-soft">{p.monthlyLabel}</td>
-                  <td className="px-4 py-4 text-ink-soft">{p.annualLabel}</td>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-4 text-ink-soft" data-label="월간">{p.monthlyLabel}</td>
+                  <td className="px-4 py-4 text-ink-soft" data-label="연간">{p.annualLabel}</td>
+                  <td className="px-4 py-4" data-label="상태">
                     <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
                       p.is_active ? 'text-ok bg-ok-soft' : 'text-ink-soft bg-paper-shade'
                     }`}>
                       {p.is_active ? '활성' : '비활성'}
                     </span>
                   </td>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-4" data-label="작업">
                     <div className="flex items-center gap-1">
                       <Link
                         href={`/admin/products/${p.id}/edit`}

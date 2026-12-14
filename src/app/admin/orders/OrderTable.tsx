@@ -305,7 +305,8 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
+              <table className="w-full text-sm table-cards">
                 <thead>
                   <tr className="border-b border-rule">
                     <th className="text-left px-6 py-3 text-xs text-ink-faint font-medium">주문 ID</th>
@@ -329,27 +330,29 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
                         onClick={() => router.push(`/admin/orders/${o.id}`)}
                         className="border-b border-rule/50 hover:bg-paper-shade transition-colors cursor-pointer"
                       >
-                        <td className="px-6 py-3">
+                        <td className="px-6 py-3" data-label="주문 ID">
                           <span className="font-mono text-xs text-ink-soft">#{o.shortId}</span>
                         </td>
-                        <td className="px-4 py-3 max-w-[200px]">
+                        <td className="px-4 py-3 max-w-[200px] card-title">
                           {o.name && <div className="text-ink font-medium truncate">{o.name}</div>}
                           <div className="text-ink-soft text-xs truncate">{o.email}</div>
                         </td>
-                        <td className="px-4 py-3 max-w-[180px]">
-                          <div className="text-ink truncate">{o.productName || '—'}</div>
-                          {o.option && <div className="text-mark text-xs truncate">{o.option}</div>}
+                        <td className="px-4 py-3 max-w-[180px]" data-label="상품 · 옵션">
+                          <div>
+                            <div className="text-ink truncate">{o.productName || '—'}</div>
+                            {o.option && <div className="text-mark text-xs truncate">{o.option}</div>}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 text-ink font-medium tabular-nums">
+                        <td className="px-4 py-3 text-ink font-medium tabular-nums" data-label="금액">
                           {formatMoney(o.amount, o.currency)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3" data-label="상태">
                           <span className={`text-xs font-semibold px-2 py-1 rounded-full ${badge.cls}`}>
                             {badge.label}
                           </span>
                         </td>
                         {/* 결제방법 — 계좌이체 입금 대기 행에는 [결제 확인] 버튼 + 발급 방식 안내(지니워크=자동) */}
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-4 py-3" data-label="결제방법" onClick={(e) => e.stopPropagation()}>
                           {isBank ? (
                             <div className="flex flex-col gap-1.5 items-start">
                               <span className="text-xs font-semibold px-2 py-1 rounded-full text-info bg-info-soft whitespace-nowrap">계좌이체</span>
@@ -371,7 +374,7 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
                             <span className="text-xs text-ink-faint whitespace-nowrap">신용카드</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3" data-label="결제 주기">
                           {o.period ? (
                             <span className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${
                               o.period === 'annual'
@@ -384,8 +387,8 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
                             <span className="text-ink-faint">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-ink-faint whitespace-nowrap">{fmtDateTime(o.created_at)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-ink-faint whitespace-nowrap" data-label="날짜">{fmtDateTime(o.created_at)}</td>
+                        <td className="px-4 py-3" data-label="만료일">
                           {o.expires_at ? (
                             <span className="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap text-caution bg-caution-soft border border-caution/20">
                               {fmtDate(o.expires_at)}
