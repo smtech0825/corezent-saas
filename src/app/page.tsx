@@ -7,6 +7,8 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 // Hero는 즉시 표시 필요 — 정적 import 유지
 import HeroSection from '@/components/sections/HeroSection'
+// 첫 화면 바로 아래 믿을 근거 띠(수정계획 2-11) — 작아서 Hero와 함께 정적 import
+import TrustStrip from '@/components/sections/TrustStrip'
 // 타입만 import (런타임 코드 없음)
 import type { PricingSectionProduct } from '@/components/sections/PricingSection'
 import { lowestPriceRow } from '@/lib/product-pricing'
@@ -57,6 +59,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // 섹션 기본 설정 (DB에 없을 경우 fallback)
 const defaultSections = [
   { name: 'hero',         is_visible: true, order_index: 0 },
+  // 믿을 근거 띠 — DB에 행이 없으면 Hero 바로 다음(같은 0, 정렬이 배열 순서를 지킨다)
+  { name: 'trust',        is_visible: true, order_index: 0 },
   { name: 'product',      is_visible: true, order_index: 1 },
   { name: 'how_it_works', is_visible: true, order_index: 2 },
   { name: 'features',     is_visible: true, order_index: 3 },
@@ -201,6 +205,12 @@ export default async function HomePage() {
   // 섹션 이름 → 컴포넌트 매핑
   const sectionMap: Record<string, React.ReactNode> = {
     hero:         <HeroSection content={heroContent} />,
+    // 조달청 번호는 홈 대표 제품 것을 우선, 없으면 번호가 있는 아무 활성 상품 것(상품 배지와 같은 출처)
+    trust:        <TrustStrip procurementItemNo={
+      featuredProducts.find((p) => p.procurementItemNumber)?.procurementItemNumber
+      ?? allPricingProducts.find((p) => p.procurementItemNumber)?.procurementItemNumber
+      ?? null
+    } />,
     product:      <ProductSection />,
     how_it_works: <HowItWorksSection steps={steps.length > 0 ? steps : undefined} />,
     features:     <FeaturesSection features={features.length > 0 ? features : undefined} />,
