@@ -20,6 +20,9 @@ import { keyState, kstEndOfDayIso, KEY_STATE_VIEW, TEST_KEY_PREFIX } from '@/app
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/app/admin/gw-keys/_lib/formUi'
 import { searchOrgs } from '@/app/admin/gw-keys/search-actions'
 import { ORG_STATUS_OPTIONS, ORG_STATUS_VIEW, type OrgRow } from './_lib/orgRow'
+import { orgFilters, parseOrgFilter } from './_lib/orgQuery'
+import ListCsvButton from '@/app/admin/_components/ListCsvButton'
+import { exportOrgsCsv } from '@/app/admin/gw-keys/csv-actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: '기관 계약' }
@@ -40,21 +43,6 @@ const WARN_BADGE = `${BADGE} text-caution bg-caution-soft border border-caution/
 const TH = 'text-left px-3 py-2.5 text-xs text-ink-faint font-medium whitespace-nowrap'
 const TD = 'px-3 py-2.5 whitespace-nowrap text-ink-soft'
 
-/**
- * @함수명: orgFilters
- * @설명: 상태·검색어 조건을 건 기관 표 조회를 만듭니다(목록·시험 키 수 세기 공용).
- */
-function orgFilters(gw: NonNullable<ReturnType<typeof gwClient>>, select: string, head: boolean, status: string, like: string) {
-  let query = gw.from('gw_org_licenses').select(select, { count: 'exact', head })
-  if (status) query = query.eq('status', status)
-  if (like) {
-    query = query.or(
-      `org_name.ilike.%${like}%,license_key.ilike.%${like}%,contact_email.ilike.%${like}%,contact_name.ilike.%${like}%,biz_reg_no.ilike.%${like}%`,
-    )
-  }
-  return query
-}
-
 /** 기관 라이선스 목록 화면 — 주소의 검색·필터·쪽 번호로 서버에서 읽어 그린다 */
 export default async function GwOrgsPage({
   searchParams,
@@ -65,11 +53,8 @@ export default async function GwOrgsPage({
 
   const sp = await searchParams
   const page = parsePageParam(sp.page)
-  const status = STATUS_OPTIONS.some((o) => o.value === first(sp.status)) ? first(sp.status) : ''
-  const showTest = first(sp.test) === '1'
-  // 주소·입력칸에는 입력한 글자 그대로(q), DB에는 이스케이프한 값(like) — 개인 라이선스 목록과 같은 규칙
-  const q = first(sp.q).trim().slice(0, 80)
-  const like = q.replace(/[,()*"]/g, ' ').replace(/[\\%_]/g, (m) => `\\${m}`).trim()
+  // 조건 검사·검색어 이스케이프는 CSV 내보내기와 같은 함수 한 곳(_lib/orgQuery)
+  const { status, q, like, showTest } = parseOrgFilter({ status: first(sp.status), q: first(sp.q), test: first(sp.test) })
 
   const params = { status, test: showTest ? '1' : '', q, page: String(page) }
   const makeHref = (patch: Record<string, string>) => makeListHref(BASE_PATH, params, patch)
@@ -129,6 +114,20 @@ export default async function GwOrgsPage({
             찾기
           </button>
         </form>
+        {/* CSV — 지금 화면 조건 그대로(수정계획 5-11). 담당자 연락처는 넣지 않는다 */}
+        {!failed && total > 0 && (
+          <ListCsvButton
+            title="기관 계약 목록을 CSV로 내보낼까요?"
+            rows={[
+              { label: '대상', value: `${hasFilter ? '지금 화면 조건에 맞는' : '전체'} ${total.toLocaleString('ko-KR')}곳${showTest ? '(시험 키 포함)' : ''}` },
+              { label: '칸', value: '기관명·상태·PC 수·계약 시작일·계약 종료일' },
+            ]}
+            body="담당자 이름·메일·전화는 넣지 않습니다. 누가 언제 내보냈는지 기록이 남습니다."
+            filename="geniework-orgs"
+            unit="곳을"
+            run={exportOrgsCsv.bind(null, { status, q, test: showTest ? '1' : '' })}
+          />
+        )}
       </div>
 
       {/* 시험 키는 기본으로 숨긴다 — 숨긴 수와 보기 링크를 늘 띄운다(조건에 맞는 시험 키가 있을 때) */}

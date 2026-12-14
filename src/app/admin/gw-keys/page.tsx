@@ -15,11 +15,13 @@ import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import Pagination from '@/components/common/Pagination'
 import { FilterPills, makeListHref, firstParam as first } from '@/app/admin/_components/ListFilterParts'
-import { gwClient, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow, type GwClient } from './_lib/gwDb'
+import { gwClient, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow } from './_lib/gwDb'
+import { filteredKeys, parseKeyFilter, TEST_LIKE, type ListFilter } from './_lib/keyQuery'
 import {
-  keyState, keyKind, kstYmd, kstToday, kstMonthRange, tierPcCount, KEY_STATE_VIEW, KEY_KIND_LABEL, SOON_DAYS,
-  TEST_KEY_PREFIX, PURCHASE_SOURCES, TRIAL_SOURCES,
+  keyState, keyKind, kstYmd, kstToday, tierPcCount, KEY_STATE_VIEW, KEY_KIND_LABEL, SOON_DAYS, TEST_KEY_PREFIX,
 } from './_lib/keyRules'
+import ListCsvButton from '@/app/admin/_components/ListCsvButton'
+import { exportKeysCsv } from './csv-actions'
 import { BTN_PRIMARY } from './_lib/formUi'
 import { searchKeys } from './search-actions'
 
@@ -36,39 +38,6 @@ const KIND_OPTIONS = [
   { value: 'purchase', label: KEY_KIND_LABEL.purchase },
   { value: 'manual', label: KEY_KIND_LABEL.manual },
 ]
-/** 직접 발급 = 구매·체험 출처가 아닌 것(출처가 비어 있는 줄 포함) — PostgREST or 조건 */
-const MANUAL_OR = `source.is.null,source.not.in.(${[...PURCHASE_SOURCES, ...TRIAL_SOURCES].map((s) => `"${s}"`).join(',')})`
-const TEST_LIKE = `${TEST_KEY_PREFIX}%`
-
-/** 목록 필터 값 */
-interface ListFilter { kind: string; state: string; month: string; like: string }
-
-/**
- * @함수명: filteredKeys
- * @설명: 구분·상태·발급 월·검색어 조건을 건 license_keys 조회를 만듭니다(목록·시험 키 수 세기 공용).
- *        구분 필터는 기관 표가 붙어 있어야 걸리므로 select에 gw_org_licenses가 꼭 들어가야 한다.
- */
-function filteredKeys(gw: GwClient, select: string, head: boolean, f: ListFilter) {
-  let query = gw.from('license_keys').select(select, { count: 'exact', head })
-  if (f.kind === 'org') query = query.not('gw_org_licenses', 'is', null)
-  if (f.kind === 'trial') query = query.is('gw_org_licenses', null).in('source', [...TRIAL_SOURCES])
-  if (f.kind === 'purchase') query = query.is('gw_org_licenses', null).in('source', [...PURCHASE_SOURCES])
-  if (f.kind === 'manual') query = query.is('gw_org_licenses', null).or(MANUAL_OR)
-
-  const now = new Date()
-  const nowIso = now.toISOString()
-  const soonIso = new Date(now.getTime() + SOON_DAYS * 86_400_000).toISOString()
-  if (f.state === 'stopped') query = query.eq('is_active', false)
-  if (f.state === 'expired') query = query.eq('is_active', true).lt('expires_at', nowIso)
-  if (f.state === 'soon') query = query.eq('is_active', true).gte('expires_at', nowIso).lt('expires_at', soonIso)
-  if (f.state === 'active') query = query.eq('is_active', true).or(`expires_at.is.null,expires_at.gte."${soonIso}"`)
-
-  const range = kstMonthRange(f.month)
-  if (range) query = query.gte('issued_at', range.from).lt('issued_at', range.to)
-  if (f.like) query = query.or(`license_key.ilike.%${f.like}%,buyer_email.ilike.%${f.like}%`)
-  return query
-}
-
 /** 발급 월 이름 — 올해는 「12월」, 다른 해는 「2025년 12월」 */
 function monthLabel(month: string, thisYear: string): string {
   const [y, m] = month.split('-')
@@ -100,15 +69,10 @@ export default async function GwKeysPage({
 
   const sp = await searchParams
   const page = parsePageParam(sp.page)
-  const kind = KIND_OPTIONS.some((o) => o.value === first(sp.kind)) ? first(sp.kind) : ''
-  const state = STATE_OPTIONS.some((o) => o.value === first(sp.state)) ? first(sp.state) : ''
-  const month = kstMonthRange(first(sp.month)) ? first(sp.month) : ''
-  const showTest = first(sp.test) === '1'
-  // 검색어 — 주소·입력칸에는 입력한 글자 그대로(q), DB에는 이스케이프한 값(like)을 쓴다.
-  // 둘을 나누지 않으면 쪽을 넘길 때마다 역슬래시가 겹쳐 쌓인다.
-  // or() 구분자(콤마·괄호·따옴표·*)는 공백으로, LIKE 와일드카드(% _ \)는 글자 그대로 찾게 이스케이프한다.
-  const q = first(sp.q).trim().slice(0, 80)
-  const like = q.replace(/[,()*"]/g, ' ').replace(/[\\%_]/g, (m) => `\\${m}`).trim()
+  // 조건 검사·검색어 이스케이프는 CSV 내보내기와 같은 함수 한 곳(_lib/keyQuery)
+  const { kind, state, month, q, like, showTest } = parseKeyFilter({
+    kind: first(sp.kind), state: first(sp.state), month: first(sp.month), q: first(sp.q), test: first(sp.test),
+  })
 
   const params = { kind, state, month, test: showTest ? '1' : '', q, page: String(page) }
   const makeHref = (patch: Record<string, string>) => makeListHref(BASE_PATH, params, patch)
@@ -181,6 +145,20 @@ export default async function GwKeysPage({
             찾기
           </button>
         </form>
+        {/* CSV — 지금 화면 조건 그대로(수정계획 5-11). 키는 앞 8자만 */}
+        {!failed && total > 0 && (
+          <ListCsvButton
+            title="키 목록을 CSV로 내보낼까요?"
+            rows={[
+              { label: '대상', value: `${hasFilter ? '지금 화면 조건에 맞는' : '전체'} ${total.toLocaleString('ko-KR')}개${showTest ? '(시험 키 포함)' : ''}` },
+              { label: '칸', value: '키 앞 8자·상태·구분·구매자 메일·만료일·등록 PC·발급일' },
+            ]}
+            body="키는 앞 8자만 들어갑니다(키 전체는 앱 인증에 쓰는 비밀값). 구매자 메일이 담긴 파일이니 보관·삭제에 유의해 주세요. 누가 언제 내보냈는지 기록이 남습니다."
+            filename="geniework-keys"
+            unit="개를"
+            run={exportKeysCsv.bind(null, { kind, state, month, q, test: showTest ? '1' : '' })}
+          />
+        )}
       </div>
 
       {/* 시험 키는 기본으로 숨긴다 — 숨긴 수와 보기 링크를 늘 띄운다(조건에 맞는 시험 키가 있을 때) */}
