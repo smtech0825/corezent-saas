@@ -1,6 +1,8 @@
 /**
  * @파일: admin/support/page.tsx
  * @설명: 관리자 지원 티켓 목록 — 상태별 필터, 서버사이드 페이지네이션 (10개/페이지)
+ *        검색(?q= 제목·회원 메일)과 「손님 답장 대기」 배지(수정계획 5-6): 열림·답변됨 중 관리자 답변이 있고
+ *        마지막 글이 손님 것인 문의 — 개요 「회원 문의 답변 대기」와 같은 기준(TodoCards). DB 변경 없음.
  */
 
 import Link from 'next/link'
@@ -11,6 +13,8 @@ import EmptyState from '@/components/common/EmptyState'
 import { parsePageParam } from '@/lib/validate'
 import { supportCategoryLabel, supportPriorityLabel, supportStatusLabel } from '@/lib/support-categories'
 import { requireAdminPage } from '@/lib/require-admin'
+import { makeListHref, firstParam } from '../_components/ListFilterParts'
+import { toLike } from '../gw-keys/_lib/keyQuery'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,14 +42,30 @@ const priorityColors: Record<string, string> = {
 export default async function SupportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string }>
+  searchParams: Promise<{ status?: string | string[]; page?: string | string[]; q?: string | string[] }>
 }) {
   await requireAdminPage()
-  const { status, page: pageStr } = await searchParams
-  const page = parsePageParam(pageStr)
+  const sp = await searchParams
+  const status = firstParam(sp.status) || undefined
+  const page = parsePageParam(firstParam(sp.page))
   const offset = (page - 1) * PAGE_SIZE
+  const q = firstParam(sp.q).trim().slice(0, 80)
+  const like = toLike(q)
 
   const adminClient = createAdminClient()
+
+  // 회원 메일 — 목록 표시와 메일 검색에 함께 쓴다
+  let emailMap: Map<string, string> = new Map()
+  try {
+    const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    emailMap = new Map(authUsers.map((u) => [u.id, u.email ?? '']))
+  } catch { /* 무시 — 메일 칸만 비고 제목 검색은 그대로 */ }
+  // 검색: 제목 또는 메일이 맞는 회원의 문의
+  const qLower = q.toLowerCase()
+  const mailIds = q ? [...emailMap].filter(([, e]) => e.toLowerCase().includes(qLower)).map(([id]) => id).slice(0, 200) : []
+  const searchOr = like
+    ? [`subject.ilike.%${like}%`, ...(mailIds.length ? [`user_id.in.(${mailIds.join(',')})`] : [])].join(',')
+    : ''
 
   /** 목록 행 공통 형태 — category는 062 적용 전이면 빠질 수 있어 선택 필드 */
   type TicketRow = {
@@ -69,6 +89,7 @@ export default async function SupportPage({
         .order('created_at', { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1)
       if (status && status !== 'all') query = query.eq('status', status)
+      if (searchOr) query = query.or(searchOr)
       return query
     }
     let query = adminClient
@@ -77,6 +98,7 @@ export default async function SupportPage({
       .order('created_at', { ascending: false })
       .range(offset, offset + PAGE_SIZE - 1)
     if (status && status !== 'all') query = query.eq('status', status)
+    if (searchOr) query = query.or(searchOr)
     return query
   }
 
@@ -85,11 +107,22 @@ export default async function SupportPage({
   const tickets = (res.data ?? []) as TicketRow[]
   const total = res.count
 
-  let emailMap: Map<string, string> = new Map()
-  try {
-    const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    emailMap = new Map(authUsers.map((u) => [u.id, u.email ?? '']))
-  } catch { /* 무시 */ }
+  // 손님 답장 대기 — 이 쪽의 열림·답변됨 문의만 글 기록을 읽어 판단한다(읽기 실패면 배지만 안 붙는다)
+  const waiting = new Set<string>()
+  const liveIds = tickets.filter((t) => t.status === 'open' || t.status === 'answered').map((t) => t.id)
+  if (liveIds.length > 0) {
+    const { data: replies } = await adminClient
+      .from('support_replies').select('ticket_id, is_admin, created_at')
+      .in('ticket_id', liveIds).order('created_at', { ascending: false })
+    const last = new Map<string, boolean>()
+    const answeredOnce = new Set<string>()
+    for (const r of replies ?? []) {
+      const id = r.ticket_id as string
+      if (!last.has(id)) last.set(id, Boolean(r.is_admin))
+      if (r.is_admin) answeredOnce.add(id)
+    }
+    for (const [id, isAdmin] of last) if (!isAdmin && answeredOnce.has(id)) waiting.add(id)
+  }
 
   const list = tickets.map((t) => ({
     ...t,
@@ -108,7 +141,7 @@ export default async function SupportPage({
   const activeTab = status ?? 'all'
 
   function buildHref(p: number) {
-    return `/admin/support?status=${activeTab}&page=${p}`
+    return makeListHref('/admin/support', { status: activeTab, q }, { page: String(p) })
   }
 
   return (
@@ -120,13 +153,14 @@ export default async function SupportPage({
         </p>
       </div>
 
-      {/* 상태 탭 필터 */}
+      {/* 상태 탭 필터 + 검색 */}
+      <div className="flex flex-wrap items-center gap-3">
       <div className="overflow-x-auto -mx-1 px-1">
       <div className="flex gap-1 border border-rule bg-paper-raised rounded-xl p-1 w-max min-w-full sm:w-fit sm:min-w-0">
         {tabs.map((tab) => (
           <Link
             key={tab.value}
-            href={`/admin/support?status=${tab.value}&page=1`}
+            href={makeListHref('/admin/support', { status: tab.value, q }, { page: '1' })}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               activeTab === tab.value
                 ? 'bg-mark/10 text-mark'
@@ -138,10 +172,20 @@ export default async function SupportPage({
         ))}
       </div>
       </div>
+      <form action="/admin/support" className="flex items-center gap-1.5">
+        <input type="hidden" name="status" value={activeTab} />
+        <input type="search" name="q" defaultValue={q} placeholder="제목·회원 메일 검색" aria-label="회원 문의 검색"
+          className="w-52 bg-paper border border-rule rounded-full px-3 py-1 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-mark" />
+        <button type="submit"
+          className="px-2.5 py-1 rounded-full text-xs border border-rule text-ink-soft hover:text-ink hover:border-mark/40 transition-colors cursor-pointer">
+          찾기
+        </button>
+      </form>
+      </div>
 
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
         {list.length === 0 ? (
-          <EmptyState message="티켓이 없습니다." />
+          <EmptyState message={q ? '조건에 맞는 문의가 없습니다.' : '티켓이 없습니다.'} />
         ) : (
           <div className="overflow-x-auto">
             {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
@@ -174,6 +218,9 @@ export default async function SupportPage({
                         )}
                         {t.subject}
                       </span>
+                      {waiting.has(t.id) && (
+                        <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full text-danger bg-danger-soft whitespace-nowrap">손님 답장 대기</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-ink-soft truncate max-w-[160px]" data-label="사용자">{t.email}</td>
                     <td className="px-4 py-3 text-xs text-ink-soft whitespace-nowrap" data-label="유형">{supportCategoryLabel(t.category)}</td>
