@@ -28,6 +28,8 @@ interface Props {
   headingLevel?: 'h1' | 'h2'
   /** true면 목록 위에 검색칸을 둔다(/faq 화면). 기본 false — 홈 섹션은 그대로 */
   searchable?: boolean
+  /** 주면 목록 아래에 「질문 전체 보기」 링크를 둔다(요금 화면처럼 일부 질문만 보일 때 — 2026-12-14 수정계획 2-12) */
+  moreHref?: string
 }
 
 /**
@@ -62,7 +64,7 @@ function toSearchTerms(query: string): string[] {
   return query.split(/\s+/).map(normalize).filter(Boolean)
 }
 
-export default function FAQSection({ faqs, headingLevel = 'h2', searchable = false }: Props) {
+export default function FAQSection({ faqs, headingLevel = 'h2', searchable = false, moreHref }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
 
@@ -149,6 +151,14 @@ export default function FAQSection({ faqs, headingLevel = 'h2', searchable = fal
               )
             })}
           </div>
+        )}
+
+        {moreHref && (
+          <p className="mt-6 text-center text-sm">
+            <Link href={moreHref} className="font-semibold text-pen underline underline-offset-2 hover:text-pen-dark">
+              질문 전체 보기
+            </Link>
+          </p>
         )}
       </Container>
     </section>
