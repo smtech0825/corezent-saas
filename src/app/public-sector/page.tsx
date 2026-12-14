@@ -5,6 +5,10 @@
  *        옵션이 늘거나 금액이 바뀌면 이 페이지도 자동으로 따라간다.
  *        조달청 등록번호는 products 컬럼(054)에서 읽고 — 상품 배지와 같은 단일 출처 —
  *        등록번호를 가진 상품이 하나도 없으면 그 블록을 통째로 숨긴다.
+ *        칸 순서(2026-12-14 수정계획 2-13, 담당자가 보는 순서 — 지운 칸 없이 옮기기만):
+ *        도입 근거(조달청·창업기업·서류) → 활용 사례(업무별 쓰임새 예시) → 도입 조건(사용 환경·보안·대수별 요금)
+ *        → 구매 절차(+법령·세금계산서) → 기관용 질문 → 견적 요청.
+ *        「도입 기관」 칸은 공개 허락받은 기관이 생기면 활용 사례 앞에 넣는다(지금은 없음 → 칸 없음).
  */
 
 import type { Metadata } from 'next'
@@ -18,6 +22,21 @@ import Section, { SectionHeader } from '@/components/ui/Section'
 import QuoteForm from './QuoteForm'
 import CertificateDocs from '@/components/common/CertificateDocs'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
+import FAQSection from '@/components/sections/FAQSection'
+import { renderRichHtml } from '@/lib/sanitize-html'
+import UseCases from './UseCases'
+import PurchaseSteps from './PurchaseSteps'
+
+/**
+ * 기관용 질문 — 관리자 FAQ(front_faqs)에 이미 게시된 것을 id로 골라 이 순서대로 보인다.
+ * 답은 관리자에서 고치면 그대로 따라오고, 게시를 끄면 여기서도 빠진다.
+ */
+const ORG_FAQ_IDS = [
+  '9033c155-dd5c-4f29-b0aa-49eafcc9eeea', // 내부망(폐쇄망)에서도 쓸 수 있나요?
+  '0a81283f-9fae-45b3-a38b-8b57993dd076', // 자료가 외부로 나가나요? 감사에서 문제되지 않나요?
+  'e2def2e5-ff0a-43ac-aebc-d9e79fd188b7', // 몇 대까지 쓸 수 있나요?
+  'c2a7e1f0-3b1d-4f6a-9a21-38a0e00000f4', // 세금계산서를 받을 수 있나요?
+]
 
 // 매 요청마다 서버가 다시 그리면 한 번에 1.6~2.4초를 쓴다(운영 실측).
 // 관리자가 고친 내용이 늦게 보이면 안 되므로 60초로 짧게 잡는다 —
@@ -32,27 +51,10 @@ export const metadata: Metadata = buildPageMetadata({
     '공공기관 담당자를 위한 지니워크 도입·계약 정보. 수의계약 근거 법령, 창업기업 우선구매, 견적서·세금계산서 안내.',
 })
 
-/**
- * 수의계약 근거 법령 — 조문과 금액 한도는 법령에 고정된 값이라 코드 상수로 둔다.
- * 화면에 흩어 놓지 않고 이 한 곳에서만 정의하고, 표는 이 배열을 그대로 그린다.
- */
-const NEGOTIATED_CONTRACT_BASIS: { scope: string; law: string; limit: string }[] = [
-  {
-    scope: '국가기관·공공기관',
-    law: '「국가를 당사자로 하는 계약에 관한 법률 시행령」 제26조제1항제5호가목',
-    limit: '추정가격 5천만원 이하의 물품 제조·구매 및 용역 계약',
-  },
-  {
-    scope: '지방자치단체',
-    law: '「지방자치단체를 당사자로 하는 계약에 관한 법률 시행령」 제25조제1항제5호',
-    limit: '추정가격 2천만원 이하의 물품 제조·구매 계약',
-  },
-]
-
 export default async function PublicSectorPage() {
   const client = createAdminClient()
 
-  const [productsRes, pricesRes, settingsRes] = await Promise.all([
+  const [productsRes, pricesRes, settingsRes, faqRes] = await Promise.all([
     client
       .from('products')
       .select('id, name, slug, system_requirements, procurement_item_number, procurement_class_number')
@@ -63,6 +65,7 @@ export default async function PublicSectorPage() {
       .select('product_id, interval, price, option_axis2_label, license_tier')
       .eq('is_active', true),
     client.from('front_settings').select('key, value').in('key', ['company_name']),
+    client.from('front_faqs').select('id, question, answer').eq('is_published', true).in('id', ORG_FAQ_IDS),
   ])
 
   const products = productsRes.data ?? []
@@ -92,6 +95,13 @@ export default async function PublicSectorPage() {
     .map((p) => ({ product: p, rows: buildTierRows(prices.filter((r) => r.product_id === p.id)) }))
     .filter((t) => t.rows.length > 1)
 
+  // 기관용 질문 — ORG_FAQ_IDS 순서대로, 답은 서버에서 안전 HTML로
+  const faqById = new Map((faqRes.data ?? []).map((f) => [f.id as string, f]))
+  const orgFaqs = ORG_FAQ_IDS.flatMap((id) => {
+    const f = faqById.get(id)
+    return f ? [{ id, question: f.question as string, answerHtml: renderRichHtml(f.answer as string) }] : []
+  })
+
   return (
     <div className="theme-paper min-h-screen bg-paper text-ink flex flex-col">
       <PageBreadcrumb trail={[{ name: '기관 도입', path: '/public-sector' }]} />
@@ -108,160 +118,75 @@ export default async function PublicSectorPage() {
           />
         </Section>
 
-        {/* 조달청 등록 정보 — 등록번호를 가진 상품이 없으면 블록 자체를 숨긴다 */}
-        {hasProcurement && (
-          <Section tone="shade" width="text" className="py-10 sm:py-12">
-            <h2 className="text-lg font-bold font-serif text-ink mb-4">조달청 등록 정보</h2>
-            <div className="space-y-5">
-              {procurementProducts.map((p) => (
-                <div key={p.id}>
-                  {/* 등록 상품이 둘 이상일 때만 어느 상품의 번호인지 밝힌다 */}
-                  {procurementProducts.length > 1 && p.name && (
-                    <p className="text-sm font-semibold text-ink mb-2">{p.name}</p>
-                  )}
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {p.itemNo && (
-                      <div className="border border-rule bg-paper-raised rounded-xl px-5 py-4">
-                        <dt className="text-xs text-ink-faint">물품식별번호</dt>
-                        <dd className="text-xl font-mono font-bold text-ink mt-1 tracking-wide">{p.itemNo}</dd>
-                      </div>
-                    )}
-                    {p.classNo && (
-                      <div className="border border-rule bg-paper-raised rounded-xl px-5 py-4">
-                        <dt className="text-xs text-ink-faint">물품분류번호</dt>
-                        <dd className="text-xl font-mono font-bold text-ink mt-1 tracking-wide">{p.classNo}</dd>
-                      </div>
-                    )}
-                  </dl>
+        {/* ① 도입 근거 — 조달청 등록 · 창업기업 우선구매 · 인증·등록 서류 */}
+        <Section tone="shade" width="text">
+          <SectionHeader label="도입 근거" title="기관에서 구매하실 수 있는 근거" />
+          <div className="space-y-10">
+            {/* 조달청 등록 — 등록번호를 가진 상품이 없으면 이 묶음을 숨긴다 */}
+            {hasProcurement && (
+              <div>
+                <h3 className="text-lg font-bold font-serif text-ink mb-4">조달청 등록</h3>
+                <div className="space-y-5">
+                  {procurementProducts.map((p) => (
+                    <div key={p.id}>
+                      {/* 등록 상품이 둘 이상일 때만 어느 상품의 번호인지 밝힌다 */}
+                      {procurementProducts.length > 1 && p.name && (
+                        <p className="text-sm font-semibold text-ink mb-2">{p.name}</p>
+                      )}
+                      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {p.itemNo && (
+                          <div className="border border-rule bg-paper-raised rounded-xl px-5 py-4">
+                            <dt className="text-xs text-ink-faint">물품식별번호</dt>
+                            <dd className="text-xl font-mono font-bold text-ink mt-1 tracking-wide">{p.itemNo}</dd>
+                          </div>
+                        )}
+                        {p.classNo && (
+                          <div className="border border-rule bg-paper-raised rounded-xl px-5 py-4">
+                            <dt className="text-xs text-ink-faint">물품분류번호</dt>
+                            <dd className="text-xl font-mono font-bold text-ink mt-1 tracking-wide">{p.classNo}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            {/* 우선구매·보유 자격·판매 채널 — 블록이 보일 때 항상 함께 표시(기존 톤 그대로) */}
-            <div className="mt-4 space-y-1.5 text-base text-ink-soft">
-              {companyName && (
-                <p>
+                {/* 판매 채널만 적는다 — 계약 방법(수의계약)은 아래 「수의계약 근거 법령」 칸이 담당한다.
+                    벤처나라는 상품 판매 등록이 끝난 판매처라 빠지면 안 된다. */}
+                <p className="mt-4 text-base text-ink-soft">판매 채널: corezent.com 직접 구매 · 벤처나라(바로주문 2천만원·초과는 견적주문)</p>
+              </div>
+            )}
+            {companyName && (
+              <div>
+                <h3 className="text-lg font-bold font-serif text-ink mb-4">창업기업 우선구매</h3>
+                <p className="text-base text-ink-soft">
                   {companyName}는 「중소기업창업 지원법」에 따른 창업기업 확인서를 보유하고 있습니다.
                   공공기관은 창업기업제품 구매목표비율 제도에 따라 연간 총 구매액의 8% 이상을 창업기업
                   제품으로 구매하도록 되어 있습니다.
                 </p>
-              )}
-              <p>보유 자격: 경쟁입찰참가자격등록 · 소프트웨어사업자신고 · 중소기업확인서 · 창업기업확인서 · 인공지능제품·서비스 확인서 · 저작권 등록</p>
-              {/* 판매 채널만 적는다 — 계약 방법(수의계약)은 아래 「수의계약 근거 법령」 칸이 담당한다.
-                  벤처나라는 상품 판매 등록이 끝난 판매처라 빠지면 안 된다. */}
-              <p>판매 채널: corezent.com 직접 구매 · 벤처나라(바로주문 2천만원·초과는 견적주문)</p>
-            </div>
-          </Section>
-        )}
-
-        {/* 인증·등록 서류(가린 사본) — 조달 번호 유무와 상관없이 항상 보인다 */}
-        <Section width="text" className="py-10 sm:py-12">
-          <CertificateDocs />
-        </Section>
-
-        {/* 대수별 요금 — DB 옵션 행을 그대로 읽어 그린다 */}
-        <Section width="content">
-          <SectionHeader label="요금" title="대수별 요금" sub="PC 대수별 월·연 요금입니다(VAT 포함)." />
-          {tables.length === 0 ? (
-            <p className="text-base text-ink-soft text-center">
-              현재 표시할 대수별 옵션이 없습니다.{' '}
-              <Link href="/pricing" className="text-mark underline">요금 페이지</Link>에서 확인해 주세요.
-            </p>
-          ) : (
-            <div className="space-y-10">
-              {tables.map(({ product, rows }) => (
-                <div key={product.id}>
-                  <h3 className="text-base font-bold font-serif text-ink mb-3">{product.name}</h3>
-                  <TierPriceTable rows={rows} />
-                  {product.system_requirements && (
-                    <p className="text-xs text-ink-faint mt-2">사용 환경 · {product.system_requirements}</p>
-                  )}
-                </div>
-              ))}
-              <p className="text-xs text-ink-faint">
-                기관 구매 시 필요한 조건은 견적서로 안내드립니다.
-              </p>
-            </div>
-          )}
-        </Section>
-
-        {/* 기관 예산으로 구매하기 — 절차만 안내한다 */}
-        <Section tone="shade" width="text">
-          <SectionHeader label="구매 절차" title="기관 예산으로 도입하실 때" />
-          <ol className="space-y-4">
-            {[
-              ['견적 요청', '아래 폼에 기관·부서·도입 예정 PC 수를 남겨 주세요.'],
-              ['견적서 회신', '입력하신 이메일로 견적서를 보내드립니다.'],
-              ['내부 절차 진행', '받으신 견적서로 부서 내 구매 절차를 진행하시면 됩니다.'],
-              ['라이선스 전달', '구매가 확정되면 라이선스 키를 전달해 드립니다.'],
-            ].map(([title, desc], i) => (
-              <li key={title} className="flex gap-4">
-                <span className="shrink-0 w-7 h-7 rounded-full bg-mark/10 border border-mark/30 text-mark text-xs font-bold flex items-center justify-center">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="text-base font-semibold text-ink">{title}</p>
-                  <p className="text-base text-ink-soft mt-0.5">{desc}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="text-xs text-ink-faint mt-6">
-            필요한 서류나 계약 방식은 기관마다 다릅니다. 견적 요청 시 필요한 서류를 함께 적어 주시면 확인해 회신드립니다.
-          </p>
-
-          {/* 수의계약 근거 법령 — 조문·한도는 NEGOTIATED_CONTRACT_BASIS 값을 그대로 표시한다 */}
-          <div className="mt-10">
-            <h3 className="text-base font-bold font-serif text-ink mb-3">수의계약 근거 법령</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] border-collapse text-sm">
-                <thead>
-                  <tr>
-                    <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider whitespace-nowrap">구분</th>
-                    <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider">근거</th>
-                    <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider">수의계약 가능 범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {NEGOTIATED_CONTRACT_BASIS.map((row) => (
-                    <tr key={row.scope}>
-                      <td className="border border-ink px-4 py-3 font-serif font-bold text-ink whitespace-nowrap">{row.scope}</td>
-                      <td className="border border-ink px-4 py-3 text-ink-soft">{row.law}</td>
-                      <td className="border border-ink px-4 py-3 text-ink-soft">{row.limit}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-xs text-ink-faint mt-2">
-              위 금액은 법령상 한도이며, 실제 적용 여부와 절차는 기관 계약 담당 부서의 판단에 따릅니다.
-            </p>
-          </div>
-
-          {/* 세금계산서 발행 — 수의계약·계좌이체 건에 한정한 안내.
-              카드 결제(홈페이지 즉시 결제) 건은 발행 주체 확인이 끝나지 않아 여기 넣지 않는다. */}
-          <div className="mt-10">
-            <h3 className="text-base font-bold font-serif text-ink mb-3">세금계산서 발행</h3>
-            <p className="text-base text-ink-soft leading-relaxed">
-              기관 수의계약 및 계좌이체 구매 건은 세금계산서를 발행해 드립니다. 견적 요청 시
-              기관명·사업자등록번호·담당자 연락처를 함께 적어 주시면 계약과 함께 처리해 드립니다.
-            </p>
+              </div>
+            )}
+            {/* 인증·등록 서류(가린 사본) — 조달 번호 유무와 상관없이 항상 보인다 */}
+            <CertificateDocs heading="인공지능 확인서 · 저작권 등록" headingLevel="h3" />
+            <p className="text-base text-ink-soft">보유 자격: 경쟁입찰참가자격등록 · 소프트웨어사업자신고 · 중소기업확인서 · 창업기업확인서 · 인공지능제품·서비스 확인서 · 저작권 등록</p>
           </div>
         </Section>
 
-        {/* 보안 — 요약만 두고 자세한 설명은 /security 한 곳에서 관리한다(두 곳이 서로 어긋나지 않게) */}
+        {/* ② 도입 기관 — 공개 허락받은 기관이 생기면 이 자리(지금은 없어 칸을 그리지 않는다) */}
+
+        {/* ③ 활용 사례 — 실제 사례 전까지 업무별 쓰임새 예시(예시라고 밝힌다) */}
         <Section width="text">
-          <SectionHeader label="보안" title="어떻게 동작하는지 그대로 말씀드립니다" />
-          <div className="space-y-4 text-base text-ink-soft leading-relaxed">
-            <p>
-              <b className="text-ink">AI는 본인 키로 쓰거나, 당사를 통해 크레딧을 구입해 쓸 수 있습니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
-              본인 키를 등록하면 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않고, AI 사용 내역과 비용은 본인 계정에서 관리됩니다.
-              크레딧을 구입하면 당사 AI 계정으로 호출되고 사용액은 크레딧에서 차감됩니다. 어느 쪽이든 문서 내용은 당사 서버로 오지 않습니다.
-              (무료 체험 키만 예외로, AI 요청이 당사 중계 서버를 거칩니다.)
-            </p>
-            <p>
-              <b className="text-ink">라이선스는 PC에 연결됩니다.</b> 인증 시 라이선스 키와 PC 고유번호가 전송되며,
-              문서 내용은 이 요청에 포함되지 않습니다.
-            </p>
+          <SectionHeader
+            label="활용 사례"
+            title="업무별 쓰임새"
+            sub="실제 도입 기관의 사례가 아니라, 지니워크 기능으로 할 수 있는 일을 업무별로 모은 예시입니다."
+          />
+          <UseCases />
+        </Section>
+
+        {/* ④ 도입 조건 — 사용 환경(폐쇄망 미지원은 「지원 안 함」으로만) · 보안 요약 · 대수별 요금 */}
+        <Section tone="shade" width="text">
+          <SectionHeader label="도입 조건" title="도입 전에 확인해 주세요" />
+          <div className="space-y-10">
             <div className="border border-caution/20 bg-caution-soft rounded-xl p-5">
               <p className="text-base font-semibold text-caution mb-2">먼저 확인해 주세요</p>
               <ul className="space-y-1.5 text-base text-ink-soft list-disc pl-5">
@@ -270,16 +195,68 @@ export default async function PublicSectorPage() {
                 <li>도입 전 기관의 보안 지침에 맞는지 담당 부서와 확인해 주시기 바랍니다.</li>
               </ul>
             </div>
-            <p>
-              가리는 항목·처리 방식 선택·기관 담당자 문답은{' '}
-              <Link href="/security" className="text-mark underline underline-offset-4">보안·개인정보 안내</Link>에
-              모두 정리해 두었습니다.
-            </p>
+            {/* 보안 — 요약만 두고 자세한 설명은 /security 한 곳에서 관리한다(두 곳이 서로 어긋나지 않게) */}
+            <div>
+              <h3 className="text-lg font-bold font-serif text-ink mb-4">보안</h3>
+              <div className="space-y-4 text-base text-ink-soft leading-relaxed">
+                <p>
+                  <b className="text-ink">AI는 본인 키로 쓰거나, 당사를 통해 크레딧을 구입해 쓸 수 있습니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
+                  본인 키를 등록하면 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않고, AI 사용 내역과 비용은 본인 계정에서 관리됩니다.
+                  크레딧을 구입하면 당사 AI 계정으로 호출되고 사용액은 크레딧에서 차감됩니다. 어느 쪽이든 문서 내용은 당사 서버로 오지 않습니다.
+                  (무료 체험 키만 예외로, AI 요청이 당사 중계 서버를 거칩니다.)
+                </p>
+                <p>
+                  <b className="text-ink">라이선스는 PC에 연결됩니다.</b> 인증 시 라이선스 키와 PC 고유번호가 전송되며,
+                  문서 내용은 이 요청에 포함되지 않습니다.
+                </p>
+                <p>
+                  가리는 항목·처리 방식 선택·기관 담당자 문답은{' '}
+                  <Link href="/security" className="text-mark underline underline-offset-4">보안·개인정보 안내</Link>에
+                  모두 정리해 두었습니다.
+                </p>
+              </div>
+            </div>
+            {/* 대수별 요금 — DB 옵션 행을 그대로 읽어 그린다(요금 화면과 같은 공용 표) */}
+            <div>
+              <h3 className="text-lg font-bold font-serif text-ink mb-1">대수별 요금</h3>
+              <p className="text-sm text-ink-soft mb-4">PC 대수별 월·연 요금입니다(VAT 포함).</p>
+              {tables.length === 0 ? (
+                <p className="text-base text-ink-soft text-center">
+                  현재 표시할 대수별 옵션이 없습니다.{' '}
+                  <Link href="/pricing" className="text-mark underline">요금 페이지</Link>에서 확인해 주세요.
+                </p>
+              ) : (
+                <div className="space-y-10">
+                  {tables.map(({ product, rows }) => (
+                    <div key={product.id}>
+                      {tables.length > 1 && <p className="text-sm font-semibold text-ink mb-2">{product.name}</p>}
+                      <TierPriceTable rows={rows} />
+                      {product.system_requirements && (
+                        <p className="text-xs text-ink-faint mt-2">사용 환경 · {product.system_requirements}</p>
+                      )}
+                    </div>
+                  ))}
+                  <p className="text-xs text-ink-faint">
+                    기관 구매 시 필요한 조건은 견적서로 안내드립니다.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </Section>
 
+        {/* ⑤ 구매 절차 — 견적 → 계약 → 세금계산서 → 대금 지급 → 라이선스 전달(키는 대금 확인 뒤) */}
+        <Section width="text">
+          <SectionHeader label="구매 절차" title="기관 예산으로 도입하실 때" />
+          <PurchaseSteps />
+        </Section>
+
+        {/* ⑥ 기관용 질문 — 관리자 FAQ에서 고른 것 */}
+        {orgFaqs.length > 0 && <FAQSection faqs={orgFaqs} moreHref="/faq" />}
+
         {/* 견적 요청 */}
-        <Section id="quote" tone="shade" width="text">
+        {/* 바로 위 질문 칸이 회색 바탕이라 여기는 흰 바탕(회색 칸 두 개가 붙지 않게) */}
+        <Section id="quote" width="text">
           <SectionHeader label="견적 요청" title="견적서를 보내드립니다" sub="기관명과 이메일만 있으면 요청하실 수 있습니다." />
           <QuoteForm />
         </Section>
