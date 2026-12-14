@@ -3,6 +3,7 @@
  * @설명: 라이선스 목록 — 서버사이드 페이지네이션 (10개/페이지)
  *        구독형 라이선스는 subscription.current_period_end(갱신일)를 만료·갱신일로 표시하고,
  *        자동 갱신 중이면 「자동 갱신」, 해지 예약이면 「이용 종료」를 날짜 아래에 붙인다(곧 끊기는 것으로 오해하던 것).
+ *        사용 중인 지니워크 키 아래에는 인증된 PC·남은 횟수·[PC 변경] 한 줄(PcChangeStrip, 수정계획 4-3).
  */
 
 import { createClient } from '@/lib/supabase/server'
@@ -18,6 +19,8 @@ import EmptyState from '@/components/common/EmptyState'
 import ChecksumList from '@/components/common/ChecksumList'
 import { deriveSubStatus, type SubDisplayStatus } from '@/lib/subscription-status'
 import LicenseGuide from './LicenseGuide'
+import PcChangeStrip from './PcChangeStrip'
+import { loadPcStatus } from './_lib/pc-status'
 
 export const dynamic = 'force-dynamic'
 
@@ -123,6 +126,13 @@ export default async function LicensesPage({
 
   const total = count ?? 0
 
+  // 사용 중인 지니워크 키의 PC 상태(지니워크 DB) — 읽기 실패면 PC 줄만 숨는다
+  const pcMap = await loadPcStatus(
+    (licenses ?? [])
+      .filter((l: any) => l.products?.slug === 'geniework' && l.status === 'active' && typeof l.serial_key === 'string')
+      .map((l: any) => l.serial_key as string),
+  )
+
   // 사용설명서 파일 주소 — 관리자 설정(front_settings)에서 읽는다. 설정 테이블은 일반
   // 로그인 사용자가 못 읽으므로(RLS) 서버 전용 admin 클라이언트로 읽어 값만 쓴다.
   // 비어 있으면 「사용설명서 보기」 버튼을 아예 그리지 않는다. 조회가 실패해도
@@ -185,10 +195,12 @@ export default async function LicensesPage({
               const hasDownload = !!changelog && Object.values(changelog.download_urls).some(Boolean)
               const isNewVersion = !!changelog && (lic.last_downloaded_version == null || lic.last_downloaded_version !== changelog.version)
 
+              const pc = lic.status === 'active' ? pcMap.get(lic.serial_key) : undefined
+
               return (
+                <div key={lic.id} className="border-b border-rule last:border-0">
                 <div
-                  key={lic.id}
-                  className={`grid grid-cols-1 ${rowCols} gap-2 md:gap-4 items-center px-5 py-4 border-b border-rule last:border-0 hover:bg-paper-shade transition-colors`}
+                  className={`grid grid-cols-1 ${rowCols} gap-2 md:gap-4 items-center px-5 py-4 hover:bg-paper-shade transition-colors`}
                 >
                   {/* 시리얼 키 — 앞 8자만 표시, 전체 키는 복사 버튼으로만 */}
                   <div className="flex items-center gap-2">
@@ -299,6 +311,10 @@ export default async function LicensesPage({
                     </div>
                     )
                   })()}
+                </div>
+                {pc?.usable && (
+                  <PcChangeStrip licenseId={lic.id as string} keyHead={String(lic.serial_key).slice(0, 8)} status={pc} />
+                )}
                 </div>
               )
             })}
