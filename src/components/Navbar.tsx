@@ -321,7 +321,7 @@ export default function Navbar({ sticky = true }: NavbarProps) {
                   onClick={() => go('/auth/register')}
                   className="hidden lg:inline-flex items-center gap-1.5 bg-pen text-white text-sm font-semibold px-4 py-2 rounded-md hover:bg-pen-dark transition-colors cursor-pointer"
                 >
-                  시작하기
+                  회원가입
                 </button>
               </>
             )}
@@ -392,7 +392,7 @@ export default function Navbar({ sticky = true }: NavbarProps) {
                     onClick={() => { setMobileOpen(false); go('/auth/register') }}
                     className="inline-flex justify-center bg-pen text-white text-sm font-semibold px-4 py-2 rounded-md cursor-pointer"
                   >
-                    시작하기
+                    회원가입
                   </button>
                 </>
               )}

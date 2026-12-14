@@ -12,7 +12,7 @@ import { safeInternalPath } from '@/lib/validate'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: '이메일 인증 · CoreZent',
+  title: '이메일 인증',
   description: '이메일로 발송된 6자리 인증코드를 입력해 계정을 인증해 주세요.',
 }
 
