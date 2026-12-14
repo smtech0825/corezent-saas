@@ -3,6 +3,7 @@
  * @설명: 관리자 지원 티켓 목록 — 상태별 필터, 서버사이드 페이지네이션 (10개/페이지)
  *        검색(?q= 제목·회원 메일)과 「손님 답장 대기」 배지(수정계획 5-6): 열림·답변됨 중 관리자 답변이 있고
  *        마지막 글이 손님 것인 문의 — 개요 「회원 문의 답변 대기」와 같은 기준(TodoCards). DB 변경 없음.
+ *        일괄 닫기(수정계획 5-14): 열림·답변됨 줄에만 체크칸. 그런 줄이 없으면 체크 칸(열) 자체가 없다.
  */
 
 import Link from 'next/link'
@@ -15,6 +16,8 @@ import { supportCategoryLabel, supportPriorityLabel, supportStatusLabel } from '
 import { requireAdminPage } from '@/lib/require-admin'
 import { makeListHref, firstParam } from '../_components/ListFilterParts'
 import { toLike } from '../gw-keys/_lib/keyQuery'
+import BulkScope from '../_components/BulkScope'
+import { closeTickets, reopenTickets } from './actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -139,6 +142,8 @@ export default async function SupportPage({
   ]
 
   const activeTab = status ?? 'all'
+  const isLive = (s: string) => s === 'open' || s === 'answered'
+  const anyLive = list.some((t) => isLive(t.status))
 
   function buildHref(p: number) {
     return makeListHref('/admin/support', { status: activeTab, q }, { page: String(p) })
@@ -183,6 +188,8 @@ export default async function SupportPage({
       </form>
       </div>
 
+      <BulkScope buttonLabel="선택한 문의 닫기" doneText="닫았습니다"
+        note="닫힌 문의는 체크할 수 없어요 · 닫아도 손님에게 메일은 가지 않아요" run={closeTickets} undo={reopenTickets}>
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
         {list.length === 0 ? (
           <EmptyState message={q ? '조건에 맞는 문의가 없습니다.' : '티켓이 없습니다.'} />
@@ -192,7 +199,12 @@ export default async function SupportPage({
             <table className="w-full text-sm table-cards">
               <thead>
                 <tr className="border-b border-rule">
-                  <th className="text-left px-6 py-3 text-xs text-ink-faint font-medium">ID</th>
+                  {anyLive && (
+                    <th className="pl-6 pr-1 py-3 w-8">
+                      <input type="checkbox" data-bulk-all="" aria-label="이 쪽의 열린 문의 모두 선택" className="size-4 align-middle accent-mark cursor-pointer" />
+                    </th>
+                  )}
+                  <th className={`text-left ${anyLive ? 'px-3' : 'px-6'} py-3 text-xs text-ink-faint font-medium`}>ID</th>
                   <th className="text-left px-4 py-3 text-xs text-ink-faint font-medium">제목</th>
                   <th className="text-left px-4 py-3 text-xs text-ink-faint font-medium">사용자</th>
                   <th className="text-left px-4 py-3 text-xs text-ink-faint font-medium">유형</th>
@@ -206,9 +218,14 @@ export default async function SupportPage({
                 {list.map((t) => (
                   <tr
                     key={t.id}
-                    className={`border-b border-rule hover:bg-paper-shade transition-colors ${!t.is_read ? 'bg-mark/5' : ''}`}
+                    className={`border-b border-rule hover:bg-paper-shade has-[input:checked]:bg-mark/5 transition-colors ${!t.is_read ? 'bg-mark/5' : ''}`}
                   >
-                    <td className="px-6 py-3" data-label="번호">
+                    {anyLive && (isLive(t.status) ? (
+                      <td className="pl-6 pr-1 py-3 w-8" data-label="선택">
+                        <input type="checkbox" data-bulk-id={t.id} aria-label={`선택: ${t.subject}`} className="size-4 align-middle accent-mark cursor-pointer" />
+                      </td>
+                    ) : <td className="pl-6 pr-1 py-3 w-8" />)}
+                    <td className={`${anyLive ? 'px-3' : 'px-6'} py-3`} data-label="번호">
                       <span className="font-mono text-xs text-ink-faint">#{t.shortId}</span>
                     </td>
                     <td className="px-4 py-3 card-title">
@@ -250,6 +267,7 @@ export default async function SupportPage({
           </div>
         )}
       </div>
+      </BulkScope>
 
       <Pagination
         page={page}
