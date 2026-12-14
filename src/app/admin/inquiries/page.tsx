@@ -7,6 +7,7 @@
  *        회원 문의는 별개 데이터(support_tickets)로 /admin/support 에서 본다.
  */
 
+import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdminOrThrow } from '@/lib/require-admin'
 import Pagination from '@/components/common/Pagination'
@@ -105,6 +106,11 @@ export default async function InquiriesPage({
               <div className="px-5 pb-5 pt-1">
                 <p className="text-sm text-ink-soft leading-relaxed whitespace-pre-wrap break-words">
                   {r.message}
+                </p>
+                {/* 같은 메일의 회원·키를 바로 찾는 링크 — 비회원도 회원 메일과 같은 경우가 있다(2026-12-14 수정계획 5-7) */}
+                <p className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <Link href={`/admin/users?q=${encodeURIComponent(r.email)}`} className="text-pen border border-pen/30 hover:border-pen/60 rounded-lg px-2.5 py-1.5 transition-colors">이 메일로 회원 찾기 →</Link>
+                  <Link href={`/admin/gw-keys?q=${encodeURIComponent(r.email)}`} className="text-pen border border-pen/30 hover:border-pen/60 rounded-lg px-2.5 py-1.5 transition-colors">이 메일로 키 찾기 →</Link>
                 </p>
               </div>
             </details>
