@@ -11,6 +11,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import CopyButton from '@/components/common/CopyButton'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { type OrgLicenseInput, validateInput, calcPreview, won } from '@/app/admin/org-license/_lib/orgLicenseSql'
 import { DEFAULT_INPUT } from '@/app/admin/org-license/_lib/orgLicenseFields'
 import {
@@ -32,6 +33,7 @@ export default function BulkOrgForm() {
   const [input, setInput] = useState<OrgLicenseInput>(DEFAULT_INPUT)
   const [namesText, setNamesText] = useState('')
   const [pending, setPending] = useState(false)
+  const confirm = useConfirm()
   const [results, setResults] = useState<BulkOrgResult['issued']>([])
   const [stopped, setStopped] = useState<string | null>(null)
   const [unsure, setUnsure] = useState<string | null>(null)
@@ -52,8 +54,16 @@ export default function BulkOrgForm() {
   /** 발급 — 확인 창을 거치고, 처리 중에는 버튼을 잠근다 */
   async function handleIssue() {
     if (pending || !ready) return
-    const msg = `기관 ${names.length}곳에 라이선스를 지금 발급할까요?\n\nPC 수: ${input.pc_count}대\n계약: ${input.contract_start} ~ ${input.contract_end}\n이번 달 한도(기관당): ${won(pv.limit)}\n\n앱 DB에 바로 등록됩니다.`
-    if (!confirm(msg)) return
+    if (!(await confirm({
+      title: `기관 ${names.length}곳에 라이선스를 지금 발급할까요?`,
+      rows: [
+        { label: 'PC 수', value: `${input.pc_count}대` },
+        { label: '계약', value: `${input.contract_start} ~ ${input.contract_end}` },
+        { label: '월 한도', value: `${won(pv.limit)} (기관당)` },
+      ],
+      body: '앱 DB에 바로 등록됩니다.',
+      action: `${names.length}곳 발급`,
+    }))) return
     setPending(true)
     const res = await runAdminAction('기관 라이선스 발급', () => bulkIssueOrgs(input, names))
     setPending(false)

@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { updateKey, resetKeyHwids, type KeyPatch } from '../actions'
 import type { TermsLock } from '../_lib/keyContext'
 import { tierPcCount, kstYmd, addMonthsYmd, pcTier, isYmd } from '../_lib/keyRules'
@@ -33,6 +34,7 @@ const CHIP_CLS = 'text-[11px] border border-rule rounded-full px-2.5 py-0.5 text
 
 export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Props) {
   const router = useRouter()
+  const confirm = useConfirm()
   const currentPc = tierPcCount(row.tier)
   const [patch, setPatch] = useState<KeyPatch>({
     email: row.buyer_email ?? '',
@@ -57,12 +59,21 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
   async function handleSave() {
     if (pending) return
     const nextPc = Number(patch.pc)
+    // 확인할 것을 한 창에 모은다(예전엔 브라우저 창이 연달아 떴다)
+    const notes: string[] = []
     // PC 수를 줄여도 이미 등록된 PC는 계속 인증된다 — 모르고 줄이는 일이 없게 먼저 알린다
     if (!lock && currentPc !== null && pcTier(patch.pc) && nextPc < currentPc && hwidCount > nextPc) {
-      const ok = confirm(`PC 수를 ${currentPc}대에서 ${nextPc}대로 줄입니다.\n\n지금 ${hwidCount}대가 등록돼 있습니다. 이미 등록된 PC는 줄인 뒤에도 계속 쓸 수 있습니다.\n실제로 줄이려면 저장한 뒤 [등록 PC 전체 초기화]를 눌러 주세요.\n\n계속할까요?`)
-      if (!ok) return
+      notes.push(`PC 수를 ${currentPc}대 → ${nextPc}대로 줄입니다. 지금 ${hwidCount}대가 등록돼 있고, 이미 등록된 PC는 줄인 뒤에도 계속 쓸 수 있습니다. 실제로 줄이려면 저장한 뒤 [등록 PC 전체 초기화]를 눌러 주세요.`)
     }
-    if (row.is_active && !patch.isActive && !confirm('이 키를 중지할까요?\n\n중지하면 앱에서 이 키로 인증할 수 없습니다. 다시 사용으로 되돌릴 수 있습니다.')) return
+    const stopping = row.is_active && !patch.isActive
+    if (stopping) notes.push('이 키를 중지합니다. 중지하면 앱에서 이 키로 인증할 수 없습니다(다시 사용으로 되돌릴 수 있습니다).')
+    if (notes.length > 0 && !(await confirm({
+      title: '이대로 저장할까요?',
+      rows: [{ label: '구매자', value: row.buyer_email ?? '—' }],
+      list: notes,
+      action: stopping ? '중지하고 저장' : '저장',
+      danger: stopping,
+    }))) return
 
     setPending('save')
     setNote(null)
@@ -78,7 +89,13 @@ export default function KeyEditForm({ row, lock, orgHref, hwidCount, today }: Pr
   /** 등록 PC 전체 초기화 — 되돌릴 수 없어 확인을 거친다 */
   async function handleReset() {
     if (pending) return
-    if (!confirm(`이 키에 등록된 PC ${hwidCount}대를 전부 지울까요?\n\n지운 뒤에는 각 PC에서 다시 인증해야 합니다. 고객의 초기화 횟수는 쓰지 않습니다.`)) return
+    if (!(await confirm({
+      title: `등록된 PC ${hwidCount}대를 전부 지울까요?`,
+      rows: [{ label: '구매자', value: row.buyer_email ?? '—' }],
+      body: '지운 뒤에는 각 PC에서 다시 인증해야 합니다. 고객의 초기화 횟수는 쓰지 않습니다.',
+      action: '등록 PC 전부 지우기',
+      danger: true,
+    }))) return
     setPending('reset')
     setNote(null)
     const res = await runAdminAction('등록 PC 초기화', () => resetKeyHwids(row.id))

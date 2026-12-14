@@ -12,6 +12,7 @@ import Link from 'next/link'
 import CopyButton from '@/components/common/CopyButton'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { csvCell } from '@/lib/csv'
 import { bulkIssueKeys, type BulkKeyInput, type BulkKeyResult } from './actions'
 import { pcTier, addMonthsYmd, isYmd, kstDateTime } from '../_lib/keyRules'
@@ -22,6 +23,7 @@ const INITIAL: BulkKeyInput = { count: '1', pc: '1', expiryMode: 'months', expir
 export default function BulkKeyForm({ today }: { today: string }) {
   const [input, setInput] = useState<BulkKeyInput>(INITIAL)
   const [pending, setPending] = useState(false)
+  const confirm = useConfirm()
   const [done, setDone] = useState<BulkKeyResult | null>(null)
   // 발급 요청 번호 — 성공할 때까지 같은 번호를 쓴다. 응답을 못 받고 다시 눌러도 서버가 같은 요청임을 알아보고
   // 두 번 만들지 않는다(new/actions.ts). 성공하면 비워서 다음 발급은 새 번호를 받는다.
@@ -44,7 +46,12 @@ export default function BulkKeyForm({ today }: { today: string }) {
   async function handleIssue() {
     if (pending || !ready) return
     const when = input.expiryMode === 'none' ? '기한 없음' : `${endYmd} 밤 12시까지`
-    if (!confirm(`개인 라이선스 ${count}개를 지금 발급할까요?\n\nPC 수: ${input.pc}대\n만료: ${when}\n\n앱 DB에 바로 등록됩니다.`)) return
+    if (!(await confirm({
+      title: `개인 라이선스 ${count}개를 지금 발급할까요?`,
+      rows: [{ label: 'PC 수', value: `${input.pc}대` }, { label: '만료', value: when }],
+      body: '앱 DB에 바로 등록됩니다.',
+      action: `${count}개 발급`,
+    }))) return
     setPending(true)
     const rid = (requestId.current ??= crypto.randomUUID())
     const res = await runAdminAction('개인 라이선스 발급', () => bulkIssueKeys(input, rid))

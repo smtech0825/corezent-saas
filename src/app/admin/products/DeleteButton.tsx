@@ -9,6 +9,7 @@
 
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 
 interface Props {
   productId: string
@@ -20,10 +21,17 @@ interface Props {
 
 export default function DeleteButton({ productId, productName, disabled = false, onDelete }: Props) {
   const [loading, setLoading] = useState(false)
+  const confirm = useConfirm()
 
   async function handleDelete() {
     if (loading || disabled) return
-    if (!confirm(`"${productName}" 제품을 삭제하시겠습니까?\n주문·라이선스 이력이 있는 제품은 완전 삭제 대신 비활성화됩니다. 이 작업은 되돌릴 수 없습니다.`)) return
+    if (!(await confirm({
+      title: '이 제품을 삭제할까요?',
+      rows: [{ label: '제품', value: productName }],
+      body: '주문·라이선스 이력이 있는 제품은 완전 삭제 대신 비활성화됩니다. 되돌릴 수 없습니다.',
+      action: '제품 삭제',
+      danger: true,
+    }))) return
     setLoading(true)
     try {
       await onDelete(productId)

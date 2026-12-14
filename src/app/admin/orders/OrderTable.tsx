@@ -16,6 +16,7 @@ import { formatMoney } from '@/lib/money'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import SelectField from '@/components/common/SelectField'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import ActiveFilters, { replaceQuery, type FilterChip } from '../_components/ActiveFilters'
 
 const PAGE_SIZE = 15
@@ -92,6 +93,7 @@ function getStatusBadge(o: Order): { label: string; cls: string } {
 
 export default function OrderTable({ orders, totalRevenueLabel, initialStatus = '', initialFrom = '', initialTo = '' }: Props) {
   const router = useRouter()
+  const confirm = useConfirm()
   const [rawSearch, setRawSearch] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -105,8 +107,22 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
   const [confirming, setConfirming] = useState<string | null>(null)
 
   // 계좌이체 입금 확인 — status=paid + deposit_confirmed_at 기록. 지니워크는 라이선스 발급·안내 메일까지 자동
-  async function confirmDeposit(orderId: string) {
-    if (!window.confirm('입금을 확인하고 결제 완료로 처리할까요?\n지니워크 주문은 라이선스가 자동 발급되고 고객에게 안내 메일(가이드 PDF 첨부)이 갑니다.\n다른 제품은 라이선스를 직접 보내 주세요.')) return
+  async function confirmDeposit(o: Order) {
+    const orderId = o.id
+    const gw = o.productName.includes('지니워크')
+    if (!(await confirm({
+      title: '입금을 확인했나요?',
+      rows: [
+        { label: '주문', value: `#${o.shortId}`, mono: true },
+        { label: '주문자', value: o.name ? `${o.name} (${o.email})` : o.email },
+        { label: '금액', value: formatMoney(o.amount, o.currency) },
+        { label: '상품', value: [o.productName, o.option].filter(Boolean).join(' · ') || '—' },
+      ],
+      body: gw
+        ? '결제 완료로 바뀌고, 지니워크 키가 자동 발급되어 고객에게 안내 메일(가이드 PDF 첨부)이 갑니다.'
+        : '결제 완료로 바뀝니다. 이 제품은 라이선스를 직접 보내 주세요.',
+      action: gw ? '입금 확인하고 키 발급' : '입금 확인',
+    }))) return
     setConfirming(orderId)
     try {
       const res = await fetch('/api/admin/orders/confirm-deposit', {
@@ -340,7 +356,7 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
                               {o.status === 'pending_deposit' && (
                                 <>
                                   <button
-                                    onClick={() => confirmDeposit(o.id)}
+                                    onClick={() => confirmDeposit(o)}
                                     disabled={confirming === o.id}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-ok border border-ok/30 hover:bg-ok-soft disabled:opacity-50 px-2 py-1 rounded-lg transition-colors whitespace-nowrap"
                                   >
