@@ -44,8 +44,9 @@ function hashColor(str: string) {
 
 interface NavbarProps {
   /** false면 머리말을 화면 위에 고정하지 않고 본문과 함께 스크롤시킨다.
-   *  매뉴얼(/docs)처럼 이미 자체 상단 띠가 두 개 더 있는 화면에서 폰 화면을 덜 가리기 위함. */
-  sticky?: boolean
+   *  매뉴얼(/docs)처럼 이미 자체 상단 띠가 두 개 더 있는 화면에서 폰 화면을 덜 가리기 위함.
+   *  'desktop'이면 PC(lg 이상)에서만 고정한다 — 상품 상세처럼 아래 구매 바가 붙는 화면(수정계획 2-1). */
+  sticky?: boolean | 'desktop'
 }
 
 export default function Navbar({ sticky = true }: NavbarProps) {
@@ -170,18 +171,23 @@ export default function Navbar({ sticky = true }: NavbarProps) {
     if (!el) return
     const root = document.documentElement
     const apply = () => {
-      if (!mobileOpen) root.style.setProperty('--nav-h', `${el.offsetHeight}px`)
+      if (mobileOpen) return
+      // 'desktop'에서 붙지 않은 폭(휴대폰)은 0 — 앵커로 이동할 때 메뉴 높이만큼 빈칸이 생기지 않게
+      const pinned = sticky !== 'desktop' || getComputedStyle(el).position === 'sticky'
+      root.style.setProperty('--nav-h', pinned ? `${el.offsetHeight}px` : '0px')
     }
     apply()
     const ro = new ResizeObserver(apply)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [mobileOpen])
+  }, [mobileOpen, sticky])
 
   return (
     <header
       ref={headerRef}
-      className={`${sticky ? 'sticky top-0' : 'relative'} inset-x-0 z-50 flex flex-col`}
+      className={`${
+        sticky === 'desktop' ? 'relative lg:sticky lg:top-0' : sticky ? 'sticky top-0' : 'relative'
+      } inset-x-0 z-50 flex flex-col`}
     >
       {/* 본문 바로가기 — Tab을 누를 때만 보인다(KRDS). 머리말 맨 앞이어야 첫 Tab에 잡힌다 */}
       <SkipLink />

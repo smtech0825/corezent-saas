@@ -24,9 +24,12 @@ import { formatPrice } from '@/lib/price'
 import { getProductOptions, type OptionRow } from '@/lib/product-options'
 import ProductBuyBar from './ProductBuyBar'
 import ScrollTopButton from './ScrollTopButton'
+import ProductToc from './ProductToc'
 import RichContent from '@/components/common/RichContent'
 import ProcurementBadge from '@/components/common/ProcurementBadge'
 import { richToPlainText } from '@/lib/rich-html'
+import { renderRichHtml } from '@/lib/sanitize-html'
+import { addHeadingIds, type TocItem } from '@/lib/rich-toc'
 import { JsonLd, productJsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/jsonld'
 
 // 관리자가 고친 내용이 1분 안에 보이도록 짧게 잡는다. 그 사이 방문자는 캐시를 받아 즉시 열린다.
@@ -188,6 +191,21 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   }
   const hasBar = buyRows.length > 0
 
+  // 휴대폰 「이 페이지 목차」(수정계획 2-1) — 본문 큰 제목 + 아래 섹션 제목, 화면에 그려지는 것만.
+  // 본문 id는 RichContent가 같은 앞말('intro')로 똑같이 단다(같은 함수·같은 입력이라 순번이 맞는다)
+  const introHeadings = description ? addHeadingIds(renderRichHtml(description), 'intro').headings : []
+  const tocItems: TocItem[] = [
+    ...introHeadings,
+    ...[
+      { id: 'product-screenshots', label: '스크린샷', on: screenshots.length > 0 },
+      { id: 'product-features', label: '주요 기능', on: productFeatures.length > 0 },
+      { id: 'product-pricing', label: showPlanCards ? '요금제' : '포함 기능', on: showPricingSection },
+      { id: 'product-requirements', label: '시스템 요구사항', on: !!systemRequirements },
+      { id: 'product-faq', label: '자주 묻는 질문', on: faqs.length > 0 },
+      { id: 'product-version', label: '버전 정보', on: !!versionInfoUrl },
+    ].filter((s) => s.on).map(({ id, label }) => ({ id, label })),
+  ]
+
   // 검색엔진용 구조화 데이터 — 상품·가격·경로(빵부스러기)·상품 FAQ. 화면 출력에는 영향이 없다.
   // 설명·요구사항은 리치 HTML이라 평문화해서 넣는다(태그가 섞이면 검색엔진이 오류로 본다).
   const detailJsonLd: Record<string, unknown>[] = [
@@ -214,7 +232,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   return (
     <>
       <JsonLd data={detailJsonLd} />
-      <Navbar />
+      {/* 휴대폰에서는 위 메뉴를 붙이지 않는다 — 아래 구매 바와 함께 화면을 가리던 문제(수정계획 2-1). PC는 그대로 */}
+      <Navbar sticky="desktop" />
       {/* 하단 고정 바 높이만큼 여백 — 푸터·본문이 바에 가리지 않게(측정값 --buy-bar-h, 미측정 시 88px) */}
       <div style={hasBar ? { paddingBottom: 'var(--buy-bar-h, 88px)' } : undefined}>
         <main className="theme-paper min-h-screen bg-paper text-ink">
@@ -279,17 +298,18 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
               {/* 섹션 컨테이너 스택 — 각 섹션을 보더 카드로 묶는다(빈 데이터는 박스째 미렌더) */}
               <div className="space-y-6">
+                <ProductToc items={tocItems} />
                 {/* 소개 — 본문·표·이미지가 섹션 박스 콘텐츠 폭(p-6 sm:p-8 안쪽) 전체를 사용. 폭 제한 없음
                     → 표는 .rich-content table의 margin-inline auto로 콘텐츠 폭 기준 가운데(에디터 정렬은 인라인이 우선) */}
                 {description && (
                   <section className={SECTION_BOX}>
-                    <RichContent content={description} />
+                    <RichContent content={description} headingIdPrefix="intro" />
                   </section>
                 )}
 
                 {/* 스크린샷 갤러리 */}
                 {screenshots.length > 0 && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-screenshots" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>스크린샷</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {screenshots.map((src, i) => (
@@ -303,7 +323,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
                 {/* 주요 기능 */}
                 {productFeatures.length > 0 && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-features" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>주요 기능</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       {productFeatures.map((feat, i) => (
@@ -327,7 +347,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
                 {/* 요금제 — 비-옵션은 월/연 2 카드, 포함 기능은 단일 리스트 */}
                 {showPricingSection && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-pricing" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>{showPlanCards ? '요금제' : '포함 기능'}</h2>
                     {showPlanCards && (
                       <div className="grid gap-4 sm:grid-cols-2 mb-6">
@@ -373,7 +393,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
                 {/* 시스템 요구사항 — 컨테이너가 곧 박스(중첩 박스 없음) */}
                 {systemRequirements && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-requirements" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>시스템 요구사항</h2>
                     <p className="text-ink-soft text-sm leading-relaxed whitespace-pre-line max-w-[68ch]">{systemRequirements}</p>
                   </section>
@@ -381,7 +401,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
                 {/* 상품 FAQ */}
                 {faqs.length > 0 && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-faq" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>자주 묻는 질문</h2>
                     <div className="space-y-3">
                       {faqs.map((faq, i) => (
@@ -396,7 +416,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
                 {/* 버전 정보 링크 */}
                 {versionInfoUrl && (
-                  <section className={SECTION_BOX}>
+                  <section id="product-version" className={SECTION_BOX}>
                     <h2 className={SECTION_TITLE}>버전 정보</h2>
                     <Link href={versionInfoUrl} className="inline-flex items-center gap-1.5 text-sm text-pen hover:text-pen-dark hover:underline">
                       <Check size={14} /> 버전 정보 및 업데이트 내역

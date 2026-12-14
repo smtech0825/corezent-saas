@@ -8,16 +8,21 @@
 
 import { renderRichHtml } from '@/lib/sanitize-html'
 import { richToPlainText } from '@/lib/rich-html'
+import { addHeadingIds } from '@/lib/rich-toc'
 
 /**
  * @함수명: RichContent
  * @설명: content를 안전한 HTML로 정제·임베드 처리해 렌더한다. 빈 값이면 아무것도 렌더하지 않는다.
- * @매개변수: content - HTML 또는 레거시 평문, className - 외곽 래퍼 추가 클래스(선택)
+ * @매개변수: content - HTML 또는 레거시 평문, className - 외곽 래퍼 추가 클래스(선택),
+ *           headingIdPrefix - 주면 큰 제목(h2)에 목차용 id를 단다(상품 상세 목차, 선택)
  * @반환값: 렌더된 노드 또는 null
  */
-export default function RichContent({ content, className }: { content: string; className?: string }) {
+export default function RichContent({
+  content, className, headingIdPrefix,
+}: { content: string; className?: string; headingIdPrefix?: string }) {
   if (!content?.trim()) return null
-  const clean = renderRichHtml(content)
+  const sanitized = renderRichHtml(content)
+  const clean = headingIdPrefix ? addHeadingIds(sanitized, headingIdPrefix).html : sanitized
   // 텍스트도 미디어(이미지·임베드)도 없으면(예: 빈 <p></p>) 렌더하지 않는다.
   const hasContent = /<(img|iframe)\b/i.test(clean) || richToPlainText(clean).length > 0
   if (!hasContent) return null

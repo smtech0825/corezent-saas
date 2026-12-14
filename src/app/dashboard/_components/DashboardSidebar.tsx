@@ -15,13 +15,15 @@ import { NAV_ICON_SIZE, NAV_ICON_STROKE } from '@/components/common/nav-icon'
 import UnreadDot from '@/components/common/UnreadDot'
 
 /** 대시보드 메뉴 정의 — 단일 출처. 상단 헤더의 현재 페이지 이름도 여기서 가져간다
- *  (따로 목록을 만들면 사본이 되어 한쪽만 고쳐진다) */
+ *  (따로 목록을 만들면 사본이 되어 한쪽만 고쳐진다)
+ *  external: 대시보드 밖 공개 화면 — 새 창으로 열고 바깥 화살표를 단다(2026-12-14 수정계획 4-4.
+ *  같은 창으로 가면 그 화면에 「홈으로 돌아가기」만 있어 대시보드로 돌아오기 어려웠다) */
 export const DASHBOARD_NAV = [
   { label: '개요',        href: '/dashboard',          icon: LayoutDashboard, exact: true  },
   { label: '라이선스',    href: '/dashboard/licenses', icon: Key,             exact: false },
   { label: '결제',        href: '/dashboard/billing',  icon: CreditCard,      exact: false },
   { label: '제휴',        href: '/dashboard/affiliate', icon: Gift,            exact: false },
-  { label: '업데이트 내역', href: '/changelog',         icon: History,         exact: false },
+  { label: '업데이트 내역', href: '/changelog',         icon: History,         exact: false, external: true },
   { label: '설정',        href: '/dashboard/settings', icon: Settings,        exact: false },
   { label: '고객지원',    href: '/dashboard/support',  icon: HelpCircle,      exact: false },
 ]
@@ -101,6 +103,7 @@ export default function DashboardSidebar({ user, supportBadge = 0, isAdmin = fal
               key={item.href}
               href={item.href}
               onClick={onClose}
+              {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 active
                   ? "relative bg-paper-raised text-ink font-semibold shadow-[0_1px_2px_rgba(35,39,46,0.05)] before:content-[''] before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r before:bg-mark"
@@ -109,6 +112,12 @@ export default function DashboardSidebar({ user, supportBadge = 0, isAdmin = fal
             >
               <Icon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} className={active ? 'text-mark' : ''} />
               <span className="flex-1">{item.label}</span>
+              {item.external && (
+                <>
+                  <ExternalLink size={12} className="text-ink-faint shrink-0" aria-hidden="true" />
+                  <span className="sr-only">(새 창)</span>
+                </>
+              )}
               {/* 알림 뱃지 — 공용 UnreadDot(관리자 사이드바와 같은 정본) */}
               {badge > 0 && <UnreadDot />}
             </Link>

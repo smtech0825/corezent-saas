@@ -7,6 +7,8 @@
  *        옵션 상품과 비옵션 상품을 공통 OptionRow[] 모델로 처리한다(축 옵션이 하나뿐이면 해당 세그먼트 미렌더).
  *        결제 링크는 buildCheckoutUrl을 그대로 재사용(미접촉). 바의 실제 높이를 측정해 `--buy-bar-h`
  *        CSS 변수로 노출 → 페이지가 그만큼 하단 패딩을 잡아 푸터·본문이 바에 가리지 않게 한다.
+ *        휴대폰(lg 미만)에서 옵션이 접혀 있으면 선택 요약 줄을 가격 바로 밑에 둔다 — 따로 한 줄을
+ *        차지하던 것을 합쳐 바 높이를 약 145px → 98px로 줄였다(2026-12-14 수정계획 2-1).
  */
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -182,19 +184,6 @@ export default function ProductBuyBar({
       {/* 좌우 패딩·max-width는 본문(px-4 sm:px-6 · max-w-4xl)과 동일 — 바 내용이 본문 폭 안에 머문다 */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3">
         <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4">
-          {/* 폰에서 옵션이 접혀 있을 때만 보이는 요약 줄 — 무엇을 고른 상태인지 보여 주고 눌러서 펼친다 */}
-          {!optionsOpen && (
-            <button
-              type="button"
-              onClick={() => setOptionsOpen(true)}
-              aria-expanded={false}
-              className="lg:hidden flex items-center justify-between gap-2 w-full h-10 px-3 border border-rule rounded-md bg-paper text-xs text-ink-soft cursor-pointer"
-            >
-              <span className="truncate">{optionSummary}</span>
-              <span className="shrink-0 font-medium text-pen">변경</span>
-            </button>
-          )}
-
           {/* 옵션1 · 옵션2 · 수량 · 결제방법 — lg 이상에서 한 줄(줄바꿈 방지), 그 아래는 접힘 */}
           <div
             className={`flex items-center flex-wrap lg:flex-nowrap gap-2.5 md:gap-3 min-w-0 ${
@@ -270,7 +259,7 @@ export default function ProductBuyBar({
 
           {/* 가격 + 구매하기 */}
           <div className="flex items-center justify-between lg:justify-end gap-4 lg:ml-auto shrink-0">
-            <div className="leading-none">
+            <div className="leading-none min-w-0">
               <div className="flex items-baseline gap-1">
                 <span className="text-2xl font-bold text-ink tabular-nums">{formatPrice(displayPrice)}</span>
                 {selected.suffix && <span className="text-sm text-ink-soft">{selected.suffix}</span>}
@@ -279,6 +268,19 @@ export default function ProductBuyBar({
                 <p className="text-[11px] text-ink-faint mt-1">
                   {formatPrice(selected.price)}{selected.suffix} × {qty}
                 </p>
+              )}
+              {/* 폰에서 옵션이 접혀 있을 때만 — 무엇을 고른 상태인지 보여 주고 눌러서 펼친다.
+                  글자는 작아도 누르는 자리는 위로 넓힌다(after). 아래로는 약관 링크를 덮지 않게 조금만 */}
+              {!optionsOpen && (
+                <button
+                  type="button"
+                  onClick={() => setOptionsOpen(true)}
+                  aria-expanded={false}
+                  className="lg:hidden relative mt-1 flex items-center gap-1 max-w-44 text-xs leading-none text-ink-soft cursor-pointer after:content-[''] after:absolute after:-inset-x-2 after:-top-4 after:-bottom-1"
+                >
+                  <span className="truncate">{optionSummary}</span>
+                  <span className="shrink-0 font-medium text-pen">변경</span>
+                </button>
               )}
             </div>
 
