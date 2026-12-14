@@ -51,6 +51,8 @@ export interface Order {
 interface Props {
   orders: Order[]
   totalRevenueLabel: string
+  /** 처음 걸 상태 조건 — 주소의 ?status= (없으면 전체) */
+  initialStatus?: string
 }
 
 function getStatusBadge(o: Order): { label: string; cls: string } {
@@ -80,14 +82,14 @@ function getStatusBadge(o: Order): { label: string; cls: string } {
   return map[o.status] ?? { label: o.status, cls: 'text-ink-soft bg-paper-shade' }
 }
 
-export default function OrderTable({ orders, totalRevenueLabel }: Props) {
+export default function OrderTable({ orders, totalRevenueLabel, initialStatus = '' }: Props) {
   const router = useRouter()
   const [rawSearch, setRawSearch] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
 
   // 필터: 상태 · 기간(날짜 범위)
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 

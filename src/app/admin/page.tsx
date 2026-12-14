@@ -4,7 +4,8 @@
  *        이번 달·올해 신규 가입자·매출(한국 시간 기준) + 지난달/작년 같은 기간과 숫자로 비교
  *        (2026-12-13: % 대신 숫자 — 숫자가 작을 때 %는 뜻 없이 흔들렸다. 경계는 _lib/overview-periods.ts)
  *        지니워크 키 카드는 외부 DB라 Suspense로 따로 그린다(_components/GwKeyStatCard.tsx)
- *        열린 티켓 아이콘 → /admin/support 링크
+ *        맨 위 「처리할 일」 카드 4장(_components/TodoCards.tsx, 2026-12-14 수정계획 5-2) — 예전 「열린 티켓」
+ *        카드는 그 안의 「회원 문의 답변 대기」와 겹쳐 뺐다
  */
 
 import { Suspense } from 'react'
@@ -12,7 +13,7 @@ import { Suspense } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatMoney, sumAndFormat } from '@/lib/money'
 import {
-  Users, DollarSign, MessageSquare,
+  Users, DollarSign,
   TrendingUp, UserPlus,
 } from 'lucide-react'
 import ChurnAnalysis, { type CancelEntry } from './ChurnAnalysis'
@@ -23,6 +24,7 @@ import InitialAvatar from '@/components/common/InitialAvatar'
 import { requireAdminPage } from '@/lib/require-admin'
 import { kstOverviewPeriods } from './_lib/overview-periods'
 import GwKeyStatCard, { GwKeyStatCardFallback } from './_components/GwKeyStatCard'
+import TodoCards, { TodoCardsFallback } from './_components/TodoCards'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,7 +103,6 @@ export default async function AdminPage() {
     userCountRes,
     revenueAllRes,
     licenseCountRes,
-    ticketCountRes,
     recentOrdersRes,
     // 가입: 이번 달 / 지난달 같은 기간 / 올해 / 작년 같은 기간
     usersMonthRes,
@@ -117,7 +118,6 @@ export default async function AdminPage() {
     adminClient.from('profiles').select('*', { count: 'exact', head: true }),
     adminClient.from('orders').select('amount, currency').eq('status', 'paid'),
     adminClient.from('licenses').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-    adminClient.from('support_tickets').select('*', { count: 'exact', head: true }).eq('status', 'open'),
     adminClient
       .from('orders')
       .select('id, amount, currency, status, created_at, user_id')
@@ -148,7 +148,6 @@ export default async function AdminPage() {
   // ── 집계 ─────────────────────────────────────────────────────
   const totalUsers     = userCountRes.count ?? 0
   const activeLicenses = licenseCountRes.count ?? 0
-  const openTickets    = ticketCountRes.count ?? 0
   const recentOrders   = recentOrdersRes.data ?? []
 
   const newUsersMonth  = usersMonthRes.count ?? 0
@@ -179,9 +178,14 @@ export default async function AdminPage() {
         <p className="text-sm text-ink-soft mt-1">다시 오신 것을 환영합니다. 현재 상황을 확인하세요.</p>
       </div>
 
-      {/* 통계 카드 4개 — 공용 StatCard. items-start: 보조 수치가 없는 카드는
+      {/* 처리할 일 — 맨 위. 따로 읽어 느려도 아래 숫자·표가 먼저 뜬다 */}
+      <Suspense fallback={<TodoCardsFallback />}>
+        <TodoCards />
+      </Suspense>
+
+      {/* 통계 카드 3개 — 공용 StatCard. items-start: 보조 수치가 없는 카드는
           옆 카드 높이에 맞춰 늘어나지 않고 내용만큼 작아진다(빈 공간 금지). */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 items-start">
         <StatCard
           icon={<Users size={17} className="text-mark" />}
           value={fmt(totalUsers)}
@@ -204,13 +208,6 @@ export default async function AdminPage() {
         <Suspense fallback={<GwKeyStatCardFallback siteLicenses={activeLicenses} />}>
           <GwKeyStatCard siteLicenses={activeLicenses} />
         </Suspense>
-        <StatCard
-          icon={<MessageSquare size={17} className="text-mark" />}
-          value={fmt(openTickets)}
-          label="열린 티켓"
-          iconHref="/admin/support"
-          iconTitle="고객지원 티켓 보기"
-        />
       </div>
 
       {/* 두 컬럼 테이블 */}
