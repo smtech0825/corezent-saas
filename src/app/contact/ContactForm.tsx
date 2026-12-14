@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { Send, Loader2 } from 'lucide-react'
 import { useToast } from '@/components/common/Toast'
 import AttachmentField from '@/components/common/AttachmentField'
+import { SUPPORT_REPLY_TIME } from '@/lib/support-categories'
 
 export default function ContactForm() {
   const { showToast } = useToast()
@@ -49,7 +50,7 @@ export default function ContactForm() {
         return
       }
 
-      showToast('success', '감사합니다! 빠르게 답변드리겠습니다.')
+      showToast('success', `감사합니다! ${SUPPORT_REPLY_TIME}`)
       setSubject('')
       setEmail('')
       setMessage('')
