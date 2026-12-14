@@ -21,6 +21,7 @@ import {
   calcRemainingDays as supaCalcRemainingDays,
 } from '../_lib_supabase'
 import { maskSecretsInText } from '@/lib/mask'
+import { trialUsedOnThisPc } from '@/lib/trial-issue'
 
 export async function POST(req: NextRequest) {
   try {
@@ -137,6 +138,18 @@ async function validateSupabase(
   const alreadyRegistered = hwids.some((h) => h.hwid === hwid)
 
   if (!alreadyRegistered) {
+    // 무료 체험 키는 PC 하나당 평생 한 번(2026-12-14 수정계획 2-4) — 다른 체험 키로 인증한 적 있는 PC면 거절.
+    // 지니워크 체험 키(test로 시작)에만 적용한다. 구매 키·기관 키·지니스톡은 이 검사를 거치지 않는다.
+    // 관리자가 직접 준 체험 키(source tester-admin)는 대표님 판단으로 준 것이라 막지 않는다.
+    if (product === 'geniework' && key.startsWith('test') && license.source !== 'tester-admin'
+      && await trialUsedOnThisPc(key, hwid)) {
+      return NextResponse.json({
+        valid: false,
+        error: '이 PC에서는 이미 무료 체험을 사용했어요. 계속 쓰시려면 구매해 주세요.',
+        errorCode: 'TRIAL_ALREADY_USED',
+      })
+    }
+
     const result = await supaRegisterHwid(key, hwid, product)
     if (!result.ok) {
       // 분당 호출 한도 초과 — 429로 명확히 구분(앱이 재시도 간격 조절 가능)
