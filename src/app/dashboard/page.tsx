@@ -133,7 +133,8 @@ export default async function DashboardPage() {
     <PageContainer variant="dashboard">
       {/* 헤더 */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold font-serif text-ink">{name}님, 다시 오신 것을 환영합니다 👋</h1>
+        {/* 인사말 — 처음 가입한 분에게도 「다시 오신」이 나와 바꿈(2026-12-14 수정계획 4-11, 대표님 문구) */}
+        <h1 className="text-2xl font-bold font-serif text-ink">{name}님, 안녕하세요</h1>
         <p className="text-ink-soft text-sm mt-1">계정 현황을 확인하세요.</p>
       </div>
 
