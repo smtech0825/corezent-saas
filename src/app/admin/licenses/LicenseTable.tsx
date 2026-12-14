@@ -131,7 +131,7 @@ export default function LicenseTable({ licenses }: Props) {
     <PageContainer variant="admin" className="space-y-6">
       {/* 헤더 */}
       <div>
-        <h1 className="text-2xl font-bold text-ink font-serif">라이선스</h1>
+        <h1 className="text-2xl font-bold text-ink font-serif">구매 기록</h1>
         <p className="text-sm text-ink-soft mt-1">총 {licenses.length}개의 라이선스</p>
       </div>
 

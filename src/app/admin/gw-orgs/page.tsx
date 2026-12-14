@@ -22,7 +22,7 @@ import { searchOrgs } from '@/app/admin/gw-keys/search-actions'
 import { ORG_STATUS_OPTIONS, ORG_STATUS_VIEW, type OrgRow } from './_lib/orgRow'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: '기관 라이선스' }
+export const metadata = { title: '기관 계약' }
 
 const PAGE_SIZE = 30
 const BASE_PATH = '/admin/gw-orgs'
@@ -105,7 +105,7 @@ export default async function GwOrgsPage({
     <PageContainer variant="admin" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink font-serif">기관 라이선스</h1>
+          <h1 className="text-2xl font-bold text-ink font-serif">기관 계약</h1>
           <p className="text-sm text-ink-soft mt-1">
             기관 계약 목록입니다. 기관명을 누르면 모든 칸을 보고 계약·크레딧을 고치거나 충전할 수 있습니다.
           </p>

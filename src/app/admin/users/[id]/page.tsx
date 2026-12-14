@@ -105,7 +105,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         {/* 헤더 */}
         <div>
           <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink transition-colors">
-            <ArrowLeft size={14} /> 사용자 목록
+            <ArrowLeft size={14} /> 회원 목록
           </Link>
           <h1 className="text-2xl font-bold font-serif text-ink mt-3">{profile.name || email}</h1>
         </div>

@@ -24,7 +24,7 @@ import { BTN_PRIMARY } from './_lib/formUi'
 import { searchKeys } from './search-actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: '개인 라이선스' }
+export const metadata = { title: '키 목록' }
 
 const PAGE_SIZE = 30
 const BASE_PATH = '/admin/gw-keys'
@@ -153,7 +153,7 @@ export default async function GwKeysPage({
     <PageContainer variant="admin" className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink font-serif">개인 라이선스</h1>
+          <h1 className="text-2xl font-bold text-ink font-serif">키 목록</h1>
           <p className="text-sm text-ink-soft mt-1">
             지니워크 앱이 인증할 때 보는 키 목록입니다. 키를 누르면 모든 칸을 보고 고칠 수 있습니다.
           </p>
@@ -174,7 +174,7 @@ export default async function GwKeysPage({
           {state && <input type="hidden" name="state" value={state} />}
           {month && <input type="hidden" name="month" value={month} />}
           {showTest && <input type="hidden" name="test" value="1" />}
-          <input type="search" name="q" defaultValue={q} placeholder="키·메일 검색" aria-label="개인 라이선스 검색"
+          <input type="search" name="q" defaultValue={q} placeholder="키·메일 검색" aria-label="키 목록 검색"
             className="w-48 bg-paper border border-rule rounded-full px-3 py-1 text-xs text-ink placeholder:text-ink-faint focus:outline-none focus:border-mark" />
           <button type="submit"
             className="px-2.5 py-1 rounded-full text-xs border border-rule text-ink-soft hover:text-ink hover:border-mark/40 transition-colors cursor-pointer">

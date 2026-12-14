@@ -261,7 +261,7 @@ export default async function TicketDetailPage({
         {/* 뒤로 + 헤더 */}
         <div>
           <Link href="/admin/support" className="text-sm text-ink-faint hover:text-ink-soft transition-colors">
-            ← 고객지원으로 돌아가기
+            ← 회원 문의 목록
           </Link>
           <div className="mt-3 flex items-start justify-between gap-4">
             <div>

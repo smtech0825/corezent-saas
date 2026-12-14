@@ -67,7 +67,7 @@ export default async function GwOrgDetailPage({ params }: { params: Promise<{ id
   return (
     <PageContainer variant="admin" className="space-y-6">
       <div>
-        <Link href="/admin/gw-orgs" className="text-xs text-ink-faint hover:text-ink">← 기관 라이선스 목록</Link>
+        <Link href="/admin/gw-orgs" className="text-xs text-ink-faint hover:text-ink">← 기관 계약 목록</Link>
         <div className="flex flex-wrap items-center gap-3 mt-1">
           <h1 className="text-2xl font-bold text-ink font-serif">{org.org_name}</h1>
           <span className={`inline-block text-xs px-2 py-0.5 rounded ${st.cls}`}>키 {st.label}</span>

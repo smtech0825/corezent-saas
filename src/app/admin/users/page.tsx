@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 // 탭 제목 — 루트 title.template이 브랜드를 붙이므로 페이지명만 지정(자매 화면 관례)
 export const metadata: Metadata = {
-  title: '사용자 관리',
+  title: '회원',
 }
 
 const PAGE_SIZE = 20
