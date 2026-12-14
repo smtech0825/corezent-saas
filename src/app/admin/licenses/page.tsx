@@ -17,7 +17,11 @@ function maskKey(key: string) {
   return `${parts[0]}-****-****-${parts[3]}`
 }
 
-export default async function LicensesPage() {
+/** 주소로 받을 수 있는 상태 조건 — 목록의 상태 고르기 값과 같다 */
+const STATUS_VALUES = ['active', 'canceled', 'expired'] as const
+type UrlStatus = typeof STATUS_VALUES[number]
+
+export default async function LicensesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAdminPage()
   const adminClient = createAdminClient()
 
@@ -102,5 +106,8 @@ export default async function LicensesPage() {
     }
   })
 
-  return <LicenseTable licenses={list} />
+  const { status } = await searchParams
+  const initialStatus = STATUS_VALUES.includes(status as UrlStatus) ? (status as UrlStatus) : 'all'
+
+  return <LicenseTable licenses={list} initialStatus={initialStatus} />
 }

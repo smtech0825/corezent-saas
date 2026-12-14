@@ -10,6 +10,7 @@ import { Search, ChevronLeft, ChevronRight, Ban, X } from 'lucide-react'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import SelectField from '@/components/common/SelectField'
+import ActiveFilters, { replaceQuery, type FilterChip } from '../_components/ActiveFilters'
 
 export interface License {
   id: string
@@ -55,12 +56,17 @@ function getPeriodBadge(period: string | null) {
 
 interface Props {
   licenses: License[]
+  /** 처음 걸 상태 조건 — 주소의 ?status= (검색어는 주소에 두지 않는다) */
+  initialStatus?: FilterStatus
 }
 
-export default function LicenseTable({ licenses }: Props) {
+/** 상태 고르기 값 → 걸린 조건 칩 글자 */
+const STATUS_LABEL: Record<FilterStatus, string> = { all: '전체', active: '활성', canceled: '취소됨', expired: '만료됨' }
+
+export default function LicenseTable({ licenses, initialStatus = 'all' }: Props) {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>(initialStatus)
   const [page, setPage] = useState(1)
   const [revokeTarget, setRevokeTarget] = useState<License | null>(null)
   const [revoking, setRevoking] = useState(false)
@@ -77,8 +83,11 @@ export default function LicenseTable({ licenses }: Props) {
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [search])
 
-  // 필터 변경 시 첫 페이지로
-  useEffect(() => { setPage(1) }, [filterStatus])
+  // 필터 변경 시 첫 페이지로 + 상태를 주소에 남긴다(새로 고침·뒤로 가기에도 유지)
+  useEffect(() => {
+    setPage(1)
+    replaceQuery({ status: filterStatus === 'all' ? '' : filterStatus })
+  }, [filterStatus])
 
   // 필터링
   const filtered = useMemo(() => {
@@ -164,6 +173,16 @@ export default function LicenseTable({ licenses }: Props) {
           />
         </div>
       </div>
+
+      {/* 걸린 조건 — 조건이 없으면 안 보인다 */}
+      <ActiveFilters
+        chips={[
+          ...(filterStatus !== 'all' ? [{ label: STATUS_LABEL[filterStatus], onClear: () => setFilterStatus('all') }] : []),
+          ...(debouncedSearch.trim() ? [{ label: `검색 "${debouncedSearch.trim()}"`, onClear: () => { setSearch(''); setDebouncedSearch('') } }] : []),
+        ] satisfies FilterChip[]}
+        count={filtered.length}
+        onClearAll={() => { setFilterStatus('all'); setSearch(''); setDebouncedSearch('') }}
+      />
 
       {/* 테이블 */}
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">

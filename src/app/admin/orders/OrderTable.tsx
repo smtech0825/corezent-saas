@@ -16,6 +16,7 @@ import { formatMoney } from '@/lib/money'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import SelectField from '@/components/common/SelectField'
+import ActiveFilters, { replaceQuery, type FilterChip } from '../_components/ActiveFilters'
 
 const PAGE_SIZE = 15
 
@@ -51,8 +52,15 @@ export interface Order {
 interface Props {
   orders: Order[]
   totalRevenueLabel: string
-  /** 처음 걸 상태 조건 — 주소의 ?status= (없으면 전체) */
+  /** 처음 걸 조건 — 주소의 ?status=·?from=·?to= (없으면 전체). 검색어는 주소에 두지 않는다 */
   initialStatus?: string
+  initialFrom?: string
+  initialTo?: string
+}
+
+/** 상태 고르기 값 → 걸린 조건 칩 글자 */
+const STATUS_LABEL: Record<string, string> = {
+  paid: '결제됨', pending_deposit: '입금 대기', pending: '대기 중', refunded: '환불됨', cancelled: '취소됨',
 }
 
 function getStatusBadge(o: Order): { label: string; cls: string } {
@@ -82,7 +90,7 @@ function getStatusBadge(o: Order): { label: string; cls: string } {
   return map[o.status] ?? { label: o.status, cls: 'text-ink-soft bg-paper-shade' }
 }
 
-export default function OrderTable({ orders, totalRevenueLabel, initialStatus = '' }: Props) {
+export default function OrderTable({ orders, totalRevenueLabel, initialStatus = '', initialFrom = '', initialTo = '' }: Props) {
   const router = useRouter()
   const [rawSearch, setRawSearch] = useState('')
   const [search, setSearch] = useState('')
@@ -90,8 +98,8 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
 
   // 필터: 상태 · 기간(날짜 범위)
   const [statusFilter, setStatusFilter] = useState(initialStatus)
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
+  const [dateFrom, setDateFrom] = useState(initialFrom)
+  const [dateTo, setDateTo] = useState(initialTo)
 
   // 계좌이체 입금 확인 진행 상태(주문 id)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -136,8 +144,11 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
     return () => clearTimeout(t)
   }, [rawSearch])
 
-  // 필터 변경 시 첫 페이지로
-  useEffect(() => { setPage(1) }, [statusFilter, dateFrom, dateTo])
+  // 필터 변경 시 첫 페이지로 + 상태·기간을 주소에 남긴다(새로 고침·뒤로 가기에도 유지)
+  useEffect(() => {
+    setPage(1)
+    replaceQuery({ status: statusFilter, from: dateFrom, to: dateTo })
+  }, [statusFilter, dateFrom, dateTo])
 
   // 검색 + 상태 + 기간 필터링
   const filtered = useMemo(() => {
@@ -176,6 +187,20 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
     a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  // 걸린 조건 칩 — ✕는 그 조건만 푼다
+  const chips: FilterChip[] = []
+  if (statusFilter) chips.push({ label: STATUS_LABEL[statusFilter] ?? statusFilter, onClear: () => setStatusFilter('') })
+  if (dateFrom || dateTo) {
+    chips.push({
+      label: dateFrom && dateTo ? `기간 ${dateFrom} ~ ${dateTo}` : dateFrom ? `${dateFrom}부터` : `${dateTo}까지`,
+      onClear: () => { setDateFrom(''); setDateTo('') },
+    })
+  }
+  if (search.trim()) chips.push({ label: `검색 "${search.trim()}"`, onClear: () => { setRawSearch(''); setSearch('') } })
+  function clearAllFilters() {
+    setStatusFilter(''); setDateFrom(''); setDateTo(''); setRawSearch(''); setSearch('')
   }
 
   // 페이지네이션
@@ -250,10 +275,12 @@ export default function OrderTable({ orders, totalRevenueLabel, initialStatus = 
           disabled={filtered.length === 0}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-mark border border-mark/40 hover:border-mark/60 hover:bg-mark/5 px-3 py-2.5 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
-          <Download size={14} /> CSV 내보내기
+          {/* 무엇이 내보내지는지 버튼에 적는다 — 거른 결과만 나간다 */}
+          <Download size={14} /> CSV 내보내기 · {chips.length > 0 ? '지금 조건' : '전체'} {filtered.length}건
         </button>
-        <span className="text-xs text-ink-faint ml-auto">{filtered.length}건</span>
       </div>
+
+      <ActiveFilters chips={chips} count={filtered.length} onClearAll={clearAllFilters} />
 
       {/* 테이블 카드 */}
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
