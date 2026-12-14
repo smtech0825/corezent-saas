@@ -133,13 +133,14 @@ function CertCard({ doc }: { doc: CertDoc }) {
 /**
  * @함수명: CertificateDocs
  * @설명: 서류 카드 목록과 가림·진위 확인 안내를 보여줍니다.
- * @매개변수: heading - 칸 제목(기본 「인증·등록 서류」)
+ * @매개변수: heading - 칸 제목(기본 「인증·등록 서류」), headingLevel - 제목 태그(기본 h2 · 큰 칸 안에 들어가면 h3)
  * @반환값: 서류 목록 블록
  */
-export default function CertificateDocs({ heading = '인증·등록 서류' }: { heading?: string }) {
+export default function CertificateDocs({ heading = '인증·등록 서류', headingLevel = 'h2' }: { heading?: string; headingLevel?: 'h2' | 'h3' }) {
+  const Heading = headingLevel
   return (
     <div>
-      <h2 className="text-lg font-bold font-serif text-ink mb-4">{heading}</h2>
+      <Heading className="text-lg font-bold font-serif text-ink mb-4">{heading}</Heading>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {CERT_DOCS.map((d) => (
           <CertCard key={d.number} doc={d} />
