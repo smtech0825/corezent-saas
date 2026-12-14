@@ -8,6 +8,7 @@
  *        답변 표시(수정계획 5-6, 마이그레이션 072): 답장은 메일로 보내고 [답변함으로 표시]를 누른다.
  *        answered_at이 있고 answered_by가 비었으면 = 이 기능 전에 들어온 문의(「적용 전 문의」).
  *        답변 필터(?answer=no|yes)·검색(?q= 메일·제목·내용)은 주소에 담겨 쪽을 넘겨도 유지된다.
+ *        일괄 답변함(수정계획 5-14): 답변 안 함인 줄에만 체크칸. 그런 줄이 없으면 체크칸도 위 줄도 없다.
  */
 
 import Link from 'next/link'
@@ -20,6 +21,8 @@ import { parsePageParam } from '@/lib/validate'
 import { FilterPills, makeListHref, firstParam } from '../_components/ListFilterParts'
 import { toLike } from '../gw-keys/_lib/keyQuery'
 import AnswerControls from './AnswerControls'
+import BulkScope from '../_components/BulkScope'
+import { markInquiriesAnswered } from './actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -106,6 +109,7 @@ export default async function InquiriesPage({
 
   const rows = (data ?? []) as InquiryRow[]
   const total = count ?? 0
+  const anyOpen = rows.some((r) => !r.answered_at)
   const options = ANSWER_OPTIONS.map((o) =>
     o.value === 'no' && !unanswered.error ? { ...o, label: `답변 안 함 ${unanswered.count ?? 0}` } : o)
 
@@ -138,17 +142,30 @@ export default async function InquiriesPage({
       ) : rows.length === 0 ? (
         <EmptyState boxed message={answer || q ? '조건에 맞는 문의가 없습니다.' : '접수된 문의가 없습니다.'} />
       ) : (
+        <BulkScope buttonLabel="선택한 문의 답변함으로 표시" doneText="답변함으로 표시했습니다"
+          note="답장 메일은 따로 보내 주세요 · 이미 답변함인 문의는 체크할 수 없어요" run={markInquiriesAnswered}>
         <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
+          {anyOpen && (
+            <label className="px-5 py-2.5 border-b border-rule flex items-center gap-3 text-xs text-ink-soft bg-paper cursor-pointer">
+              <input type="checkbox" data-bulk-all="" className="size-4 accent-mark cursor-pointer" />
+              이 쪽의 「답변 안 함」 모두 선택
+            </label>
+          )}
           {rows.map((r) => (
             <details key={r.id} className="border-b border-rule last:border-0 group">
-              <summary className="px-5 py-4 cursor-pointer hover:bg-paper-shade transition-colors list-none">
+              <summary className="px-5 py-4 cursor-pointer hover:bg-paper-shade has-[input:checked]:bg-mark/5 transition-colors list-none">
                 <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                  {anyOpen && (r.answered_at
+                    ? <span className="w-4 shrink-0" aria-hidden="true" />
+                    : <input type="checkbox" data-bulk-id={r.id} aria-label={`선택: ${r.subject}`} className="size-4 shrink-0 mt-0.5 accent-mark cursor-pointer" />)}
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-ink truncate">{r.subject}</p>
                     <p className="text-xs text-ink-faint mt-1 truncate">
                       {r.email}
                       {r.attachment_name && <span className="ml-2">· 첨부 {r.attachment_name}</span>}
                     </p>
+                  </div>
                   </div>
                   <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3 shrink-0">
                     <AnswerBadge r={r} />
@@ -171,6 +188,7 @@ export default async function InquiriesPage({
             </details>
           ))}
         </div>
+        </BulkScope>
       )}
 
       <Pagination
