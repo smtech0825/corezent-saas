@@ -28,6 +28,8 @@ export default function SettingsPage() {
   const [profileLoading, setProfileLoading] = useState(false)
   // 이메일 변경 확인 대기 주소 (auth.users.new_email — 확인 링크를 아직 안 누른 상태)
   const [pendingNewEmail, setPendingNewEmail] = useState<string | null>(null)
+  // 카드(결제사) 구독이 있는지 — 이메일 변경 칸의 영수증 주소 안내를 이 회원에게만 보인다(수정계획 4-10)
+  const [hasCardSubscription, setHasCardSubscription] = useState(false)
 
   // 비밀번호
   const [currentPassword, setCurrentPassword] = useState('')
@@ -56,6 +58,15 @@ export default function SettingsPage() {
             formatPhoneForDisplay((profile as { phone?: string | null } | null)?.phone) ?? ''
           )
         })
+      // 카드 구독(결제사 구독 번호가 있고 아직 끝나지 않은 것) — 조회 실패면 안내를 숨긴 채 둔다
+      supabase
+        .from('subscriptions')
+        .select('id')
+        .eq('user_id', data.user.id)
+        .not('lemon_squeezy_subscription_id', 'is', null)
+        .neq('status', 'expired')
+        .limit(1)
+        .then(({ data: subs }) => setHasCardSubscription((subs ?? []).length > 0))
       // 수신 동의는 별도 조회 — 컬럼(033) 미적용 상태에서도 프로필 로드가 깨지지 않도록 분리
       supabase
         .from('profiles')
@@ -231,8 +242,8 @@ export default function SettingsPage() {
         </form>
       </section>
 
-      {/* 이메일 변경 섹션 — 확인 메일 방식(인증 도구가 처리). 결제사 주소 한계 안내 포함 */}
-      <EmailChangeSection currentEmail={email} pendingEmail={pendingNewEmail} />
+      {/* 이메일 변경 섹션 — 확인 메일 방식(인증 도구가 처리). 결제사 영수증 안내는 카드 구독 회원만 */}
+      <EmailChangeSection currentEmail={email} pendingEmail={pendingNewEmail} hasCardSubscription={hasCardSubscription} />
 
       {/* 비밀번호 섹션 */}
       <section className="bg-paper-raised border border-rule rounded-card p-6 max-w-2xl mt-6">

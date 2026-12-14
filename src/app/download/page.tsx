@@ -139,7 +139,12 @@ export default async function DownloadPage() {
                     <Download size={18} aria-hidden="true" />
                     Windows용 설치 파일 받기
                   </Button>
-                  <p className="mt-3 text-sm text-ink-faint">새 창에서 파일이 열립니다.</p>
+                  <p className="mt-3 text-sm text-ink-faint">
+                    {/* GitHub 릴리스처럼 파일 주소면 바로 받아지고, 드라이브 같은 보기 주소면 새 창이 열린다 */}
+                    {/\.(exe|msi|zip)(\?|$)/i.test(release.windowsUrl)
+                      ? '누르면 설치 파일 내려받기가 시작됩니다.'
+                      : '새 창에서 파일이 열립니다.'}
+                  </p>
                 </>
               ) : (
                 <>
