@@ -2,8 +2,10 @@
  * @파일: changelog/page.tsx
  * @설명: 제품별 변경 이력 페이지 — 로그인 필수
  *        좌측: 상품 사이드바 | 우측: 버전 타임라인
- *        최신 OPEN_COUNT개만 펼치고 나머지는 한 줄(판·날짜·변경 N건)로 접는다 — 2026-12-14 수정계획 2-10
- *        (40개가 다 펼쳐져 휴대폰 길이가 약 35,000px였다). 버전 몸통은 VersionBody.tsx
+ *        모든 판의 상세(변경 내용)는 눌러야 펼쳐진다 — 2026-12-14 수정계획 2-10 + 같은 날 대표님 지시
+ *        「PC에서도 너무 길어, 상세 내용은 누르면 펼쳐지게」(40개가 다 펼쳐져 PC 약 21,800px였다).
+ *        맨 위 판만 머리줄·내려받기 버튼을 그대로 보이고 변경 내용을 접는다(내려받기가 한 번 더 눌러야
+ *        나오면 예전보다 불편해지므로). 나머지는 한 줄(판·날짜·변경 N건)로 접는다. 버전 몸통은 VersionBody.tsx
  */
 
 import { redirect } from 'next/navigation'
@@ -13,7 +15,7 @@ import { Tag, ArrowLeft, ChevronRight } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import Image from 'next/image'
-import VersionBody, { changeCount, formatReleaseDate, type Changelog } from './VersionBody'
+import VersionBody, { VersionDownloads, VersionNotes, changeCount, formatReleaseDate, type Changelog } from './VersionBody'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,8 +32,8 @@ interface Product {
   changelogs: Changelog[]
 }
 
-/** 처음부터 펼쳐 두는 최신 판 수(대표님 승인 추천값) */
-const OPEN_COUNT = 3
+/** 머리줄·내려받기를 펼쳐 두는 맨 위 판 수 — 변경 내용은 이 판도 접는다 */
+const OPEN_COUNT = 1
 
 export default async function ChangelogPage({
   searchParams,
@@ -179,7 +181,7 @@ export default async function ChangelogPage({
                 <div className="absolute left-[7px] top-2 bottom-0 w-px bg-rule" />
 
                 <div className="space-y-10">
-                  {/* 최신 OPEN_COUNT개 — 예전처럼 펼친 채 */}
+                  {/* 맨 위 판 — 머리줄·내려받기는 그대로, 변경 내용만 접는다 */}
                   {selectedProduct.changelogs.slice(0, OPEN_COUNT).map((cl) => (
                     <div key={cl.id} className="flex gap-6">
                       {/* 점 */}
@@ -201,7 +203,20 @@ export default async function ChangelogPage({
                           )}
                           <span className="text-sm text-ink-faint">{formatReleaseDate(cl.release_date)}</span>
                         </div>
-                        <VersionBody cl={cl} />
+                        <VersionDownloads cl={cl} />
+                        {changeCount(cl) > 0 ? (
+                          <details className="group">
+                            <summary className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md text-sm text-ink-soft hover:text-ink">
+                              <ChevronRight size={14} className="shrink-0 text-ink-faint transition-transform group-open:rotate-90" />
+                              변경 내용 {changeCount(cl)}건
+                            </summary>
+                            <div className="pt-3">
+                              <VersionNotes cl={cl} />
+                            </div>
+                          </details>
+                        ) : (
+                          <VersionNotes cl={cl} />
+                        )}
                       </div>
                     </div>
                   ))}

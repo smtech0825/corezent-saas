@@ -2,6 +2,7 @@
  * @파일: changelog/VersionBody.tsx
  * @설명: 업데이트 내역의 버전 한 개 몸통(내려받기 버튼·체크섬·변경 내용)과 공용 도우미.
  *        펼친 최신 판과 접힌 예전 판(<details>)이 같은 몸통을 쓴다 — 2026-12-14 수정계획 2-10에서 page.tsx에서 떼어 냄.
+ *        맨 위 판은 내려받기만 보이고 변경 내용은 접어 두므로(2026-12-14 대표님 지시) 두 부분을 따로도 낸다.
  */
 
 import ChecksumList from '@/components/common/ChecksumList'
@@ -52,13 +53,12 @@ export function formatReleaseDate(iso: string): string {
 }
 
 /**
- * @함수명: VersionBody
- * @설명: 버전 한 개의 내려받기 버튼·체크섬·변경 내용(예전 page.tsx 카드 아랫부분 그대로)
+ * @함수명: VersionDownloads
+ * @설명: 버전 한 개의 내려받기 버튼·체크섬
  * @매개변수: cl - 버전
  */
-export default function VersionBody({ cl }: { cl: Changelog }) {
+export function VersionDownloads({ cl }: { cl: Changelog }) {
   const platforms = Object.entries(cl.download_urls).filter(([, url]) => url)
-  const hasAnyContent = changeCount(cl) > 0
 
   return (
     <>
@@ -81,7 +81,20 @@ export default function VersionBody({ cl }: { cl: Changelog }) {
 
       {/* 체크섬 — 등록된 값이 있을 때만 */}
       <ChecksumList checksums={cl.checksums} downloadUrls={cl.download_urls} className="mb-4" />
+    </>
+  )
+}
 
+/**
+ * @함수명: VersionNotes
+ * @설명: 버전 한 개의 변경 내용(없으면 「릴리스 노트가 없습니다」)
+ * @매개변수: cl - 버전
+ */
+export function VersionNotes({ cl }: { cl: Changelog }) {
+  const hasAnyContent = changeCount(cl) > 0
+
+  return (
+    <>
       {/* 변경 내용 */}
       {hasAnyContent && (
         <div className="bg-paper-raised border border-rule rounded-lg overflow-hidden divide-y divide-rule/60">
@@ -110,6 +123,20 @@ export default function VersionBody({ cl }: { cl: Changelog }) {
       {!hasAnyContent && (
         <p className="text-sm text-ink-faint italic">이 버전의 릴리스 노트가 없습니다.</p>
       )}
+    </>
+  )
+}
+
+/**
+ * @함수명: VersionBody
+ * @설명: 버전 한 개의 내려받기 버튼·체크섬·변경 내용(예전 page.tsx 카드 아랫부분 그대로)
+ * @매개변수: cl - 버전
+ */
+export default function VersionBody({ cl }: { cl: Changelog }) {
+  return (
+    <>
+      <VersionDownloads cl={cl} />
+      <VersionNotes cl={cl} />
     </>
   )
 }
