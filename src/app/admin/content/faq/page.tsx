@@ -15,7 +15,7 @@ import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'FAQ 편집' }
+export const metadata = { title: '자주 묻는 질문 편집' }
 
 /** 추가된 FAQ 한 줄 — 화면 목록에 바로 끼워 넣기 위해 돌려준다 */
 type FaqRow = { id: string; question: string; answer: string; is_published: boolean; order_index: number }
@@ -34,7 +34,7 @@ async function createFaq(question: string, answer: string): Promise<AdminActionR
   const nextIndex = (maxRow?.order_index ?? -1) + 1
   // 답변은 리치 HTML — 저장 시점에 서버측 sanitize(제품 설명과 동일 규칙)
   const { data, error } = await adminClient.from('front_faqs').insert({ question, answer: sanitizeRichHtml(answer), order_index: nextIndex, is_published: true }).select('id, question, answer, is_published, order_index').single()
-  if (error) return dbFailure('FAQ 추가', error)
+  if (error) return dbFailure('질문 추가', error)
 
   // 감사 기록 — 질문·답변(리치 HTML)은 요약만 남긴다
   {
@@ -71,7 +71,7 @@ async function updateFaq(id: string, question: string, answer: string): Promise<
 
   const cleanAnswer = sanitizeRichHtml(answer)
   const { error } = await adminClient.from('front_faqs').update({ question, answer: cleanAnswer }).eq('id', id)
-  if (error) return dbFailure('FAQ 수정', error)
+  if (error) return dbFailure('질문 수정', error)
 
   // 감사 기록 — 질문·답변 모두 요약만(전문 금지)
   {
@@ -110,7 +110,7 @@ async function deleteFaq(id: string): Promise<AdminActionResult> {
   } catch { /* 전값 없이 기록 */ }
 
   const { error } = await adminClient.from('front_faqs').delete().eq('id', id)
-  if (error) return dbFailure('FAQ 삭제', error)
+  if (error) return dbFailure('질문 삭제', error)
 
   // 감사 기록 — 삭제된 질문 요약
   {
@@ -146,7 +146,7 @@ async function toggleFaqPublish(id: string, published: boolean): Promise<AdminAc
   } catch { /* 전값 없이 기록 */ }
 
   const { error } = await adminClient.from('front_faqs').update({ is_published: published }).eq('id', id)
-  if (error) return dbFailure('FAQ 게시 상태 변경', error)
+  if (error) return dbFailure('질문 게시 상태 변경', error)
 
   // 감사 기록 — 게시 상태의 전/후
   {
@@ -181,7 +181,7 @@ export default async function FaqPage() {
     <PageContainer variant="admin-form" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold font-serif text-ink">FAQ</h1>
+          <h1 className="text-2xl font-bold font-serif text-ink">자주 묻는 질문</h1>
           <p className="text-sm text-ink-soft mt-1">
             랜딩 페이지에 표시되는 자주 묻는 질문을 관리합니다.
           </p>

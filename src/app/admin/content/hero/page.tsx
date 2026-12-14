@@ -14,7 +14,7 @@ import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: '히어로 섹션 편집' }
+export const metadata = { title: '홈 맨 위 편집' }
 
 const heroKeys = [
   'hero_badge', 'hero_headline1', 'hero_headline2', 'hero_subtext',
@@ -47,7 +47,7 @@ async function saveHero(data: Record<string, string>): Promise<AdminActionResult
   const { error } = await adminClient
     .from('front_content')
     .upsert(rows, { onConflict: 'key' })
-  if (error) return dbFailure('히어로 저장', error)
+  if (error) return dbFailure('홈 맨 위 저장', error)
 
   // 감사 기록 — 비교는 공용 diffKeyChanges(짧은 값 전/후 그대로, 긴 값 요약).
   // 최소 기록 원칙(2026-08-15): 바뀐 게 없어도 저장 사실 자체는 남긴다.
@@ -99,15 +99,14 @@ export default async function HeroAdminPage() {
   return (
     <PageContainer variant="admin-form" className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink font-serif">히어로 섹션</h1>
+        <h1 className="text-2xl font-bold text-ink font-serif">홈 맨 위</h1>
         <p className="text-sm text-ink-soft mt-1">
-          랜딩 페이지 히어로 섹션의 텍스트 콘텐츠를 편집합니다.
+          홈 첫 화면 맨 위의 제목·설명·버튼 글자를 고칩니다.
         </p>
       </div>
 
-      <div className="border border-rule bg-paper-raised rounded-card p-6">
-        <HeroEditor initial={initial} onSave={handleSave} />
-      </div>
+      {/* 편집 카드 + 아래 미리보기 카드는 HeroEditor가 함께 그린다(입력값을 미리보기와 나눠 쓰려고) */}
+      <HeroEditor initial={initial} onSave={handleSave} />
     </PageContainer>
   )
 }
