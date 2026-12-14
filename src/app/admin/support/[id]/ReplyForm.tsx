@@ -7,8 +7,10 @@
  *        문구로 바뀌어, "답변은 이미 저장됐다"는 사실이 화면에 전달되지 않기 때문이다.
  */
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Send, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { parseCanned } from '@/lib/support-canned'
+import { CannedPicker, CannedEditor } from './CannedReplies'
 
 /**
  * @타입: ReplyResult
@@ -28,15 +30,28 @@ export type ReplyResult =
 
 interface Props {
   onSubmit: (message: string, close: boolean) => Promise<ReplyResult>
+  /** 자주 쓰는 답변 원문(설정 값, 없으면 초안) — 2026-12-14 수정계획 5-7 */
+  cannedText: string
 }
 
-export default function ReplyForm({ onSubmit }: Props) {
+export default function ReplyForm({ onSubmit, cannedText }: Props) {
   const [message, setMessage] = useState('')
+  const [canned, setCanned] = useState(cannedText)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [closing, setClosing] = useState(false)
   const [loading, setLoading] = useState(false)
   // 이미 고객에게 나간 답변을 다시 보내지 못하게 잠그는 표시
   const [alreadySent, setAlreadySent] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'sent' | 'error'; text: string } | null>(null)
+
+  /**
+   * @함수명: pickCanned
+   * @설명: 고른 답변을 입력칸에 넣습니다. 이미 쓴 글이 있으면 지우지 않고 아래에 이어 붙입니다.
+   */
+  function pickCanned(body: string) {
+    setMessage((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${body}` : body))
+    textareaRef.current?.focus()
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -110,12 +125,15 @@ export default function ReplyForm({ onSubmit }: Props) {
         </div>
       )}
 
+      <CannedPicker replies={parseCanned(canned)} onPick={pickCanned} disabled={alreadySent} />
+
       <textarea
+        ref={textareaRef}
         aria-label="답변 내용"
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         placeholder="답변을 입력하세요..."
-        rows={4}
+        rows={6}
         disabled={alreadySent}
         className="w-full bg-paper border border-rule rounded-xl px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-mark resize-none disabled:opacity-60"
         required
@@ -140,6 +158,8 @@ export default function ReplyForm({ onSubmit }: Props) {
           {alreadySent ? '전송 완료' : loading ? '보내는 중…' : '답변 보내기'}
         </button>
       </div>
+
+      <CannedEditor saved={canned} onSaved={setCanned} />
     </form>
   )
 }

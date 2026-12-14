@@ -3,6 +3,7 @@
  * @설명: 지원 티켓 상세 — 메시지 스레드 및 답변 기능
  */
 
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -10,6 +11,8 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import ReplyForm, { type ReplyResult } from './ReplyForm'
 import TicketStatusButton from './TicketStatusButton'
+import CustomerInfo from './CustomerInfo'
+import { CANNED_KEY, DEFAULT_CANNED } from '@/lib/support-canned'
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { sendEmail, supportReplyEmailHtml } from '@/lib/email'
 import PageContainer from '@/components/common/PageContainer'
@@ -108,6 +111,10 @@ export default async function TicketDetailPage({
       if (signed?.signedUrl) attachmentUrlMap.set(r.id, signed.signedUrl)
     } catch { /* 주소 발급 실패 시 파일명만 표시(아래 렌더) */ }
   }
+
+  // 자주 쓰는 답변(설정 값) — 값이 아직 없을 때만 초안. 비워 저장했으면 빈 값 그대로(2026-12-14 수정계획 5-7)
+  const { data: cannedRow } = await adminClient.from('front_settings').select('value').eq('key', CANNED_KEY).maybeSingle()
+  const cannedText = cannedRow ? (cannedRow.value ?? '') : DEFAULT_CANNED
 
   // 사용자 이메일 조회
   let userEmail = '—'
@@ -257,7 +264,7 @@ export default async function TicketDetailPage({
 
   return (
     <PageContainer variant="admin">
-      <div className="max-w-4xl space-y-6">
+      <div className="max-w-4xl lg:max-w-6xl space-y-6">
         {/* 뒤로 + 헤더 */}
         <div>
           <Link href="/admin/support" className="text-sm text-ink-faint hover:text-ink-soft transition-colors">
@@ -280,6 +287,9 @@ export default async function TicketDetailPage({
           </div>
         </div>
 
+        {/* 본문(왼쪽) + 고객 정보(오른쪽, 좁은 화면에서는 위) — 2026-12-14 수정계획 5-7 */}
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+        <div className="space-y-6 min-w-0">
         {/* 빠른 액션 */}
         <div className="flex items-center gap-2">
           {ticket.status !== 'closed' ? (
@@ -343,8 +353,17 @@ export default async function TicketDetailPage({
 
         {/* 답변 폼 */}
         {ticket.status !== 'closed' && (
-          <ReplyForm onSubmit={handleReply} />
+          <ReplyForm onSubmit={handleReply} cannedText={cannedText} />
         )}
+        </div>
+
+        <div className="order-first lg:order-none">
+          {/* 다른 DB(앱 DB)까지 읽어 느릴 수 있어 따로 늦게 그린다 — 문의 본문·답변 칸은 먼저 보인다 */}
+          <Suspense fallback={<div className="border border-rule bg-paper-raised rounded-card p-4 text-xs text-ink-faint">고객 정보를 불러오는 중…</div>}>
+            <CustomerInfo userId={ticket.user_id} email={userEmail} />
+          </Suspense>
+        </div>
+        </div>
       </div>
     </PageContainer>
   )
