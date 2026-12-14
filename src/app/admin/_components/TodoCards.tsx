@@ -1,7 +1,7 @@
 /**
  * @컴포넌트: TodoCards
  * @설명: 관리자 개요 맨 위 「처리할 일」 카드 4장(서버 컴포넌트) — 2026-12-14 수정계획 5-2.
- *        회원 문의 답변 대기 · 입금 확인 대기 · 새 견적 요청 · 비회원 문의(최근 7일).
+ *        회원 문의 답변 대기 · 입금 확인 대기 · 새 견적 요청 · 비회원 문의 답변 안 함(answered_at 비어 있음, 마이그레이션 072).
  *        누르면 그 일을 처리하는 목록으로 간다. 0건은 흐리게, 조회 실패는 0이 아니라 「확인 못 함」.
  *        회원 문의는 '열림' + '답변됨인데 마지막 글이 손님 것'을 함께 센다
  *        (손님이 답변 뒤 다시 써도 상태가 열림으로 돌아가지 않는다 — DB 변경 없이 글 기록으로 판정).
@@ -10,8 +10,6 @@
 import Link from 'next/link'
 import { MessageSquare, Landmark, FileText, Inbox } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 /** 카드 한 장 — count가 null이면 조회 실패 */
 interface Todo {
@@ -31,13 +29,12 @@ interface Todo {
 async function loadTodos(): Promise<Todo[]> {
   const db = createAdminClient()
   const now = new Date()
-  const weekAgo = new Date(now.getTime() - WEEK_MS).toISOString()
 
   const [ticketsRes, depositRes, quotesRes, inquiriesRes] = await Promise.all([
     db.from('support_tickets').select('id, status').in('status', ['open', 'answered']),
     db.from('orders').select('deposit_expires_at').eq('status', 'pending_deposit'),
     db.from('quote_requests').select('*', { count: 'exact', head: true }).eq('status', 'received'),
-    db.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', weekAgo),
+    db.from('inquiries').select('id', { count: 'exact', head: true }).is('answered_at', null),
   ])
 
   // 회원 문의 — 열림 + (답변됨 중 마지막 글이 손님 것)
@@ -97,9 +94,9 @@ async function loadTodos(): Promise<Todo[]> {
       count: quotesRes.error ? null : (quotesRes.count ?? 0),
     },
     {
-      label: '비회원 문의 · 최근 7일',
+      label: '비회원 문의 답변 안 함',
       icon: Inbox,
-      href: '/admin/inquiries',
+      href: '/admin/inquiries?answer=no',
       count: inquiriesRes.error ? null : (inquiriesRes.count ?? 0),
     },
   ]
@@ -154,7 +151,7 @@ export default async function TodoCards() {
 
 /** 불러오는 동안 같은 자리에 같은 모양으로 — 화면이 밀리지 않게 */
 export function TodoCardsFallback() {
-  const labels = ['회원 문의 답변 대기', '입금 확인 대기', '새 견적 요청', '비회원 문의 · 최근 7일']
+  const labels = ['회원 문의 답변 대기', '입금 확인 대기', '새 견적 요청', '비회원 문의 답변 안 함']
   return (
     <section aria-label="처리할 일 불러오는 중">
       <h2 className="text-sm font-semibold text-ink mb-3">처리할 일</h2>
