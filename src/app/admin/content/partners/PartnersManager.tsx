@@ -6,6 +6,7 @@
  */
 
 import { useState, useTransition } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
 import type { AdminActionResult } from '@/app/admin/_lib/adminActionResult'
@@ -47,6 +48,7 @@ function OrgFields({ value, onChange }: { value: typeof EMPTY; onChange: (v: typ
 
 export default function PartnersManager({ orgs, onCreate, onUpdate, onDelete, onToggle }: Props) {
   const [items, setItems] = useState<OrgRow[]>(orgs)
+  const confirm = useConfirm()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY)
@@ -75,8 +77,8 @@ export default function PartnersManager({ orgs, onCreate, onUpdate, onDelete, on
     })
   }
 
-  function handleDelete(o: OrgRow) {
-    if (!confirm(`「${o.name}」을(를) 도입 기관에서 지울까요?\n\n기관 도입 화면에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+  async function handleDelete(o: OrgRow) {
+    if (!(await confirm({ title: '이 기관을 도입 기관에서 지울까요?', rows: [{ label: '기관', value: o.name }], body: '기관 도입 화면에서 바로 사라지며 되돌릴 수 없습니다.', action: '기관 삭제', danger: true }))) return
     startTransition(async () => {
       const res = await runAdminAction('도입 기관 삭제', () => onDelete(o.id))
       if (res.status === 'ok') setItems((prev) => prev.filter((x) => x.id !== o.id))

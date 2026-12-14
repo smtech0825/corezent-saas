@@ -6,6 +6,7 @@
  */
 
 import { useState, useTransition } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import nextDynamic from 'next/dynamic'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
 import { richToPlainText } from '@/lib/rich-html'
@@ -36,6 +37,7 @@ interface Props {
 
 export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onTogglePublish }: Props) {
   const [items, setItems] = useState<Faq[]>(faqs)
+  const confirm = useConfirm()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
@@ -79,7 +81,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
   }
 
   async function handleDelete(id: string, question: string) {
-    if (!confirm(`FAQ "${question}"을(를) 삭제할까요?\n\n랜딩 페이지에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+    if (!(await confirm({ title: '이 FAQ를 삭제할까요?', rows: [{ label: '질문', value: question }], body: '랜딩 페이지에서 바로 사라지며 되돌릴 수 없습니다.', action: 'FAQ 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
       const res = await runAdminAction('FAQ 삭제', () => onDelete(id))

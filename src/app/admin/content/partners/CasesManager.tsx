@@ -7,6 +7,7 @@
  */
 
 import { useState, useTransition } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
 import type { AdminActionResult } from '@/app/admin/_lib/adminActionResult'
@@ -62,6 +63,7 @@ function CaseFields({ value, onChange }: { value: CaseInput; onChange: (v: CaseI
 
 export default function CasesManager({ cases, onCreate, onUpdate, onDelete, onToggle }: Props) {
   const [items, setItems] = useState<CaseRow[]>(cases)
+  const confirm = useConfirm()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<CaseInput>(EMPTY)
@@ -92,8 +94,8 @@ export default function CasesManager({ cases, onCreate, onUpdate, onDelete, onTo
     })
   }
 
-  function handleDelete(c: CaseRow) {
-    if (!confirm(`「${c.org_name} · ${c.title}」 사례를 지울까요?\n\n기관 도입 화면에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+  async function handleDelete(c: CaseRow) {
+    if (!(await confirm({ title: '이 사례를 지울까요?', rows: [{ label: '기관', value: c.org_name }, { label: '업무', value: c.title }], body: '기관 도입 화면에서 바로 사라지며 되돌릴 수 없습니다.', action: '사례 삭제', danger: true }))) return
     startTransition(async () => {
       const res = await runAdminAction('사례 삭제', () => onDelete(c.id))
       if (res.status === 'ok') setItems((prev) => prev.filter((x) => x.id !== c.id))

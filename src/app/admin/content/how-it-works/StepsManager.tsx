@@ -6,6 +6,7 @@
  */
 
 import { useState, useTransition, useId } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
 import type { AdminActionResult } from '@/app/admin/_lib/adminActionResult'
@@ -74,6 +75,7 @@ function FormFields({ f, setF }: { f: typeof emptyForm; setF: (v: typeof emptyFo
 
 export default function StepsManager({ items: initItems, onCreate, onUpdate, onDelete, onTogglePublish }: Props) {
   const [items, setItems] = useState<Step[]>(initItems)
+  const confirm = useConfirm()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
@@ -110,7 +112,7 @@ export default function StepsManager({ items: initItems, onCreate, onUpdate, onD
   }
 
   async function handleDelete(id: string, title: string) {
-    if (!confirm(`단계 "${title}"을(를) 삭제할까요?\n\n랜딩 페이지의 도입 절차에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+    if (!(await confirm({ title: '이 단계를 삭제할까요?', rows: [{ label: '단계', value: title }], body: '랜딩 페이지의 도입 절차에서 바로 사라지며 되돌릴 수 없습니다.', action: '단계 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
       const res = await runAdminAction('단계 삭제', () => onDelete(id))

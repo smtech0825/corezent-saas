@@ -7,6 +7,7 @@
  */
 
 import { useState, useTransition, useRef } from 'react'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import nextDynamic from 'next/dynamic'
 import { Plus, Pencil, Trash2, X, Upload, Loader2, ChevronDown, ChevronUp, ImageIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -152,6 +153,7 @@ export default function AboutManager({
   onCreateBlock, onUpdateBlock, onDeleteBlock,
 }: Props) {
   const [isPending, startTransition] = useTransition()
+  const confirm = useConfirm()
 
   // ─ Hero state
   const [heroTitle, setHeroTitle] = useState(initTitle)
@@ -230,8 +232,8 @@ export default function AboutManager({
     })
   }
 
-  function handleDeleteStat(id: string, label: string) {
-    if (!confirm(`통계 "${label}"을(를) 삭제할까요?\n\n소개 페이지에서 바로 사라지며 되돌릴 수 없습니다.`)) return
+  async function handleDeleteStat(id: string, label: string) {
+    if (!(await confirm({ title: '이 통계를 삭제할까요?', rows: [{ label: '통계', value: label }], body: '소개 페이지에서 바로 사라지며 되돌릴 수 없습니다.', action: '통계 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
       const res = await runAdminAction('통계 삭제', () => onDeleteStat(id))
@@ -269,8 +271,8 @@ export default function AboutManager({
     })
   }
 
-  function handleDeleteBlock(id: string, title: string) {
-    if (!confirm(`블록 "${title}"을(를) 삭제할까요?\n\n안에 담긴 이미지까지 함께 사라지며 되돌릴 수 없습니다.`)) return
+  async function handleDeleteBlock(id: string, title: string) {
+    if (!(await confirm({ title: '이 블록을 삭제할까요?', rows: [{ label: '블록', value: title }], body: '안에 담긴 이미지까지 함께 사라지며 되돌릴 수 없습니다.', action: '블록 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
       const res = await runAdminAction('블록 삭제', () => onDeleteBlock(id))
