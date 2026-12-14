@@ -4,8 +4,12 @@
  * @컴포넌트: CancellationModal (+ 취소 사유·에러 매핑 유틸)
  * @설명: 구독 취소 이탈 사유 설문 모달. 통합 결제 표(BillingTable)에서 사용한다.
  *        상태·fetch는 부모가 관리하고, 이 파일은 표시(모달)와 사유 상수·에러 메시지 매핑만 담당한다.
+ *        맨 위에 「○월 ○일이 지나면 이 키로 ○○를 쓸 수 없습니다」(굵게)와 기술 문제면 고객지원에 먼저
+ *        알려 달라는 한 줄 + [문의하기]를 둔다 — 2026-12-14 수정계획 4-13, 문장은 대표님 확정.
+ *        (앱은 만료되면 라이선스 인증 화면이 나온다 — 대표님 확인)
  */
 
+import Link from 'next/link'
 import { X, Loader2 } from 'lucide-react'
 
 // ─── 취소 사유 옵션 ───────────────────────────────────────────────────────────
@@ -68,26 +72,41 @@ export default function CancellationModal({
     : null
 
   const canSubmit = !!selectedReason && !cancelling
+  // 제품 짧은 이름 — 「지니워크 : 공무원 AI 업무」 → 「지니워크」
+  const shortName = target.productName.split(':')[0].trim() || target.productName
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm" onClick={onKeep} />
 
-      <div className="relative z-10 w-full max-w-md bg-paper-raised border border-rule rounded-2xl shadow-2xl p-6">
+      {/* 안내 두 줄이 늘어 낮은 휴대폰 화면보다 길어질 수 있다 — 창 안에서 스크롤되게(버튼이 화면 밖으로 잘리지 않게) */}
+      <div className="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-paper-raised border border-rule rounded-2xl shadow-2xl p-6">
         <button onClick={onKeep} title="닫기" aria-label="닫기" className="absolute top-4 right-4 text-ink-faint hover:text-ink transition-colors" disabled={cancelling}>
           <X size={16} />
         </button>
 
         <div className="mb-5">
           <h2 className="text-lg font-bold text-ink">떠나신다니 아쉽습니다.</h2>
-          <p className="text-sm text-ink-soft mt-1.5">취소하시는 이유를 알려주시겠어요?</p>
+          {/* 잃는 것 — 근거: 취소는 자동 갱신 중단이고 라이선스는 결제 기간 끝(subscription_expired)에 만료(CLAUDE.md §4) */}
           {fmtDate && (
-            <p className="text-xs text-ink-faint mt-2 bg-paper border border-rule rounded-lg px-3 py-2">
-              구독은 <span className="text-mark font-medium">{fmtDate}</span>까지 유지됩니다.
-              {/* 근거: 취소는 자동 갱신 중단이고 라이선스는 결제 기간 끝(subscription_expired)에 만료(CLAUDE.md §4) */}
-              {' '}그날까지는 지금처럼 쓰실 수 있고, 그 뒤에는 다음 결제가 되지 않으며 라이선스가 만료됩니다.
-            </p>
+            <div className="mt-3 bg-paper border border-rule rounded-lg px-3 py-2.5">
+              <p className="text-sm font-bold text-ink">{fmtDate}이 지나면 이 키로 {shortName}를 쓸 수 없습니다.</p>
+              <p className="text-xs text-ink-faint mt-1">그날까지는 지금처럼 쓰실 수 있고, 다음 결제는 되지 않습니다.</p>
+            </div>
           )}
+          {/* 기술 문제로 떠나는 분은 해지 전에 붙잡는다 — 늘 보인다 */}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-ink-soft leading-relaxed">
+              설치·인증·오류 때문이라면 해지하기 전에 고객지원에 먼저 알려 주세요.
+            </p>
+            <Link
+              href="/dashboard/support"
+              className="shrink-0 inline-flex items-center min-h-9 px-3 rounded-lg border border-rule text-xs font-medium text-ink hover:border-mark/40 hover:text-mark transition-colors"
+            >
+              문의하기
+            </Link>
+          </div>
+          <p className="text-sm text-ink-soft mt-4">취소하시는 이유를 알려주시겠어요?</p>
         </div>
 
         <div className="flex flex-col gap-2 mb-6">
