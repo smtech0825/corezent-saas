@@ -185,7 +185,7 @@ export default function RegisterForm() {
           <div className="flex flex-col gap-3 mb-6">
             <AuthSocialButton
               provider="kakao"
-              label="카카오로 시작하기"
+              label="카카오로 계속하기"
               loading={oauthLoading === 'kakao'}
               onClick={() => handleOAuth('kakao')}
             />
@@ -193,19 +193,19 @@ export default function RegisterForm() {
                 설정해 네이버 중첩 응답을 표준 클레임으로 평탄화 → 로그인 정상화. */}
             <AuthSocialButton
               provider="naver"
-              label="네이버로 시작하기"
+              label="네이버로 계속하기"
               loading={oauthLoading === 'naver'}
               onClick={() => handleOAuth('naver')}
             />
             <AuthSocialButton
               provider="google"
-              label="Google로 가입하기"
+              label="Google로 계속하기"
               loading={oauthLoading === 'google'}
               onClick={() => handleOAuth('google')}
             />
             <AuthSocialButton
               provider="github"
-              label="GitHub로 가입하기"
+              label="GitHub로 계속하기"
               loading={oauthLoading === 'github'}
               onClick={() => handleOAuth('github')}
             />
@@ -332,7 +332,7 @@ export default function RegisterForm() {
               className="w-full bg-pen text-white font-semibold py-3 rounded-md text-sm hover:bg-pen-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading && <Loader2 size={15} className="animate-spin" />}
-              {loading ? '계정을 만드는 중...' : '계정 만들기'}
+              {loading ? '가입하는 중...' : '가입하기'}
             </button>
           </form>
         </div>

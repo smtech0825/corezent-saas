@@ -231,7 +231,7 @@ export default function LoginForm() {
           <div className="flex flex-col gap-3 mb-6">
             <AuthSocialButton
               provider="kakao"
-              label="카카오로 시작하기"
+              label="카카오로 계속하기"
               loading={oauthLoading === 'kakao'}
               onClick={() => handleOAuth('kakao')}
             />
@@ -239,7 +239,7 @@ export default function LoginForm() {
                 설정해 네이버 중첩 응답을 표준 클레임으로 평탄화 → 로그인 정상화. */}
             <AuthSocialButton
               provider="naver"
-              label="네이버로 시작하기"
+              label="네이버로 계속하기"
               loading={oauthLoading === 'naver'}
               onClick={() => handleOAuth('naver')}
             />

@@ -2,6 +2,7 @@
  * @파일: contact/page.tsx
  * @설명: 비가입자/잠재 고객용 문의 페이지
  *        Navbar + Footer, 문의 폼 (ContactForm), ToastProvider
+ *        답변 시간 문구는 대시보드 고객지원과 같은 SUPPORT_REPLY_TIME 한 곳에서 가져온다(2026-12-14 수정계획 2-8)
  */
 
 import type { Metadata } from 'next'
@@ -11,6 +12,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ContactFormWrapper from './ContactFormWrapper'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
+import { SUPPORT_REPLY_TIME } from '@/lib/support-categories'
 
 export const metadata: Metadata = buildPageMetadata({
   path: '/contact',
@@ -34,7 +36,7 @@ export default function ContactPage() {
         </h1>
         <p className="text-ink-soft text-sm sm:text-base max-w-md mx-auto">
           질문, 피드백, 제휴 문의 무엇이든 환영합니다.<br />
-          아래 양식을 작성해 주시면 빠르게 답변드리겠습니다.
+          {SUPPORT_REPLY_TIME}
         </p>
       </section>
 
