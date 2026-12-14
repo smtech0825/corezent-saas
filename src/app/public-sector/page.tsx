@@ -11,7 +11,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildPageMetadata } from '@/lib/seo'
-import { formatPrice } from '@/lib/price'
+import TierPriceTable, { buildTierRows, type TierPriceRow } from '@/components/common/TierPriceTable'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import Section, { SectionHeader } from '@/components/ui/Section'
@@ -31,47 +31,6 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     '공공기관 담당자를 위한 지니워크 도입·계약 정보. 수의계약 근거 법령, 창업기업 우선구매, 견적서·세금계산서 안내.',
 })
-
-/** 옵션 한 줄 — 같은 대수의 월/연 금액을 함께 담는다 */
-interface OptionRow {
-  label: string
-  monthly: number | null
-  annual: number | null
-  sortKey: number
-}
-
-/**
- * @함수명: buildOptionRows
- * @설명: 한 제품의 가격 행들을 "대수(축2 라벨)" 기준으로 묶어 표 한 줄씩 만듭니다.
- *        대수 목록을 코드에 두지 않고 데이터에서 그대로 가져옵니다.
- * @매개변수: prices - 해당 제품의 활성 가격 행 배열
- * @반환값: 금액 오름차순으로 정렬된 표 줄 배열
- */
-function buildOptionRows(prices: PriceRow[]): OptionRow[] {
-  const map = new Map<string, OptionRow>()
-  for (const p of prices) {
-    const label = (p.option_axis2_label ?? '').trim() || (p.license_tier ?? '').trim()
-    if (!label) continue
-    const cur = map.get(label) ?? { label, monthly: null, annual: null, sortKey: Number.MAX_SAFE_INTEGER }
-    const amount = Number(p.price)
-    if (!Number.isFinite(amount)) continue
-    if (p.interval === 'annual') cur.annual = amount
-    else if (p.interval === 'monthly') cur.monthly = amount
-    // 정렬은 월 금액(없으면 연 금액) 기준 — 대수가 늘수록 금액이 커지는 구조를 그대로 따른다
-    const basis = cur.monthly ?? cur.annual ?? Number.MAX_SAFE_INTEGER
-    cur.sortKey = basis
-    map.set(label, cur)
-  }
-  return [...map.values()].sort((a, b) => a.sortKey - b.sortKey)
-}
-
-interface PriceRow {
-  product_id: string
-  interval: string | null
-  price: number
-  option_axis2_label: string | null
-  license_tier: string | null
-}
 
 /**
  * 수의계약 근거 법령 — 조문과 금액 한도는 법령에 고정된 값이라 코드 상수로 둔다.
@@ -107,7 +66,7 @@ export default async function PublicSectorPage() {
   ])
 
   const products = productsRes.data ?? []
-  const prices = (pricesRes.data ?? []) as PriceRow[]
+  const prices = (pricesRes.data ?? []) as TierPriceRow[]
   const settings = new Map((settingsRes.data ?? []).map((r) => [r.key, (r.value ?? '').trim()]))
 
   // 상호는 사이트 공통 설정(front_settings.company_name) 한 곳에서만 읽는다.
@@ -130,7 +89,7 @@ export default async function PublicSectorPage() {
   // 대수 옵션이 2가지 이상인 제품만 "부서 단위 도입" 대상으로 본다.
   // 특정 제품 slug를 코드에 박지 않는다 — 옵션 구조를 갖춘 제품이면 자동으로 표에 나온다.
   const tables = products
-    .map((p) => ({ product: p, rows: buildOptionRows(prices.filter((r) => r.product_id === p.id)) }))
+    .map((p) => ({ product: p, rows: buildTierRows(prices.filter((r) => r.product_id === p.id)) }))
     .filter((t) => t.rows.length > 1)
 
   return (
@@ -212,30 +171,7 @@ export default async function PublicSectorPage() {
               {tables.map(({ product, rows }) => (
                 <div key={product.id}>
                   <h3 className="text-base font-bold font-serif text-ink mb-3">{product.name}</h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-sm">
-                      <thead>
-                        <tr>
-                          <th className="border border-ink bg-paper-shade px-4 py-2.5 text-left font-sans font-bold text-[13px] tracking-wider">구분</th>
-                          <th className="border border-ink bg-paper-shade px-4 py-2.5 text-right font-sans font-bold text-[13px] tracking-wider">월간</th>
-                          <th className="border border-ink bg-paper-shade px-4 py-2.5 text-right font-sans font-bold text-[13px] tracking-wider">연간</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((r) => (
-                          <tr key={r.label}>
-                            <td className="border border-ink px-4 py-3 font-serif font-bold text-ink whitespace-nowrap">{r.label}</td>
-                            <td className="border border-ink px-4 py-3 text-right tabular-nums text-ink-soft">
-                              {r.monthly !== null ? formatPrice(r.monthly) : '—'}
-                            </td>
-                            <td className="border border-ink px-4 py-3 text-right tabular-nums text-ink-soft">
-                              {r.annual !== null ? formatPrice(r.annual) : '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <TierPriceTable rows={rows} />
                   {product.system_requirements && (
                     <p className="text-xs text-ink-faint mt-2">사용 환경 · {product.system_requirements}</p>
                   )}

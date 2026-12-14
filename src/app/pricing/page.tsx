@@ -1,6 +1,8 @@
 /**
  * @파일: pricing/page.tsx
- * @설명: 요금제 페이지 — DB에서 제품 + 가격 동적 조회 후 PricingClient에 전달
+ * @설명: 요금제 페이지 — DB에서 제품 + 가격 동적 조회 후 PricingClient에 전달.
+ *        카드 아래 「PC 대수별 요금」 표(기관 화면과 공용 TierPriceTable) → 기관 안내 상자 →
+ *        요금 질문 목록(FAQSection) 순서 — 2026-12-14 수정계획 2-12(대표님 승인, 환불 질문은 빼기로 결정)
  */
 
 import type { Metadata } from 'next'
@@ -12,6 +14,23 @@ import { buildPageMetadata } from '@/lib/seo'
 import PricingClient, { type PricingProduct } from './PricingClient'
 import { lowestPriceRow } from '@/lib/product-pricing'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb'
+import TierPriceTable, { buildTierRows, isAnnualTenMonths, type TierPriceRow } from '@/components/common/TierPriceTable'
+import FAQSection from '@/components/sections/FAQSection'
+import { renderRichHtml } from '@/lib/sanitize-html'
+
+/**
+ * 요금 화면에 보일 질문 — 관리자 FAQ(front_faqs)에 이미 게시된 것을 id로 골라 이 순서대로 보인다.
+ * 답은 관리자에서 고치면 그대로 따라온다. 게시를 끄거나 지우면 여기서도 빠진다.
+ * 환불 질문은 넣지 않는다(대표님 결정 2026-12-14 — 환불은 약관에만 둔다).
+ */
+const PRICING_FAQ_IDS = [
+  '44cbc0be-81f3-407c-b2b1-008325924f1b', // AI 요금은 따로 내나요?
+  'e2def2e5-ff0a-43ac-aebc-d9e79fd188b7', // 몇 대까지 쓸 수 있나요?
+  'c2a7e1f0-3b1d-4f6a-9a21-38a0e00000f1', // 어떤 결제 수단을 쓸 수 있나요?
+  'c2a7e1f0-3b1d-4f6a-9a21-38a0e00000f2', // 구독은 어떻게 해지하나요?
+  'c2a7e1f0-3b1d-4f6a-9a21-38a0e00000f4', // 세금계산서를 받을 수 있나요?
+  'c2a7e1f0-3b1d-4f6a-9a21-38a0e00000f5', // 무료 체험은 어떻게 신청하나요?
+]
 
 // 매 요청마다 서버가 다시 그리면 한 번에 1.6~2.4초를 쓴다(운영 실측).
 // 관리자가 고친 내용이 늦게 보이면 안 되므로 60초로 짧게 잡는다 —
@@ -40,12 +59,17 @@ export default async function PricingPage() {
     .eq('is_active', true)
     .order('order_index')
 
-  const [productsRes, pricesRes] = await Promise.all([
+  const [productsRes, pricesRes, faqRes] = await Promise.all([
     productsQuery,
     client
       .from('product_prices')
       .select('product_id, type, interval, price, checkout_url, option_axis1_label, option_axis2_label, license_tier, sort_order')
       .eq('is_active', true),
+    client
+      .from('front_faqs')
+      .select('id, question, answer')
+      .eq('is_published', true)
+      .in('id', PRICING_FAQ_IDS),
   ])
 
   const dbProducts = productsRes.error
@@ -141,6 +165,22 @@ export default async function PricingPage() {
     }
   })
 
+  // PC 대수별 요금표 — 대수 옵션이 2가지 이상인 제품만(기관 화면과 같은 기준)
+  const tierTables = ((dbProducts ?? []) as Array<Record<string, unknown>>)
+    .map((p) => ({
+      id: p.id as string,
+      name: (p.name as string) ?? '',
+      rows: buildTierRows(((dbPrices ?? []) as unknown as TierPriceRow[]).filter((r) => r.product_id === p.id)),
+    }))
+    .filter((t) => t.rows.length > 1)
+
+  // 요금 질문 — PRICING_FAQ_IDS 순서대로, 답은 서버에서 안전 HTML로(클라이언트 FAQSection은 정제 불가)
+  const faqById = new Map((faqRes.data ?? []).map((f) => [f.id as string, f]))
+  const pricingFaqs = PRICING_FAQ_IDS.flatMap((id) => {
+    const f = faqById.get(id)
+    return f ? [{ id, question: f.question as string, answerHtml: renderRichHtml(f.answer as string) }] : []
+  })
+
   return (
     <div className="theme-paper min-h-screen bg-paper font-sans text-ink">
       <PageBreadcrumb trail={[{ name: '요금제', path: '/pricing' }]} />
@@ -148,6 +188,27 @@ export default async function PricingPage() {
 
       <main>
         <PricingClient products={products} />
+
+        {/* PC 대수별 요금 — 카드에는 최저가만 있어 3·5·10PC 금액을 여기서 한눈에 */}
+        {tierTables.length > 0 && (
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-12">
+            <h2 className="font-serif font-bold text-2xl text-ink text-center">PC 대수별 요금</h2>
+            <p className="mt-2 text-sm text-ink-soft text-center break-keep">
+              모든 요금제는 기능이 같고, 쓸 수 있는 PC 대수만 다릅니다. VAT 포함.
+            </p>
+            <div className="mt-6 space-y-8">
+              {tierTables.map((t) => (
+                <div key={t.id}>
+                  {tierTables.length > 1 && <h3 className="text-base font-bold font-serif text-ink mb-3">{t.name}</h3>}
+                  <TierPriceTable rows={t.rows} />
+                  {isAnnualTenMonths(t.rows) && (
+                    <p className="mt-2 text-xs text-ink-faint">연간 요금은 월 요금의 10개월치입니다(2개월 무료).</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 기관 예산으로 구매하는 경로 안내 — 공공기관 담당자가 요금만 보고 이탈하지 않게 한다 */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
@@ -166,6 +227,9 @@ export default async function PricingPage() {
             </Link>
           </div>
         </div>
+
+        {/* 요금 질문 — 홈·FAQ 화면과 같은 목록 모양, 아래에 FAQ 전체 링크 */}
+        {pricingFaqs.length > 0 && <FAQSection faqs={pricingFaqs} moreHref="/faq" />}
       </main>
 
       <Footer />
