@@ -6,6 +6,7 @@
  *        - 섹션별 독립 저장 (fetch → /api/admin/settings)
  *        - 저장 후 페이지 새로고침 없이 즉시 UI 반영
  *        - 저장 성공/실패 인라인 피드백
+ *        - 위쪽 고정 목차(SettingsToc) + 저장 안 한 구역 점 + 저장 안 하고 떠나면 브라우저 경고 (2026-12-14 수정계획 5-9)
  */
 
 import { useState, useRef, useEffect } from 'react'
@@ -15,6 +16,7 @@ import { Field } from '@/components/ui/Input'
 import { HOME_FEATURED_PRODUCT_DEFAULT } from '@/lib/front-defaults'
 import { TRIAL_APPLY_URL_DEFAULT } from '@/lib/trial'
 import { createClient } from '@/lib/supabase/client'
+import SettingsToc from './SettingsToc'
 
 type Settings = Record<string, string>
 type Section = 'general' | 'footer' | 'seo' | 'smtp' | 'bank' | 'notify' | 'company'
@@ -116,15 +118,29 @@ function SettingRow({
   )
 }
 
+/** 목차 순서와 이름 — 카드가 화면에 놓인 순서 그대로 */
+const TOC_SECTIONS: [Section, string][] = [
+  ['general', '일반 설정'],
+  ['footer', '푸터 정보'],
+  ['seo', 'SEO 설정'],
+  ['bank', '계좌이체'],
+  ['notify', '관리자 알림'],
+  ['company', '견적서 공급자 정보'],
+  ['smtp', 'SMTP 설정'],
+]
+
 // ─── 섹션 카드 래퍼 ──────────────────────────────────────────────────────────
 
 function SectionCard({
+  id,
   title,
   description,
   children,
   footer,
   dirty,
 }: {
+  /** 목차가 가리키는 자리 */
+  id: string
   title: string
   description: string
   children: React.ReactNode
@@ -133,7 +149,7 @@ function SectionCard({
   dirty?: boolean
 }) {
   return (
-    <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
+    <div id={id} className="scroll-mt-32 border border-rule bg-paper-raised rounded-card overflow-hidden">
       <div className="px-6 py-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
@@ -243,6 +259,23 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
 
   const btnProps = { saving, saved, onSave: saveSection }
 
+  // 목차 — 화면에 놓인 순서 그대로. 점은 카드의 「저장 안 됨」과 같은 판정
+  const tocItems = TOC_SECTIONS.map(([section, title]) => ({
+    id: `settings-${section}`,
+    title,
+    dirty: sectionDirty(SECTION_KEYS[section], values, savedValues),
+  }))
+  const anyDirty = tocItems.some((it) => it.dirty)
+
+  // 저장 안 한 구역이 있을 때 창을 닫거나 새로 고치면 브라우저가 경고한다(문구는 브라우저가 정한다).
+  // 관리자 메뉴로 옮겨 가는 화면 안 이동은 잡지 않는다 — 그건 목차의 점으로 알린다.
+  useEffect(() => {
+    if (!anyDirty) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [anyDirty])
+
   return (
     <div className="space-y-8">
       <div>
@@ -256,11 +289,14 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
         </div>
       )}
 
+      <SettingsToc items={tocItems} />
+
       {/* 넓은 화면에서 가로폭을 활용하도록 섹션 카드를 2열 그리드로 배치 */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
       {/* ── General Settings ─────────────────────────────────────────────── */}
       <SectionCard
         title="일반 설정"
+        id="settings-general"
         dirty={sectionDirty(SECTION_KEYS['general'], values, savedValues)}
         description="기본 사이트 구성"
         footer={<SaveButton section="general" {...btnProps} />}
@@ -334,6 +370,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── Footer Information ───────────────────────────────────────────── */}
       <SectionCard
         title="푸터 정보"
+        id="settings-footer"
         dirty={sectionDirty(SECTION_KEYS['footer'], values, savedValues)}
         description="사이트 하단에 표시되는 사업자 정보. 줄바꿈(Enter)과 여백이 그대로 반영됩니다."
         footer={<SaveButton section="footer" {...btnProps} />}
@@ -376,6 +413,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── SEO Settings ─────────────────────────────────────────────────── */}
       <SectionCard
         title="SEO 설정"
+        id="settings-seo"
         dirty={sectionDirty(SECTION_KEYS['seo'], values, savedValues)}
         description="검색 엔진 최적화 및 분석 설정"
         footer={<SaveButton section="seo" {...btnProps} />}
@@ -413,6 +451,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── 계좌이체(무통장 입금) 설정 ──────────────────────────────────── */}
       <SectionCard
         title="계좌이체(무통장 입금)"
+        id="settings-bank"
         dirty={sectionDirty(SECTION_KEYS['bank'], values, savedValues)}
         description="상품 상세 페이지 결제방법에 '계좌이체'를 노출합니다. 활성화하려면 계좌번호까지 입력하세요."
         footer={<SaveButton section="bank" {...btnProps} />}
@@ -444,6 +483,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── 관리자 알림 설정 ─────────────────────────────────────────────── */}
       <SectionCard
         title="관리자 알림"
+        id="settings-notify"
         dirty={sectionDirty(SECTION_KEYS['notify'], values, savedValues)}
         description="새 주문·새 고객지원 티켓이 생기면 지원 이메일로 알림 메일을 보냅니다. 기본은 모두 켜짐입니다."
         footer={<SaveButton section="notify" {...btnProps} />}
@@ -476,6 +516,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── 견적서 공급자 정보 ───────────────────────────────────────────── */}
       <SectionCard
         title="견적서 공급자 정보"
+        id="settings-company"
         dirty={sectionDirty(SECTION_KEYS['company'], values, savedValues)}
         description="견적서 PDF의 공급자 칸에 그대로 인쇄됩니다. 푸터 정보와 별개이며, 하나라도 비면 견적서 발급이 막힙니다."
         footer={<SaveButton section="company" {...btnProps} />}
@@ -508,6 +549,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       {/* ── SMTP Settings ────────────────────────────────────────────────── */}
       <SectionCard
         title="SMTP 설정"
+        id="settings-smtp"
         dirty={sectionDirty(SECTION_KEYS['smtp'], values, savedValues)}
         description="이메일 발송 설정"
         footer={<SaveButton section="smtp" {...btnProps} />}
