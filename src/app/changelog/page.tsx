@@ -2,38 +2,24 @@
  * @파일: changelog/page.tsx
  * @설명: 제품별 변경 이력 페이지 — 로그인 필수
  *        좌측: 상품 사이드바 | 우측: 버전 타임라인
+ *        최신 OPEN_COUNT개만 펼치고 나머지는 한 줄(판·날짜·변경 N건)로 접는다 — 2026-12-14 수정계획 2-10
+ *        (40개가 다 펼쳐져 휴대폰 길이가 약 35,000px였다). 버전 몸통은 VersionBody.tsx
  */
 
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { Tag, ArrowLeft } from 'lucide-react'
+import { Tag, ArrowLeft, ChevronRight } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
-import ChecksumList from '@/components/common/ChecksumList'
-import { PLATFORM_LABELS } from '@/lib/platforms'
 import Image from 'next/image'
+import VersionBody, { changeCount, formatReleaseDate, type Changelog } from './VersionBody'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: '업데이트 내역',
   description: 'CoreZent 제품의 버전 기록과 릴리스 노트.',
-}
-
-interface Changelog {
-  id: string
-  version: string
-  release_date: string
-  is_latest: boolean
-  download_urls: Record<string, string>
-  checksums: Record<string, string>
-  content: {
-    new_features:     string[]
-    improvements:     string[]
-    bug_fixes:        string[]
-    breaking_changes: string[]
-  }
 }
 
 interface Product {
@@ -44,12 +30,8 @@ interface Product {
   changelogs: Changelog[]
 }
 
-const CONTENT_SECTIONS = [
-  { key: 'new_features'     as const, label: '새로운 기능',   badge: 'text-pen bg-pen/5 border-pen/40' },
-  { key: 'improvements'     as const, label: '개선 사항',     badge: 'text-violet-700 bg-violet-50 border-violet-300' },
-  { key: 'bug_fixes'        as const, label: '버그 수정',     badge: 'text-emerald-700 bg-emerald-50 border-emerald-300' },
-  { key: 'breaking_changes' as const, label: '주요 변경',     badge: 'text-seal bg-seal/5 border-seal/40' },
-]
+/** 처음부터 펼쳐 두는 최신 판 수(대표님 승인 추천값) */
+const OPEN_COUNT = 3
 
 export default async function ChangelogPage({
   searchParams,
@@ -197,97 +179,58 @@ export default async function ChangelogPage({
                 <div className="absolute left-[7px] top-2 bottom-0 w-px bg-rule" />
 
                 <div className="space-y-10">
-                  {selectedProduct.changelogs.map((cl) => {
-                    const hasAnyContent =
-                      cl.content.new_features.length > 0 ||
-                      cl.content.improvements.length > 0 ||
-                      cl.content.bug_fixes.length > 0 ||
-                      cl.content.breaking_changes.length > 0
+                  {/* 최신 OPEN_COUNT개 — 예전처럼 펼친 채 */}
+                  {selectedProduct.changelogs.slice(0, OPEN_COUNT).map((cl) => (
+                    <div key={cl.id} className="flex gap-6">
+                      {/* 점 */}
+                      <div className={`mt-1 w-3.5 h-3.5 rounded-full border-2 shrink-0 z-10 ${
+                        cl.is_latest
+                          ? 'bg-pen border-pen'
+                          : 'bg-paper border-rule'
+                      }`} />
 
-                    const platforms = Object.entries(cl.download_urls).filter(([, url]) => url)
-
-                    return (
-                      <div key={cl.id} className="flex gap-6">
-                        {/* 점 */}
-                        <div className={`mt-1 w-3.5 h-3.5 rounded-full border-2 shrink-0 z-10 ${
-                          cl.is_latest
-                            ? 'bg-pen border-pen'
-                            : 'bg-paper border-rule'
-                        }`} />
-
-                        {/* 카드 */}
-                        <div className="flex-1 min-w-0 pb-2">
-                          {/* 버전 헤더 */}
-                          <div className="flex items-center gap-3 flex-wrap mb-4">
-                            <span className="text-lg font-bold text-ink font-mono">{cl.version}</span>
-                            {cl.is_latest && (
-                              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-pen/5 text-pen border border-pen/40">
-                                최신
-                              </span>
-                            )}
-                            <span className="text-sm text-ink-faint">
-                              {new Date(cl.release_date).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul',
-                                year: 'numeric', month: 'long', day: 'numeric',
-                              })}
+                      {/* 카드 */}
+                      <div className="flex-1 min-w-0 pb-2">
+                        {/* 버전 헤더 */}
+                        <div className="flex items-center gap-3 flex-wrap mb-4">
+                          <span className="text-lg font-bold text-ink font-mono">{cl.version}</span>
+                          {cl.is_latest && (
+                            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-pen/5 text-pen border border-pen/40">
+                              최신
                             </span>
-                          </div>
-
-                          {/* 다운로드 링크 */}
-                          {platforms.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mb-4">
-                              {platforms.map(([platform, url]) => (
-                                <a
-                                  key={platform}
-                                  href={url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-xs text-emerald-700 hover:text-emerald-800 border border-emerald-300 hover:border-emerald-500 px-3 py-2.5 rounded-md transition-colors min-h-[44px]"
-                                >
-                                  ↓ {PLATFORM_LABELS[platform] ?? platform}
-                                </a>
-                              ))}
-                            </div>
                           )}
-
-                          {/* 체크섬 — 등록된 값이 있을 때만 */}
-                          <ChecksumList
-                            checksums={cl.checksums}
-                            downloadUrls={cl.download_urls}
-                            className="mb-4"
-                          />
-
-                          {/* 변경 내용 */}
-                          {hasAnyContent && (
-                            <div className="bg-paper-raised border border-rule rounded-lg overflow-hidden divide-y divide-rule/60">
-                              {CONTENT_SECTIONS.map(({ key, label, badge }) => {
-                                const items = cl.content[key]
-                                if (items.length === 0) return null
-                                return (
-                                  <div key={key} className="px-5 py-4">
-                                    <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border mb-3 ${badge}`}>
-                                      {label}
-                                    </span>
-                                    <ul className="space-y-1.5">
-                                      {items.map((item, i) => (
-                                        <li key={i} className="flex items-start gap-2 text-sm text-ink-soft">
-                                          <span className="mt-1.5 w-1 h-1 rounded-full bg-ink-faint shrink-0" />
-                                          {item}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          )}
-
-                          {!hasAnyContent && (
-                            <p className="text-sm text-ink-faint italic">이 버전의 릴리스 노트가 없습니다.</p>
-                          )}
+                          <span className="text-sm text-ink-faint">{formatReleaseDate(cl.release_date)}</span>
                         </div>
+                        <VersionBody cl={cl} />
                       </div>
-                    )
-                  })}
+                    </div>
+                  ))}
+
+                  {/* 나머지 — 한 줄씩 접어 두고, 누르면 같은 몸통이 펼쳐진다(브라우저 기본 <details>) */}
+                  {selectedProduct.changelogs.length > OPEN_COUNT && (
+                    <div className="space-y-3">
+                      {selectedProduct.changelogs.slice(OPEN_COUNT).map((cl) => {
+                        const n = changeCount(cl)
+                        return (
+                          <div key={cl.id} className="flex gap-6">
+                            {/* 점 — 44px 줄의 글자 가운데에 맞춤(운영 화면에서 잼) */}
+                            <div className="mt-4 w-3.5 h-3.5 rounded-full border-2 shrink-0 z-10 bg-paper border-rule" />
+                            <details className="group flex-1 min-w-0">
+                              <summary className="flex items-center gap-2 flex-wrap min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md text-sm text-ink-soft hover:text-ink">
+                                <ChevronRight size={14} className="shrink-0 text-ink-faint transition-transform group-open:rotate-90" />
+                                <span className="font-mono font-bold text-ink">{cl.version}</span>
+                                <span className="text-ink-faint">· {formatReleaseDate(cl.release_date)}</span>
+                                {n > 0 && <span className="text-ink-faint">· 변경 {n}건</span>}
+                              </summary>
+                              <div className="pt-3 pb-2">
+                                <VersionBody cl={cl} />
+                              </div>
+                            </details>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             </>
