@@ -327,14 +327,16 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
         </SettingRow>
         <SettingRow label="무료 체험 신청 주소" htmlFor="admin-set-trial-apply-url">
           <input id="admin-set-trial-apply-url"
-            type="url"
+            type="text"
+            inputMode="url"
             value={values.trial_apply_url ?? ''}
             onChange={(e) => update('trial_apply_url', e.target.value)}
             placeholder={TRIAL_APPLY_URL_DEFAULT}
             className={INPUT_CLS}
           />
           <p className="text-xs text-ink-faint mt-1.5">
-            상단 메뉴와 요금 페이지의 「무료 체험 신청」 버튼이 새 창으로 여는 주소입니다.
+            「무료 체험 신청」 버튼이 여는 주소입니다. <strong>/trial</strong>이면 사이트 안 체험 화면이 같은 창에서 열리고
+            로그인한 회원에게 체험 키를 바로 드립니다. 설문 같은 바깥 주소면 새 창으로 열고, 체험 화면의 바로 발급은 꺼집니다.
             비워 두고 저장하면 버튼이 사이트에서 숨겨집니다. 바꾸면 1분 안에 반영됩니다.
           </p>
         </SettingRow>

@@ -16,6 +16,7 @@ import path from 'node:path'
 import { createAdminClient } from './supabase/admin'
 import { sendEmail } from './email'
 import { getSiteUrl } from './site'
+import { DOWNLOAD_PRODUCT_SLUG } from './products'
 
 /** 첨부할 가이드 — 저장소 파일 이름 · 고객이 받는 파일 이름 */
 const GUIDES = [
@@ -141,4 +142,53 @@ export async function sendLicenseMail(input: {
     attachments: guides.files,
   })
   return { attachmentsMissing: guides.missing }
+}
+
+/**
+ * @함수명: sendTrialMail
+ * @설명: 무료 체험 키 안내 메일(2026-12-14 수정계획 2-4). 키·마지막 날·설치 파일·사용 설명서를 담는다.
+ *        PDF는 붙이지 않고 설명서 화면으로 잇는다(체험 화면 경로를 번들 첨부 목록에 늘리지 않으려고).
+ *        AI 키 이야기는 넣지 않는다 — 체험 키의 앱 동작은 사이트에서 확인하지 못했다.
+ *        발송 실패는 그대로 던진다(호출부가 기록만 하고 넘긴다 — 키는 화면에 이미 나와 있다).
+ */
+export async function sendTrialMail(input: { to: string; key: string; expiresAt: string | null }): Promise<void> {
+  const { installUrl, supportEmail } = await loadMailExtras(await genieworkProductId())
+  const siteUrl = getSiteUrl()
+  const until = input.expiresAt ? `<strong>${fmtKstDate(input.expiresAt)}</strong>까지 PC 1대에서 써 볼 수 있습니다.` : 'PC 1대에서 써 볼 수 있습니다.'
+  const steps = [
+    ['설치하기', '설치 파일(.exe)을 두 번 눌러 실행하면 설치가 끝납니다(Windows 10·11).'],
+    ['라이선스 인증', '프로그램을 처음 열면 나오는 칸에 위의 체험 키를 넣고 [인증하기]를 누릅니다.'],
+  ].map(([t, d], i) =>
+    `<tr><td style="vertical-align:top;padding:6px 12px 6px 0;font-weight:700;color:#1C3A6B;white-space:nowrap;">${i + 1}. ${t}</td><td style="padding:6px 0;color:#3B4654;">${d}</td></tr>`).join('')
+  const buttons = (installUrl ? button(installUrl, '설치 파일 받기', true) : button(`${siteUrl}/download`, '설치 파일 받기', true))
+    + button(`${siteUrl}/docs`, '사용 설명서', false)
+  const support = supportEmail
+    ? `궁금한 점은 <a href="mailto:${esc(supportEmail)}" style="color:#1C3A6B;">${esc(supportEmail)}</a>로 메일 주세요.`
+    : '궁금한 점은 사이트의 문의하기에 남겨 주세요.'
+  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>지니워크 무료 체험 키</title></head>
+<body style="margin:0;padding:0;background:#F4F1EA;font-family:'Malgun Gothic','Apple SD Gothic Neo',Arial,sans-serif;color:#23272E;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F1EA;padding:32px 0;"><tr><td align="center">
+<table width="580" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border:1px solid #DED8CB;border-radius:14px;">
+<tr><td style="padding:28px 36px 18px;border-bottom:1px solid #ECE6DA;"><p style="margin:0;font-size:20px;font-weight:700;color:#1C3A6B;">지니워크</p><p style="margin:4px 0 0;font-size:12px;color:#8A8F98;">CoreZent by SM Tech Co., Ltd.</p></td></tr>
+<tr><td style="padding:28px 36px;font-size:15px;line-height:1.75;">
+<h1 style="margin:0 0 12px;font-size:21px;color:#1C2733;">무료 체험 키를 보내 드립니다</h1>
+<div style="background:#F7F9FC;border:1px solid #D5DDE8;border-radius:10px;padding:18px 22px;margin:0 0 14px;text-align:center;">
+<p style="margin:0 0 8px;font-size:12px;color:#6B7480;">체험 키</p>
+<p style="margin:0;font-size:19px;font-weight:700;color:#1C3A6B;letter-spacing:0.08em;font-family:Consolas,'Courier New',monospace;">${esc(input.key)}</p></div>
+<p style="margin:0 0 24px;font-size:14px;color:#3B4654;">${until} 체험 키는 한 분당 한 번만 드립니다.</p>
+<h2 style="margin:0 0 8px;font-size:16px;color:#1C2733;">시작하는 방법</h2>
+<table cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;margin:0 0 20px;">${steps}</table>
+<div style="margin:0 0 20px;">${buttons}</div>
+<p style="margin:0 0 8px;font-size:14px;color:#3B4654;">받은 체험 키는 <a href="${esc(siteUrl)}/trial" style="color:#1C3A6B;">무료 체험 화면</a>에서 다시 볼 수 있습니다.</p>
+<p style="margin:0;font-size:14px;color:#3B4654;">${support}</p>
+</td></tr>
+<tr><td style="padding:16px 36px;border-top:1px solid #ECE6DA;font-size:12px;color:#8A8F98;">이 키는 받으신 분만 쓰도록 보관해 주세요. · <a href="${esc(siteUrl)}" style="color:#8A8F98;">corezent.com</a></td></tr>
+</table></td></tr></table></body></html>`
+  await sendEmail({ to: input.to, subject: '[지니워크] 무료 체험 키 안내', html })
+}
+
+/** 지니워크 상품 번호 — 설치 파일 주소(최신 변경 이력)를 찾는 데 쓴다. 못 찾으면 빈 값(설치 버튼은 /download로) */
+async function genieworkProductId(): Promise<string> {
+  const { data } = await createAdminClient().from('products').select('id').eq('slug', DOWNLOAD_PRODUCT_SLUG).maybeSingle()
+  return (data?.id as string | undefined) ?? ''
 }
