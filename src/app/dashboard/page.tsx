@@ -1,17 +1,18 @@
 /**
  * @파일: dashboard/page.tsx
- * @설명: 대시보드 개요 — 구독 현황(제품명+주기+시작일), 라이선스, 최근 주문
+ * @설명: 대시보드 개요 — 「내 프로그램」 상자(키·내려받기·입금 대기, _components/MyPrograms.tsx),
+ *        시작하기 체크리스트, 활성 구독, 최근 주문.
+ *        2026-12-14 수정계획 4-1: 숫자 카드 3장과 위쪽 안내 띠 3종을 「내 프로그램」 상자가 대신한다.
  */
 
 import { createClient } from '@/lib/supabase/server'
-import { Key, CreditCard, Package, ArrowRight } from 'lucide-react'
 import { formatMoney } from '@/lib/money'
 import { deriveSubStatus, isActiveSub } from '@/lib/subscription-status'
 import Link from 'next/link'
 import OnboardingChecklist from './OnboardingChecklist'
 import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
-import StatCard from '@/components/common/StatCard'
+import MyPrograms from './_components/MyPrograms'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,19 +26,12 @@ export default async function DashboardPage() {
   if (!user) return null
 
   const [
-    { count: licenseCount },
     { data: allSubs },
     { data: orders },
-    { count: orderTotal },
     { data: userLicenses },
     { count: downloadedCount },
     { count: activeLicenseCount },
-    { count: pendingDepositCount },
   ] = await Promise.all([
-    supabase
-      .from('licenses')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id),
     // 활성 집계는 파생 상태(active|cancelling)로 판정하므로 전체 구독을 가져와 JS에서 필터.
     // (기존엔 status='active' + limit(3) 배열 길이를 카운트로 써서 3으로 상한 걸리는 버그가 있었음)
     supabase
@@ -51,11 +45,6 @@ export default async function DashboardPage() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(5),
-    // 전체 주문 수 — billing 페이지의 결제 내역 총계와 동일 집계(실제 count)
-    supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id),
     // "알 수 없음" 폴백용 — order_id→제품명 (라이선스는 product_id NOT NULL)
     supabase
       .from('licenses')
@@ -67,18 +56,12 @@ export default async function DashboardPage() {
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .not('last_downloaded_version', 'is', null),
-    // 개요 분기용 — 쓸 수 있는(활성) 라이선스 수. 화면에 숫자로 표시하지 않고 분기에만 쓴다.
+    // 시작하기 체크리스트용 — 쓸 수 있는(활성) 라이선스 수. 화면에 숫자로 표시하지 않는다.
     supabase
       .from('licenses')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .eq('status', 'active'),
-    // 개요 분기용 — 입금 대기 주문 수 (044 마이그레이션의 pending_deposit)
-    supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('status', 'pending_deposit'),
   ])
 
   // 활성 구독 = 파생 상태 active|cancelling (단일 출처). 목록은 최근 3개만 표시.
@@ -110,19 +93,7 @@ export default async function DashboardPage() {
 
   const name = user.user_metadata?.name ?? user.email?.split('@')[0] ?? '회원'
 
-  // ─── 개요 화면 분기 ────────────────────────────────────────────────────────
-  // 구매 판정은 기존 방법(라이선스 보유)을 그대로 쓴다. 새 기준을 만들지 않는다.
-  // 조회가 실패해 count가 null이어도 0으로 떨어져 빈 화면·오류가 되지 않는다.
-  const totalLicenses  = licenseCount ?? 0
   const activeLicenses = activeLicenseCount ?? 0
-  const awaitingDeposit = (pendingDepositCount ?? 0) > 0
-
-  /** 배너 종류 — 'none'이면 배너를 띄우지 않는다(정상 사용 중). */
-  const overviewState: 'none' | 'no_purchase' | 'awaiting_deposit' | 'inactive_license' =
-    awaitingDeposit          ? 'awaiting_deposit'   // 입금 대기가 있으면 그것부터 알린다
-    : totalLicenses === 0    ? 'no_purchase'        // 산 적 없음
-    : activeLicenses === 0   ? 'inactive_license'   // 라이선스는 있지만 만료·회수됨
-    : 'none'
 
   function fmtDate(d: string | null) {
     if (!d) return '—'
@@ -138,81 +109,14 @@ export default async function DashboardPage() {
         <p className="text-ink-soft text-sm mt-1">계정 현황을 확인하세요.</p>
       </div>
 
-      {/* 상태 안내 — 정상 사용 중이면 띄우지 않는다(아래 시작하기 체크리스트와 중복 방지) */}
-      {overviewState === 'no_purchase' && (
-        <div className="bg-paper-raised border border-rule rounded-xl p-5 mb-8">
-          <h2 className="text-base font-semibold text-ink">아직 구매하신 제품이 없습니다</h2>
-          <p className="text-sm text-ink-soft mt-1">
-            제품을 둘러보고 필요한 것을 고르시면, 결제 후 이 화면에서 바로 설치 안내를 받으실 수 있습니다.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Link href="/product" className="inline-flex items-center gap-1.5 bg-mark text-white text-sm font-semibold px-4 py-2 rounded-lg hover:brightness-95 transition-colors">
-              제품 둘러보기 <ArrowRight size={14} />
-            </Link>
-            <Link href="/pricing" className="inline-flex items-center gap-1.5 text-sm text-ink-soft border border-rule px-4 py-2 rounded-lg hover:text-ink transition-colors">
-              요금제 보기
-            </Link>
-          </div>
-        </div>
-      )}
+      {/* 내 프로그램 — 키·내려받기·입금 대기를 한 상자에(예전 숫자 카드 3장 + 상태 안내 띠 3종 대신) */}
+      <MyPrograms userId={user.id} />
 
-      {overviewState === 'awaiting_deposit' && (
-        <div className="bg-caution-soft border border-caution/20 rounded-xl p-5 mb-8">
-          <h2 className="text-base font-semibold text-caution">입금 확인을 기다리는 주문이 있습니다</h2>
-          <p className="text-sm text-ink-soft mt-1">
-            입금이 확인되면 라이선스가 발급되고, 이 화면에서 설치 안내를 받으실 수 있습니다.
-          </p>
-          <Link href="/dashboard/billing" className="inline-flex items-center gap-1.5 text-sm text-mark hover:brightness-95 mt-3 transition-colors">
-            입금 계좌·주문 확인하기 <ArrowRight size={14} />
-          </Link>
-        </div>
-      )}
-
-      {overviewState === 'inactive_license' && (
-        <div className="bg-paper-raised border border-rule rounded-xl p-5 mb-8">
-          <h2 className="text-base font-semibold text-ink">지금 사용할 수 있는 라이선스가 없습니다</h2>
-          <p className="text-sm text-ink-soft mt-1">
-            보유하신 라이선스가 만료되었거나 회수된 상태입니다. 라이선스 화면에서 상태를 확인하실 수 있습니다.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Link href="/dashboard/licenses" className="inline-flex items-center gap-1.5 text-sm text-mark hover:brightness-95 transition-colors">
-              내 라이선스 상태 보기 <ArrowRight size={14} />
-            </Link>
-            <Link href="/dashboard/support" className="inline-flex items-center gap-1.5 text-sm text-ink-soft border border-rule px-3 py-1.5 rounded-lg hover:text-ink transition-colors">
-              문의하기
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* 시작하기 체크리스트 — 쓸 수 있는 라이선스가 있을 때만.
-          만료·회수 상태에서는 위 안내가 대신 뜨므로 안내가 두 개 겹치지 않는다. */}
+      {/* 시작하기 체크리스트 — 쓸 수 있는 라이선스가 있을 때만 */}
       <OnboardingChecklist
         hasLicense={activeLicenses > 0}
         hasDownloaded={(downloadedCount ?? 0) > 0}
       />
-
-      {/* 통계 카드 — 공용 StatCard (숫자·라벨을 위아래 두 줄로) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 items-start">
-        <StatCard
-          icon={<Key size={18} className="text-mark" />}
-          label="전체 라이선스"
-          value={String(licenseCount ?? 0)}
-          href="/dashboard/licenses"
-        />
-        <StatCard
-          icon={<Package size={18} className="text-mark" />}
-          label="활성 구독"
-          value={String(activeSubs.length)}
-          href="/dashboard/billing"
-        />
-        <StatCard
-          icon={<CreditCard size={18} className="text-mark" />}
-          label="전체 주문"
-          value={String(orderTotal ?? 0)}
-          href="/dashboard/billing"
-        />
-      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 활성 구독 */}
@@ -282,8 +186,6 @@ export default async function DashboardPage() {
 }
 
 // ─── 서브 컴포넌트 ───────────────────────────────────────────
-// 통계 카드는 공용 StatCard(components/common/StatCard.tsx)를 쓴다.
-// ("숫자 · 라벨" 한 줄 표기는 자릿수가 커지면 줄이 밀리고 숫자가 눈에 안 들어와 두 줄로 되돌림)
 
 function Section({ title, href, children }: {
   title: string
