@@ -59,7 +59,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
     if (!form.question.trim() || !form.answer.trim()) return
     startTransition(async () => {
       // 실패하면 편집 상태를 닫지 않는다 — 작성 중이던 내용이 날아가면 안 된다.
-      const res = await runAdminAction('FAQ 수정', () => onUpdate(id, form.question, form.answer))
+      const res = await runAdminAction('질문 수정', () => onUpdate(id, form.question, form.answer))
       if (res.status !== 'ok') return
       setItems((prev) =>
         prev.map((f) => (f.id === id ? { ...f, question: form.question, answer: form.answer } : f))
@@ -71,7 +71,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
   async function handleCreate() {
     if (!newForm.question.trim() || !newForm.answer.trim()) return
     startTransition(async () => {
-      const res = await runAdminAction('FAQ 추가', () => onCreate(newForm.question, newForm.answer))
+      const res = await runAdminAction('질문 추가', () => onCreate(newForm.question, newForm.answer))
       if (res.status !== 'ok') return
       const created = res.created
       if (created) setItems((prev) => [...prev, created])
@@ -81,10 +81,10 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
   }
 
   async function handleDelete(id: string, question: string) {
-    if (!(await confirm({ title: '이 FAQ를 삭제할까요?', rows: [{ label: '질문', value: question }], body: '랜딩 페이지에서 바로 사라지며 되돌릴 수 없습니다.', action: 'FAQ 삭제', danger: true }))) return
+    if (!(await confirm({ title: '이 질문을 삭제할까요?', rows: [{ label: '질문', value: question }], body: '홈과 자주 묻는 질문 화면에서 바로 사라지며 되돌릴 수 없습니다.', action: '질문 삭제', danger: true }))) return
     startTransition(async () => {
       // 서버가 실패하면 목록에서 지우지 않는다 — 지워지면 삭제된 것으로 오해한다.
-      const res = await runAdminAction('FAQ 삭제', () => onDelete(id))
+      const res = await runAdminAction('질문 삭제', () => onDelete(id))
       if (res.status !== 'ok') return
       setItems((prev) => prev.filter((f) => f.id !== id))
     })
@@ -166,16 +166,16 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
                   </button>
                   <button
                     onClick={() => startEdit(faq)}
-                    title="FAQ 수정"
-                    aria-label="FAQ 수정"
+                    title="질문 수정"
+                    aria-label="질문 수정"
                     className="p-1.5 text-ink-faint hover:text-ink rounded-lg hover:bg-paper-shade transition-colors"
                   >
                     <Pencil size={13} />
                   </button>
                   <button
                     onClick={() => handleDelete(faq.id, faq.question)}
-                    title="FAQ 삭제"
-                    aria-label="FAQ 삭제"
+                    title="질문 삭제"
+                    aria-label="질문 삭제"
                     className="p-1.5 text-ink-faint hover:text-danger rounded-lg hover:bg-danger-soft transition-colors"
                   >
                     <Trash2 size={13} />
@@ -187,7 +187,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
         </div>
       ))}
 
-      {/* 새 FAQ 추가 폼 */}
+      {/* 새 질문 추가 폼 */}
       {showNew ? (
         <div className="border border-mark/30 bg-mark/5 rounded-xl p-4 space-y-3">
           <input
@@ -208,7 +208,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
               disabled={isPending || !newForm.question.trim() || !newForm.answer.trim()}
               className="flex items-center gap-1.5 text-xs bg-mark text-white font-semibold px-3 py-1.5 rounded-lg hover:brightness-95 disabled:opacity-50 transition-colors"
             >
-              FAQ 추가
+              질문 추가
             </button>
             <button
               onClick={() => { setShowNew(false); setNewForm({ question: '', answer: '' }) }}
@@ -223,7 +223,7 @@ export default function FaqManager({ faqs, onCreate, onUpdate, onDelete, onToggl
           onClick={() => { setShowNew(true); setEditingId(null) }}
           className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-rule rounded-xl text-sm text-ink-faint hover:text-ink-soft hover:border-mark/40 transition-colors"
         >
-          <Plus size={15} /> 새 FAQ 추가
+          <Plus size={15} /> 새 질문 추가
         </button>
       )}
     </div>

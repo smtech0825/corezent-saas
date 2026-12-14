@@ -14,7 +14,7 @@ import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'CTA 섹션 편집' }
+export const metadata = { title: '마지막 권유 편집' }
 
 const ctaKeys = [
   'cta_eyebrow', 'cta_headline', 'cta_subtext',
@@ -47,7 +47,7 @@ async function saveCta(data: Record<string, string>): Promise<AdminActionResult>
   const { error } = await adminClient
     .from('front_content')
     .upsert(rows, { onConflict: 'key' })
-  if (error) return dbFailure('CTA 저장', error)
+  if (error) return dbFailure('마지막 권유 저장', error)
 
   // 감사 기록 — 비교는 공용 diffKeyChanges(짧은 값 전/후 그대로, 긴 값 요약).
   // 최소 기록 원칙(2026-08-15): 바뀐 게 없어도 저장 사실 자체는 남긴다.
@@ -99,15 +99,14 @@ export default async function CtaAdminPage() {
   return (
     <PageContainer variant="admin-form" className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold font-serif text-ink">CTA 섹션</h1>
+        <h1 className="text-2xl font-bold font-serif text-ink">마지막 권유</h1>
         <p className="text-sm text-ink-soft mt-1">
-          하단 CTA(행동 유도) 섹션의 텍스트 콘텐츠를 편집합니다.
+          홈 맨 아래, 구매를 권하는 마지막 구역의 글자를 고칩니다.
         </p>
       </div>
 
-      <div className="border border-rule bg-paper-raised rounded-card p-6">
-        <CtaEditor initial={initial} onSave={handleSave} />
-      </div>
+      {/* 편집 카드 + 아래 미리보기 카드는 CtaEditor가 함께 그린다(입력값을 미리보기와 나눠 쓰려고) */}
+      <CtaEditor initial={initial} onSave={handleSave} />
     </PageContainer>
   )
 }

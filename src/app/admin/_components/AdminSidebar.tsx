@@ -83,15 +83,15 @@ const licenseNav: NavItem[] = [
 
 const siteNav: NavItem[] = [
   { label: '공지 배너',    href: '/admin/content/announcement',  icon: Bell },
-  { label: '섹션 설정',    href: '/admin/content/sections',     icon: List },
-  { label: '히어로',       href: '/admin/content/hero',         icon: Layout },
+  { label: '홈 구역 순서·보이기', href: '/admin/content/sections',     icon: List },
+  { label: '홈 맨 위',     href: '/admin/content/hero',         icon: Layout },
   { label: '소개',         href: '/admin/content/about',        icon: Info },
   { label: '이용 방법',    href: '/admin/content/how-it-works', icon: Workflow },
   { label: '특징',         href: '/admin/content/features',     icon: Sparkles },
   { label: '고객 후기',    href: '/admin/content/testimonials', icon: Quote },
   { label: '도입 기관·사례', href: '/admin/content/partners',   icon: Landmark },
-  { label: 'FAQ',          href: '/admin/content/faq',          icon: HelpCircle },
-  { label: 'CTA',          href: '/admin/content/cta',          icon: Megaphone },
+  { label: '자주 묻는 질문', href: '/admin/content/faq',          icon: HelpCircle },
+  { label: '마지막 권유',  href: '/admin/content/cta',          icon: Megaphone },
 ]
 
 const opsNav: NavItem[] = [
