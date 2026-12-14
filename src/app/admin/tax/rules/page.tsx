@@ -15,7 +15,7 @@ import RulesManager from './RulesManager'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: '세금 룰 편집',
+  title: '세금 계산 규칙',
 }
 
 export default async function AdminTaxRulesPage() {
@@ -35,7 +35,7 @@ export default async function AdminTaxRulesPage() {
   return (
     <PageContainer variant="admin" className="space-y-5">
       <div>
-        <h1 className="text-xl font-serif font-bold text-ink">세금 룰 관리</h1>
+        <h1 className="text-xl font-serif font-bold text-ink">세금 계산 규칙</h1>
         <p className="text-sm text-ink-soft mt-1">
           세율·공제·기준액은 코드에 없습니다. 여기 등록된 룰이 계산기의 유일한 근거이므로,
           모든 룰에 법령명·조문·원문 링크를 반드시 남기세요.

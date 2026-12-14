@@ -9,7 +9,7 @@ import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: '라이선스 관리' }
+export const metadata = { title: '구매 기록' }
 
 function maskKey(key: string) {
   const parts = key.split('-')

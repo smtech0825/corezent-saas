@@ -2,7 +2,7 @@
 
 /**
  * @컴포넌트: AdminSidebar
- * @설명: 관리자 패널 사이드바 — 그룹별 네비게이션, Support 알림 뱃지, Frontend 섹션 접기/펼치기
+ * @설명: 관리자 패널 사이드바 — 개요 + 묶음 5개(판매·고객·라이선스·홈페이지·운영) 접기/펼치기, 회원 문의 알림 점
  *        페이퍼(라이트) 테마 · 강조색=인주 빨강(mark) · 활성 항목=색인 탭(리본)
  */
 
@@ -18,7 +18,6 @@ import {
   Gift,
   MessageSquare,
   Inbox,
-  Landmark,
   KeyRound,
   Building2,
   Settings,
@@ -44,35 +43,44 @@ import { createClient } from '@/lib/supabase/client'
 import { NAV_ICON_SIZE, NAV_ICON_STROKE } from '@/components/common/nav-icon'
 import UnreadDot from '@/components/common/UnreadDot'
 
-/** 메뉴 항목 한 개 — exact는 '개요'처럼 정확 일치가 필요한 항목만 true */
+/** 메뉴 항목 한 개 — exact는 '개요'처럼 정확 일치가 필요한 항목만 true,
+ *  alsoActive는 메뉴에 없는 딸린 화면에 있을 때도 이 항목을 켤 경로(예: 기관 계약 ← 기관 발급) */
 interface NavItem {
   label: string
   href: string
   icon: typeof LayoutDashboard
   exact?: boolean
+  alsoActive?: string[]
 }
 
-const mainNav: NavItem[] = [
-  { label: '개요',       href: '/admin',          icon: LayoutDashboard, exact: true },
-  { label: '사용자',     href: '/admin/users',     icon: Users },
-  { label: '제품',       href: '/admin/products',  icon: Package },
+/** 묶음 밖 맨 위 — 첫 화면 */
+const overviewItem: NavItem = { label: '개요', href: '/admin', icon: LayoutDashboard, exact: true }
+
+// 2026-12-14 수정계획 5-1(안 1): 주소는 그대로 두고 메뉴만 일 단위로 묶는다(26개 → 처음엔 11개 + 접힌 묶음 2개).
+// 이름을 바꾼 화면은 그 화면 제목도 같은 이름으로 맞췄다(메뉴와 제목이 달라 헷갈리지 않게).
+const salesNav: NavItem[] = [
   { label: '주문',       href: '/admin/orders',    icon: ShoppingBag },
-  { label: '매출',       href: '/admin/revenue',   icon: TrendingUp },
-  { label: '라이선스',   href: '/admin/licenses',  icon: Key },
-  { label: '세금 룰',    href: '/admin/tax',       icon: Scale },
-  { label: '제휴',       href: '/admin/affiliates', icon: Gift },
-  { label: '고객지원',   href: '/admin/support',   icon: MessageSquare },
-  { label: '문의',       href: '/admin/inquiries', icon: Inbox },
   { label: '견적 요청',  href: '/admin/quotes',    icon: FileText },
-  // 기관 발급 — 견적 요청 다음(견적→계약→발급 흐름). 운영 도구가 아닌 업무 화면이라
-  // 시스템 그룹이 아니라 관리자 그룹에 둔다.
-  { label: '기관 발급',  href: '/admin/org-license', icon: Landmark },
-  // 지니워크 라이선스 DB 원격 관리 — 표 두 개를 화면 두 개로 따로 본다(개인 = license_keys, 기관 = gw_org_licenses)
-  { label: '개인 라이선스', href: '/admin/gw-keys', icon: KeyRound },
-  { label: '기관 라이선스', href: '/admin/gw-orgs', icon: Building2 },
+  { label: '매출',       href: '/admin/revenue',   icon: TrendingUp },
+  { label: '제품',       href: '/admin/products',  icon: Package },
 ]
 
-const frontendNav: NavItem[] = [
+const customerNav: NavItem[] = [
+  { label: '회원',        href: '/admin/users',     icon: Users },
+  { label: '회원 문의',   href: '/admin/support',   icon: MessageSquare },
+  { label: '비회원 문의', href: '/admin/inquiries', icon: Inbox },
+]
+
+// 지니워크 라이선스 — 키 목록 = 앱 DB license_keys(기관 키 포함), 기관 계약 = gw_org_licenses,
+// 구매 기록 = 홈페이지 결제로 생긴 키의 기록(본체 licenses — 여기서 회수하면 결제사 키도 꺼진다).
+// 「기관 발급」(/admin/org-license)은 메뉴에서 빼고 기관 계약 화면의 버튼으로 들어간다 — 그 화면에 있으면 기관 계약이 켜진다.
+const licenseNav: NavItem[] = [
+  { label: '키 목록',   href: '/admin/gw-keys',  icon: KeyRound },
+  { label: '기관 계약', href: '/admin/gw-orgs',  icon: Building2, alsoActive: ['/admin/org-license'] },
+  { label: '구매 기록', href: '/admin/licenses', icon: Key },
+]
+
+const siteNav: NavItem[] = [
   { label: '공지 배너',    href: '/admin/content/announcement',  icon: Bell },
   { label: '섹션 설정',    href: '/admin/content/sections',     icon: List },
   { label: '히어로',       href: '/admin/content/hero',         icon: Layout },
@@ -84,18 +92,21 @@ const frontendNav: NavItem[] = [
   { label: 'CTA',          href: '/admin/content/cta',          icon: Megaphone },
 ]
 
-// 시스템 그룹 — 기존에 하드코딩돼 있던 두 링크를 데이터로 옮긴 것(항목·순서·링크 불변)
-const systemNav: NavItem[] = [
-  { label: '설정',          href: '/admin/settings', icon: Settings },
-  { label: '모니터링 로그', href: '/admin/logs',     icon: Activity },
-  { label: '작업 기록',     href: '/admin/activity', icon: History },
+const opsNav: NavItem[] = [
+  { label: '설정',           href: '/admin/settings',   icon: Settings },
+  { label: '세금 계산 규칙', href: '/admin/tax',        icon: Scale },
+  { label: '제휴',           href: '/admin/affiliates', icon: Gift },
+  { label: '모니터링 로그',  href: '/admin/logs',       icon: Activity },
+  { label: '작업 기록',      href: '/admin/activity',   icon: History },
 ]
 
-/** 그룹 3개 — 라벨·항목·순서는 기존 그대로. 세 그룹 모두 접을 수 있다 */
+/** 묶음 5개 — defaultOpen: 처음 열 때 펼쳐 둘지(홈페이지·운영은 접힘). 모두 접을 수 있다 */
 const GROUPS = [
-  { key: 'main',     label: '관리자',     items: mainNav },
-  { key: 'frontend', label: '프론트엔드', items: frontendNav },
-  { key: 'system',   label: '시스템',     items: systemNav },
+  { key: 'sales',    label: '판매',     items: salesNav,    defaultOpen: true },
+  { key: 'customer', label: '고객',     items: customerNav, defaultOpen: true },
+  { key: 'license',  label: '라이선스', items: licenseNav,  defaultOpen: true },
+  { key: 'site',     label: '홈페이지', items: siteNav,     defaultOpen: false },
+  { key: 'ops',      label: '운영',     items: opsNav,      defaultOpen: false },
 ]
 
 /** 접힘 상태를 기억하는 브라우저 저장 키 — 이 저장소는 이미 localStorage를 쓴다(아이디 저장 등) */
@@ -111,9 +122,9 @@ const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLay
  * @매개변수: pathname - 현재 경로 / href - 항목 경로 / exact - 정확 일치 여부
  * @반환값: 활성이면 true
  */
-function itemActive(pathname: string, href: string, exact = false): boolean {
+function itemActive(pathname: string, href: string, exact = false, alsoActive: string[] = []): boolean {
   if (exact) return pathname === href
-  return pathname.startsWith(href)
+  return pathname.startsWith(href) || alsoActive.some((p) => pathname.startsWith(p))
 }
 
 /**
@@ -125,7 +136,7 @@ function itemActive(pathname: string, href: string, exact = false): boolean {
  */
 function groupOfPath(pathname: string): string | null {
   for (const g of GROUPS) {
-    if (g.items.some((it) => itemActive(pathname, it.href, it.exact))) return g.key
+    if (g.items.some((it) => itemActive(pathname, it.href, it.exact, it.alsoActive))) return g.key
   }
   return null
 }
@@ -143,12 +154,12 @@ export default function AdminSidebar({ user, supportBadge = 0, onClose }: Props)
 
   const activeGroup = groupOfPath(pathname)
 
-  // 그룹별 접힘 상태 — 기본: 관리자·시스템은 펼침, 프론트엔드는 그 그룹 화면일 때만
-  // 펼침(기존 화면과 동일). 서버·클라이언트 첫 렌더가 같아야 해서 localStorage는
+  // 묶음별 접힘 상태 — 기본: defaultOpen(판매·고객·라이선스 펼침, 홈페이지·운영 접힘),
+  // 지금 화면이 든 묶음은 늘 펼침. 서버·클라이언트 첫 렌더가 같아야 해서 localStorage는
   // 아래 복원 효과에서만 읽는다.
-  const [open, setOpen] = useState<Record<string, boolean>>({
-    main: true, frontend: activeGroup === 'frontend', system: true,
-  })
+  const [open, setOpen] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(GROUPS.map((g) => [g.key, g.defaultOpen || activeGroup === g.key])),
+  )
 
   // 저장된 접힘 상태 복원 — 단, 지금 보고 있는 화면이 속한 그룹은 항상 펼친다
   // (접힌 그룹 안에 있으면 어디 있는지 알 수 없기 때문). 첫 페인트 전에 적용해
@@ -197,8 +208,8 @@ export default function AdminSidebar({ user, supportBadge = 0, onClose }: Props)
     router.refresh()
   }
 
-  function isActive(href: string, exact = false) {
-    return itemActive(pathname, href, exact)
+  function isActive(href: string, exact = false, alsoActive: string[] = []) {
+    return itemActive(pathname, href, exact, alsoActive)
   }
 
   // 활성 네비 항목 = 색인 탭(리본) / 비활성 = 은은한 호버
@@ -230,9 +241,23 @@ export default function AdminSidebar({ user, supportBadge = 0, onClose }: Props)
         )}
       </div>
 
-      {/* 네비게이션 — 그룹 3개(관리자·프론트엔드·시스템) 모두 같은 접힘 규칙.
-          항목·순서·링크는 기존 그대로다. */}
+      {/* 네비게이션 — 맨 위 「개요」 + 묶음 5개(판매·고객·라이선스·홈페이지·운영), 모두 같은 접힘 규칙 */}
       <nav className="flex-1 px-3 py-2 flex flex-col gap-0.5 overflow-y-auto nav-scroll-shadow">
+        {/* 개요 — 묶음 밖 맨 위, 늘 보인다 */}
+        {(() => {
+          const active = isActive(overviewItem.href, overviewItem.exact)
+          const Icon = overviewItem.icon
+          return (
+            <Link
+              href={overviewItem.href}
+              onClick={onClose}
+              className={`mb-2 flex items-center gap-3 px-3 py-2.5 lg:py-2 rounded-lg text-sm font-medium transition-colors ${active ? activeCls : idleCls}`}
+            >
+              <Icon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} className={active ? 'text-mark' : ''} />
+              <span className="flex-1">{overviewItem.label}</span>
+            </Link>
+          )
+        })()}
         {GROUPS.map((group, gi) => {
           const groupActive = activeGroup === group.key
           const expanded = open[group.key]
@@ -266,7 +291,7 @@ export default function AdminSidebar({ user, supportBadge = 0, onClose }: Props)
               <div id={`admin-nav-${group.key}`} hidden={!expanded} className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon
-                  const active = isActive(item.href, item.exact)
+                  const active = isActive(item.href, item.exact, item.alsoActive)
                   const isSupport = item.href === '/admin/support'
                   return (
                     <Link

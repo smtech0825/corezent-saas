@@ -16,7 +16,7 @@ import { parsePageParam } from '@/lib/validate'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: '문의' }
+export const metadata = { title: '비회원 문의' }
 
 const PAGE_SIZE = 20
 
@@ -72,7 +72,7 @@ export default async function InquiriesPage({
   return (
     <PageContainer variant="admin" className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink font-serif">문의</h1>
+        <h1 className="text-2xl font-bold text-ink font-serif">비회원 문의</h1>
         <p className="text-sm text-ink-soft mt-1">
           홈페이지 문의 폼과 기관 견적 요청으로 들어온 내용입니다. 읽기 전용입니다.
         </p>

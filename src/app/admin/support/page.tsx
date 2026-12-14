@@ -14,7 +14,7 @@ import { requireAdminPage } from '@/lib/require-admin'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: '고객지원 티켓' }
+export const metadata = { title: '회원 문의' }
 
 const PAGE_SIZE = 10
 
@@ -114,7 +114,7 @@ export default async function SupportPage({
   return (
     <PageContainer variant="admin" className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink font-serif">고객지원 티켓</h1>
+        <h1 className="text-2xl font-bold text-ink font-serif">회원 문의</h1>
         <p className="text-sm text-ink-soft mt-1">
           티켓 {total ?? 0}개
         </p>

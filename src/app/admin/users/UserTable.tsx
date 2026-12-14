@@ -171,7 +171,7 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
       {/* ── 헤더 + 검색·정렬·내보내기 ─────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold font-serif text-ink">사용자 관리</h1>
+          <h1 className="text-2xl font-bold font-serif text-ink">회원</h1>
           <p className="text-sm text-ink-soft mt-1">
             {q ? `검색 결과 ${total}명` : `총 ${total}명`}
           </p>

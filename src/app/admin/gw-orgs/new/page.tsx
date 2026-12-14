@@ -20,7 +20,7 @@ export default async function GwOrgsNewPage() {
   return (
     <PageContainer variant="admin" className="space-y-6">
       <div>
-        <Link href="/admin/gw-orgs" className="text-xs text-ink-faint hover:text-ink">← 기관 라이선스 목록</Link>
+        <Link href="/admin/gw-orgs" className="text-xs text-ink-faint hover:text-ink">← 기관 계약 목록</Link>
         <h1 className="text-2xl font-bold text-ink font-serif mt-1">기관 라이선스 여러 곳 발급</h1>
         <p className="text-sm text-ink-soft mt-1">
           같은 계약 조건으로 기관 1~100곳에 한 번에 발급합니다. 키는 기관마다 자동으로 만들어집니다.
