@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Menu } from 'lucide-react'
 import AdminSidebar from './AdminSidebar'
 import SkipLink from '@/components/common/SkipLink'
+import { ConfirmProvider } from '@/components/admin/ConfirmDialog'
 
 interface Props {
   user: { email: string; name: string; initials: string }
@@ -72,7 +73,8 @@ export default function AdminShell({ user, supportBadge = 0, children }: Props) 
         {/* 페이지 콘텐츠 — 스크롤은 문서(body)가 담당. overflow-y-auto는 실제 내부 스크롤을 만들지 않으면서
          * 편집기 툴바 등의 position:sticky를 이 컨테이너에 가둬(무력화) 버리므로 두지 않는다. */}
         <main id="main-content" className="flex-1">
-          {children}
+          {/* 공용 확인창(5-8) — 테마 색을 받도록 이 안에서 띄운다 */}
+          <ConfirmProvider>{children}</ConfirmProvider>
         </main>
       </div>
     </div>

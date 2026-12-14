@@ -15,6 +15,7 @@ import type { OrgLicenseInput, OrgLicensePreview } from './_lib/orgLicenseSql'
 import { won } from './_lib/orgLicenseSql'
 import { formatDateTimeKR } from '@/lib/datetime'
 import { issueOrgLicense, type IssueResult } from './actions'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 
 interface Props {
   input: OrgLicenseInput
@@ -26,6 +27,7 @@ interface Props {
 export default function IssuePanel({ input, preview, errCount }: Props) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [pending, setPending] = useState(false)
+  const confirm = useConfirm()
   const [done, setDone] = useState<IssueResult | null>(null)
   // 발급 시점의 미리보기 값 고정 — 발급 후 폼을 고쳐도 표가 바뀌지 않게(다음 기관과 섞임 방지)
   const [doneRows, setDoneRows] = useState<[string, string][] | null>(null)
@@ -54,9 +56,13 @@ export default function IssuePanel({ input, preview, errCount }: Props) {
   /** 발급 실행 — 확인 창을 거치고, 처리 중에는 버튼을 잠가 두 번 눌림을 막는다 */
   async function handleIssue() {
     if (pending || done) return
-    const ok = confirm(
-      `기관 라이선스를 지금 발급할까요?\n\n기관명: ${input.org_name.trim()}\nPC 대수: ${preview.tier}\n\n앱 DB에 진짜로 등록되며 되돌릴 수 없습니다.`,
-    )
+    const ok = await confirm({
+      title: '기관 라이선스를 지금 발급할까요?',
+      rows: [{ label: '기관', value: input.org_name.trim() }, { label: 'PC 대수', value: String(preview.tier ?? '—') }],
+      body: '앱 DB에 진짜로 등록되며 되돌릴 수 없습니다.',
+      action: '기관 라이선스 발급',
+      danger: true,
+    })
     if (!ok) return
     setPending(true)
     setFailReason('')

@@ -11,18 +11,30 @@
 import { useState } from 'react'
 import { Loader2, Mail } from 'lucide-react'
 import { resendLicenseMail } from './actions'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 
 export default function ResendLicenseButton({ orderId, hasKeys }: { orderId: string; hasKeys: boolean }) {
   const [loading, setLoading] = useState(false)
+  const confirm = useConfirm()
   const [msg, setMsg] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null)
 
   const label = hasKeys ? '라이선스 메일 다시 보내기' : '라이선스 발급하고 메일 보내기'
-  const question = hasKeys
-    ? '이 주문의 라이선스를 앱에 다시 확인하고 고객에게 안내 메일을 다시 보낼까요?'
-    : '이 주문에는 사이트에 기록된 라이선스가 없습니다.\n새 키를 만들어 고객에게 보냅니다. 이미 직접 키를 보내셨다면 누르지 마세요.\n계속할까요?'
-
   async function run() {
-    if (!window.confirm(question)) return
+    const ok = await confirm(hasKeys
+      ? {
+          title: '라이선스 메일을 다시 보낼까요?',
+          rows: [{ label: '주문', value: `#${orderId.slice(0, 8).toUpperCase()}`, mono: true }],
+          body: '이 주문의 라이선스가 앱에 등록돼 있는지 다시 맞추고, 고객에게 안내 메일을 다시 보냅니다. 새 키는 만들지 않습니다.',
+          action: '메일 다시 보내기',
+        }
+      : {
+          title: '새 키를 만들어 보낼까요?',
+          rows: [{ label: '주문', value: `#${orderId.slice(0, 8).toUpperCase()}`, mono: true }],
+          body: '이 주문에는 사이트에 기록된 라이선스가 없습니다. 새 키를 만들어 고객에게 보냅니다.\n이미 직접 키를 보내셨다면 그만두기를 눌러 주세요.',
+          action: '키 발급하고 메일 보내기',
+          danger: true,
+        })
+    if (!ok) return
     setLoading(true)
     setMsg(null)
     try {

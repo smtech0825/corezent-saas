@@ -3,6 +3,7 @@
  * @설명: 관리자 사용자 상세 — 계정·구매이력·라이선스·구독·문의·제휴를 한 화면에 통합.
  *        주문 금액은 lib/money.formatMoney(통화 최소단위 → 통화 표기), 라이선스 키는 마스킹, 없는 값은 "—".
  *        라이선스 tier는 본체 DB에 없어(제품별 외부 라이선스 DB 관리) 표시하지 않는다.
+ *        역할 변경·탈퇴 처리는 이 화면에서만(목록에서 옮겨 옴 — 2026-12-14 수정계획 5-8, AccountActions).
  */
 
 import { notFound } from 'next/navigation'
@@ -13,6 +14,7 @@ import { formatMoney } from '@/lib/money'
 import { formatBizRegNo } from '@/lib/bizRegNo'
 import PageContainer from '@/components/common/PageContainer'
 import { requireAdminPage } from '@/lib/require-admin'
+import { RoleChangeButton, WithdrawBox } from './AccountActions'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,7 +117,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           <h2 className="text-sm font-semibold text-ink mb-2">계정</h2>
           <Row label="이메일">{email}</Row>
           <Row label="이름">{profile.name || '—'}</Row>
-          <Row label="역할">{profile.role === 'admin' ? '관리자' : '사용자'}</Row>
+          <Row label="역할">
+            <span className="flex items-center justify-between gap-3">
+              {profile.role === 'admin' ? '관리자' : '사용자'}
+              {authRes.data?.user && <RoleChangeButton userId={id} email={email} role={profile.role as string} />}
+            </span>
+          </Row>
           <Row label="상태">{profile.status === 'inactive' ? '비활성(탈퇴)' : '활성'}</Row>
           <Row label="가입일">{fmtDate(profile.created_at as string)}</Row>
         </section>
@@ -225,6 +232,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             <Row label="예금주">{(profile.payout_account_holder as string) || '—'}</Row>
           </section>
         )}
+
+        {/* 회원 탈퇴 처리 — 맨 아래, 이미 탈퇴한 회원은 그리지 않는다 */}
+        {profile.status !== 'inactive' && <WithdrawBox userId={id} email={email} />}
       </div>
     </PageContainer>
   )

@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import SelectField from '@/components/common/SelectField'
 import { runAdminAction } from '@/app/admin/_lib/runAdminAction'
+import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { type OrgLicenseInput, validateInput, calcPreview, won } from '@/app/admin/org-license/_lib/orgLicenseSql'
 import { kstDateTime, kstEndOfDayIso } from '@/app/admin/gw-keys/_lib/keyRules'
 import { BTN_PRIMARY, LABEL_CLS, HINT_CLS, CARD_CLS, CARD_TITLE_CLS, NOTE_OK, NOTE_INFO } from '@/app/admin/gw-keys/_lib/formUi'
@@ -37,6 +38,7 @@ const EXTRA_FIELDS: readonly (keyof OrgLicenseInput)[] = ['extra_package_krw', '
 
 export default function OrgEditForm({ id, initial, initialStatus, storedLeft, storedBaseMonth, keyNow }: Props) {
   const router = useRouter()
+  const confirm = useConfirm()
   const [input, setInput] = useState<OrgLicenseInput>(initial)
   const [status, setStatus] = useState(initialStatus)
   const [pending, setPending] = useState(false)
@@ -64,12 +66,23 @@ export default function OrgEditForm({ id, initial, initialStatus, storedLeft, st
   }
   if (wantEmail !== keyNow.email) keyDiff.push(`구매자 메일: ${keyNow.email ?? '없음'} → ${wantEmail ?? '없음'}`)
 
-  /** 저장 — 충전·상태 변경·키 값 변경은 각각 먼저 확인받는다 */
+  /** 저장 — 충전·상태 변경·키 값 변경이 있으면 「이번 저장으로 바뀌는 것」을 한 창에 모아 확인받는다(예전엔 3번 연달아 떴다) */
   async function handleSave() {
     if (pending || hasErr) return
-    if (extraTouched && !confirm(`추가 패키지를 충전합니다.\n\n총액 ${won(Number(input.extra_package_krw) || 0)} · 남은 개월 ${touched.months ? `${input.extra_months_left.trim() || '0'}개월` : '지금 남은 개월 그대로'}\n이번 달부터 다시 세고, 이번 달 한도가 바로 바뀝니다.\n\n계속할까요?`)) return
-    if (status !== initialStatus && status !== 'active' && !confirm(`상태를 ${status}(으)로 바꿉니다.\n\n이 기관의 AI 크레딧 사용이 바로 멈춥니다. 계속할까요?`)) return
-    if (keyDiff.length > 0 && !confirm(`저장하면 이 기관의 키(앱 인증에 쓰는 값)도 함께 바뀝니다.\n\n${keyDiff.join('\n')}\n\n계속할까요?`)) return
+    const notes: string[] = []
+    if (extraTouched) {
+      notes.push(`추가 패키지 충전 — 총액 ${won(Number(input.extra_package_krw) || 0)} · 남은 개월 ${touched.months ? `${input.extra_months_left.trim() || '0'}개월` : '지금 남은 개월 그대로'}. 이번 달부터 다시 세고, 이번 달 한도가 바로 바뀝니다.`)
+    }
+    const stopping = status !== initialStatus && status !== 'active'
+    if (stopping) notes.push(`상태를 ${status}(으)로 바꿉니다 — 이 기관의 AI 크레딧 사용이 바로 멈춥니다.`)
+    if (keyDiff.length > 0) notes.push(`키(앱 인증에 쓰는 값)도 함께 바뀝니다 — ${keyDiff.join(' · ')}`)
+    if (notes.length > 0 && !(await confirm({
+      title: '이번 저장으로 바뀌는 것',
+      rows: [{ label: '기관', value: input.org_name.trim() || '—' }],
+      list: notes,
+      action: stopping ? '멈추고 저장' : '저장',
+      danger: stopping,
+    }))) return
 
     setPending(true)
     setNote(null)
