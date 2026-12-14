@@ -16,7 +16,9 @@ export const metadata = { title: '주문 관리' }
 /** 주소로 받을 수 있는 상태 조건 — 목록의 상태 고르기 값과 같다(개요 「입금 확인 대기」가 pending_deposit으로 연다) */
 const STATUS_VALUES = ['paid', 'pending_deposit', 'pending', 'refunded', 'cancelled']
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ status?: string; from?: string; to?: string }> }) {
   await requireAdminPage()
   const adminClient = createAdminClient()
 
@@ -78,8 +80,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   // 통화가 섞여 있으면 하나로 합치지 않고 통화별로 나란히 표시한다(합친 숫자는 뜻이 없다).
   const totalRevenueLabel = sumAndFormat(list.filter((o) => o.status === 'paid'))
 
-  const { status } = await searchParams
+  // 주소의 조건(상태·기간) — 허용 값·날짜 모양만 받는다
+  const { status, from, to } = await searchParams
   const initialStatus = status && STATUS_VALUES.includes(status) ? status : ''
+  const initialFrom = from && DATE_RE.test(from) ? from : ''
+  const initialTo = to && DATE_RE.test(to) ? to : ''
 
-  return <OrderTable orders={list} totalRevenueLabel={totalRevenueLabel} initialStatus={initialStatus} />
+  return (
+    <OrderTable
+      orders={list}
+      totalRevenueLabel={totalRevenueLabel}
+      initialStatus={initialStatus}
+      initialFrom={initialFrom}
+      initialTo={initialTo}
+    />
+  )
 }
