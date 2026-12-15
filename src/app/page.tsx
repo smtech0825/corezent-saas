@@ -202,9 +202,14 @@ export default async function HomePage() {
     footnote:  contentMap['cta_footnote']  || null,
   }
 
+  // 보이는 섹션 순서 — Hero 바로 다음이 믿을 근거 상자면 Hero 맨 아래 가로줄을 뺀다(상자 위에 화면 끝까지 가는 선이 남지 않게)
+  const visibleSections = sections.filter((s) => s.is_visible)
+  const heroIdx = visibleSections.findIndex((s) => s.name === 'hero')
+  const trustRightAfterHero = heroIdx >= 0 && visibleSections[heroIdx + 1]?.name === 'trust'
+
   // 섹션 이름 → 컴포넌트 매핑
   const sectionMap: Record<string, React.ReactNode> = {
-    hero:         <HeroSection content={heroContent} />,
+    hero:         <HeroSection content={heroContent} noBottomRule={trustRightAfterHero} />,
     // 조달청 번호는 홈 대표 제품 것을 우선, 없으면 번호가 있는 아무 활성 상품 것(상품 배지와 같은 출처)
     trust:        <TrustStrip procurementItemNo={
       featuredProducts.find((p) => p.procurementItemNumber)?.procurementItemNumber
@@ -229,8 +234,7 @@ export default async function HomePage() {
       <JsonLd data={siteJsonLd} />
       <Navbar />
       <main>
-        {sections
-          .filter((s) => s.is_visible)
+        {visibleSections
           .map((s) => {
             const component = sectionMap[s.name]
             if (!component) return null
