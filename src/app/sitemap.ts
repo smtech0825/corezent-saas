@@ -10,7 +10,8 @@
 import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SITE_URL } from '@/lib/site'
-import { source, blog } from '@/lib/source'
+import { blog } from '@/lib/source'
+import { getVisibleManualPages, manualUrl } from '@/lib/manual-pages'
 import { TAX_CALCULATORS } from '@/lib/tax/calculators'
 
 // 상품 상세를 DB에서 그리므로 빌드타임 정적 생성 대신 요청 시점에 생성(다른 DB 페이지와 동일 규칙)
@@ -77,18 +78,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     productRoutes = []
   }
 
-  // 매뉴얼(/docs)·블로그(/blog) 전체 경로 — 컬렉션에서 동적 생성(문서/글 추가 시 코드 수정 불필요).
-  // 기존 정적·상품 경로 보장을 위해 try-catch로 감싼다(실패해도 사이트맵 전체가 깨지지 않도록).
-  let docsRoutes: MetadataRoute.Sitemap = []
+  // 사용 설명서(/docs) — 관리자 「사용 설명서」의 보이는 쪽만(숨긴 쪽은 검색엔진에 알리지 않는다).
+  // 실패해도 사이트맵 전체가 깨지지 않도록 따로 감싼다.
+  const docsRoutes: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/docs`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+  ]
+  try {
+    for (const p of await getVisibleManualPages()) {
+      docsRoutes.push({ url: `${SITE_URL}${manualUrl(p.slug)}`, lastModified: new Date(p.updated_at), changeFrequency: 'weekly', priority: 0.7 })
+    }
+  } catch {
+    // 쪽 목록을 못 읽으면 첫 화면만 알린다
+  }
+
+  // 블로그(/blog) 전체 경로 — 컬렉션에서 동적 생성(글 추가 시 코드 수정 불필요).
   let blogRoutes: MetadataRoute.Sitemap = []
   try {
-    // hidden: true 문서(구버전 안내 등)는 검색엔진에 알리지 않는다 — 사이드바 숨김과 별개 표식
-    docsRoutes = source.getPages().filter((p) => p.data.hidden !== true).map((p) => ({
-      url: `${SITE_URL}${p.url}`,
-      lastModified: now,
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    }))
     blogRoutes = blog.getPages().map((p) => ({
       url: `${SITE_URL}${p.url}`,
       lastModified: p.data.date ? new Date(p.data.date) : now,
@@ -96,8 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }))
   } catch {
-    // 컬렉션 조회 실패 시 매뉴얼/블로그 경로는 생략하고 정적·상품 경로만 제공
-    docsRoutes = []
+    // 컬렉션 조회 실패 시 블로그 경로는 생략하고 정적·상품 경로만 제공
     blogRoutes = []
   }
 

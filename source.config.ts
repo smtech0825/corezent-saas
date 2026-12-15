@@ -1,29 +1,16 @@
 /**
  * @파일: source.config.ts
  * @설명: Fumadocs 콘텐츠 컬렉션 정의(단일 파이프라인).
- *        - docs : content/docs 하위 MDX → /docs 매뉴얼(사이드바 트리 + meta.json 지원)
- *        - blog : content/blog 하위 MDX → /blog 블로그(Wave 3에서 사용)
- *        MDX 파일만 추가하면 코드 수정 없이 페이지/글이 늘어나는 파일 기반 구조를 유지한다.
+ *        - blog : content/blog 하위 MDX → /blog 블로그
+ *        MDX 파일만 추가하면 코드 수정 없이 글이 늘어나는 파일 기반 구조를 유지한다.
+ *        사용 설명서(/docs)는 2026-12-15부터 관리자에서 쓰는 DB(manual_pages)라 여기 없다.
  */
 import {
-  defineDocs,
   defineConfig,
   defineCollections,
   frontmatterSchema,
 } from 'fumadocs-mdx/config'
 import { z } from 'zod'
-
-// 매뉴얼(docs) 컬렉션 — 기본 frontmatter(title·description) + meta.json으로 섹션 순서 제어.
-// hidden: true 문서는 사이트맵·매뉴얼 검색에서 제외된다(사이드바는 meta.json이 별도 제어).
-// 파일을 지우지 않고 되돌릴 수 있는 숨김 방식 — frontmatter 한 줄로 켜고 끈다.
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    schema: frontmatterSchema.extend({
-      hidden: z.boolean().optional(),
-    }),
-  },
-})
 
 // 블로그(blog) 컬렉션 — 목록/상세에 필요한 date·category·tags 프론트매터를 추가로 정의
 // date는 따옴표 없이 쓰면 YAML이 Date로 파싱하므로, 문자열/Date 모두 받아 'YYYY-MM-DD' 문자열로 정규화한다
