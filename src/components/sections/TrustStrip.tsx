@@ -6,6 +6,8 @@
  *        저작권 등록(lib/certificates — 기관 도입 서류 카드와 같은 출처) · 창업기업제품 우선구매 대상.
  *        ⚠️ 도입 기관 수 같은 숫자는 대표님이 주시기 전에는 넣지 않는다(지어내지 않음).
  *        관리자 「섹션 설정」의 「믿을 근거 띠」로 켜고 끈다(name='trust').
+ *        모양(2026-12-15 대표님): 화면 끝까지 가는 띠 → 본문 폭(max-w-5xl)에 맞춘 상자 하나.
+ *        바로 위가 Hero면 Hero 맨 아래 줄은 page.tsx가 뺀다(noBottomRule).
  */
 
 import { CERT_DOCS } from '@/lib/certificates'
@@ -26,8 +28,8 @@ export default function TrustStrip({ procurementItemNo }: { procurementItemNo: s
   ]
 
   return (
-    <section aria-label="믿을 근거" className="border-b border-rule bg-paper-raised">
-      <dl className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-2 lg:grid-cols-4 gap-y-4 lg:divide-x lg:divide-rule">
+    <section aria-label="믿을 근거" className="px-4 sm:px-6 py-6 sm:py-8">
+      <dl className="max-w-5xl mx-auto px-2 sm:px-4 py-5 sm:py-6 grid grid-cols-2 lg:grid-cols-4 gap-y-4 lg:divide-x lg:divide-rule border border-rule bg-paper-raised rounded-card shadow-sm">
         {items.map((it) => (
           <div key={it.label} className="px-1 sm:px-4 text-center">
             <dt className="text-sm text-ink-soft break-keep">{it.label}</dt>

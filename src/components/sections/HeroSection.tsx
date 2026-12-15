@@ -23,6 +23,8 @@ export interface HeroContent {
 
 interface Props {
   content?: HeroContent
+  /** 바로 아래가 「믿을 근거」 상자면 맨 아래 가로줄을 뺀다 — 화면 끝까지 가는 선이 상자 위에 남지 않게(2026-12-15) */
+  noBottomRule?: boolean
 }
 
 // 예비값 단일 출처 — lib/front-defaults.ts (관리자 편집기 초기값과 반드시 동일해야 함)
@@ -50,7 +52,7 @@ const SIGNATURES = [
 /** 볼펜 잉크색 — 실제 볼펜에 가까운 남색(사이트 강조 파랑 pen보다 어둡다). 서명 획에만 쓴다 */
 const BALLPOINT = '#1A2B6E'
 
-export default function HeroSection({ content }: Props) {
+export default function HeroSection({ content, noBottomRule = false }: Props) {
   const c: Required<HeroContent> = {
     ...defaults,
     ...Object.fromEntries(
@@ -67,7 +69,7 @@ export default function HeroSection({ content }: Props) {
   const signDate = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`
 
   return (
-    <section id="hero" className="border-b border-rule">
+    <section id="hero" className={noBottomRule ? '' : 'border-b border-rule'}>
       {/* 휴대폰(sm 미만)만 여백 다섯 곳을 줄여 첫 버튼을 48px 올린다 — 버튼이 화면 아래 끝에 걸리던 문제(2026-12-14 수정계획 2-2).
           pt-6·mb-8·mb-3·mt-4·mt-6이 그 다섯 곳이고, sm 이상은 예전 값 그대로라 PC는 바뀌지 않는다 */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-12 pb-16 sm:pb-24 flex flex-col items-center text-center">
