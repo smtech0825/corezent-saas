@@ -1,11 +1,10 @@
 /**
  * @파일: lib/license-mail.ts
  * @설명: 계좌이체 지니워크 라이선스 안내 메일 — 키·사용 기간·시작 4단계·설치 파일·문의처를 담고
- *        빠른 시작 가이드·사용 설명서 PDF(src/assets/guides)를 첨부한다.
+ *        빠른 시작 가이드 PDF(src/assets/guides)를 첨부하고, 사용 설명서는 사이트 링크(웹 페이지 /guide · PDF /manual)로 잇는다.
+ *        (2026-12-16 대표님 : 사용 설명서 PDF 첨부 대신 링크 — 0.19.4 PDF가 14.8MB라 첨부하면 기관 메일에서 반송될 수 있다)
  *        설치 파일 주소는 상품의 최신 변경 이력(download_urls.windows)에서 읽는다 — 새 판을 올리면 메일도 따라간다.
  *        ⚠️ PDF는 서버리스 번들에 들어가야 한다 — next.config outputFileTracingIncludes에 호출 경로마다 등록.
- *        사용 설명서 PDF는 대표님이 만든 최신판(docs/사용설명서.pdf, v0.19.3)을 그대로 복사해 둔 것이다(2026-12-09).
- *          ⚠️ 같은 폴더의 geniework-manual.html은 그보다 옛 판 — 거기서 PDF를 다시 만들지 말 것.
  *        빠른 시작 가이드 PDF만 같은 폴더의 HTML이 원본: chrome --headless=new --no-pdf-header-footer
  *          --virtual-time-budget=20000 --print-to-pdf=<이름>.pdf file:///<저장소>/src/assets/guides/<이름>.html
  *        서버 전용 — 클라이언트에서 import 금지.
@@ -21,7 +20,6 @@ import { DOWNLOAD_PRODUCT_SLUG } from './products'
 /** 첨부할 가이드 — 저장소 파일 이름 · 고객이 받는 파일 이름 */
 const GUIDES = [
   { file: 'geniework-quickstart.pdf', name: '지니워크_빠른시작가이드.pdf' },
-  { file: 'geniework-manual.pdf', name: '지니워크_사용설명서.pdf' },
 ]
 
 /** 메일 본문에 값을 넣기 전 HTML 특수문자를 무해화한다 */
@@ -50,7 +48,7 @@ async function loadMailExtras(productId: string): Promise<{ installUrl: string; 
 
 /**
  * @함수명: loadGuideAttachments
- * @설명: 가이드 PDF 두 개를 읽는다. 하나라도 못 읽으면 읽은 것만 붙이고 missing=true로 알린다.
+ * @설명: 첨부할 가이드 PDF를 읽는다. 하나라도 못 읽으면 읽은 것만 붙이고 missing=true로 알린다.
  */
 async function loadGuideAttachments(): Promise<{ files: { filename: string; content: Buffer }[]; missing: boolean }> {
   const files: { filename: string; content: Buffer }[] = []
@@ -113,7 +111,7 @@ function licenseMailHtml(input: {
 <h2 style="margin:0 0 8px;font-size:16px;color:#1C2733;">시작하는 방법</h2>
 <table cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;margin:0 0 20px;">${steps}</table>
 <div style="margin:0 0 20px;">${buttons}</div>
-<p style="margin:0 0 8px;font-size:14px;color:#3B4654;">자세한 사용법은 첨부한 <strong>빠른 시작 가이드</strong>와 <strong>사용 설명서</strong>(PDF)를 참고해 주세요. 키는 대시보드 → 라이선스에서도 언제든 다시 볼 수 있습니다.</p>
+<p style="margin:0 0 8px;font-size:14px;color:#3B4654;">자세한 사용법은 첨부한 <strong>빠른 시작 가이드</strong>와 사이트의 <strong>사용 설명서</strong>(<a href="${esc(input.siteUrl)}/guide" style="color:#1C3A6B;">웹 페이지</a> · <a href="${esc(input.siteUrl)}/manual" style="color:#1C3A6B;">PDF 파일</a>)를 참고해 주세요. 키는 대시보드 → 라이선스에서도 언제든 다시 볼 수 있습니다.</p>
 <p style="margin:0;font-size:14px;color:#3B4654;">${support}</p>
 </td></tr>
 <tr><td style="padding:16px 36px;border-top:1px solid #ECE6DA;font-size:12px;color:#8A8F98;">이 키는 구매하신 분만 쓰도록 보관해 주세요. · <a href="${esc(input.siteUrl)}" style="color:#8A8F98;">corezent.com</a></td></tr>
