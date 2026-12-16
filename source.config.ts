@@ -3,7 +3,7 @@
  * @설명: Fumadocs 콘텐츠 컬렉션 정의(단일 파이프라인).
  *        - blog : content/blog 하위 MDX → /blog 블로그
  *        MDX 파일만 추가하면 코드 수정 없이 글이 늘어나는 파일 기반 구조를 유지한다.
- *        사용 설명서는 원고에서 만든 /guide(scripts/build-guide.mjs)라 여기 없다(/docs는 2026-12-16 삭제).
+ *        사용 설명서는 DB 원고로 그리는 /guide(lib/guide-doc.ts)라 여기 없다(/docs는 2026-12-16 삭제).
  */
 import {
   defineConfig,

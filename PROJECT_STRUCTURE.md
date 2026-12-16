@@ -76,6 +76,7 @@ CoreZent_SaaS/
 │   │   │   ├── settings/      # 시스템 설정 + ReindexPanel.tsx(검색엔진 색인 재요청 버튼) — SettingsClient.tsx에 ⭐신규 'company'(견적서 공급자 정보 7종)·'notify'(주문/티켓 알림 스위치) 섹션 추가
 │   │   │   ├── content/       # 프론트엔드 CMS (10+ 섹션)
 │   │   │   │   ├── hero/, cta/, features/, testimonials/, faq/
+│   │   │   │   ├── guide/         # ⭐사용 설명서(/guide) — 원고 올리기·내려받기·장·절 고치기(edit/). guide_docs(076)·guide 보관함
 │   │   │   │   ├── about/, how-it-works/, announcement/
 │   │   │   │   ├── sections/  # 랜딩 섹션 표시/순서 토글
 │   │   │   │   ├── partners/, pages/, tools/
@@ -167,7 +168,7 @@ CoreZent_SaaS/
 │   │       └── indexing.ts    # ⭐신규 서버 전용 — `submitToIndexNow`/`submitToGoogleIndexing`/`submitUrlsToSearchEngines`
 │   │
 │   ├── assets/
-│   │   ├── guides/           # ⭐신규 지니워크 빠른 시작 가이드·사용 설명서(HTML 원본 + PDF) — 계좌이체 안내 메일 첨부. `outputFileTracingIncludes`에 confirm-deposit·admin/orders/[id] 두 경로 등록. 사용 설명서 HTML은 /manual(보관함 manuals)에도 같은 파일을 올린다
+│   │   ├── guides/           # 지니워크 빠른 시작 가이드(HTML 원본 + PDF) — 계좌이체 안내 메일 첨부. 사용 설명서는 첨부 대신 /guide·/manual 링크(2026-12-16). `outputFileTracingIncludes`에 confirm-deposit·admin/orders/[id] 두 경로 등록
 │   │   └── quotation/         # ⭐신규 견적서 PDF 전용 자산 — next.config.ts `outputFileTracingIncludes`로 서버리스 번들에 명시 포함
 │   │       ├── corp-stamp.png       # 투명 배경 법인 도장 PNG
 │   │       └── fonts/
@@ -572,6 +573,7 @@ submitTicket(formData) [서버 액션]
 |---|---|
 | `front_sections` | 랜딩 섹션 visibility/순서 (hero/product/how_it_works/features/pricing/testimonials/faq/cta) |
 | `front_content` | key-value 일반 텍스트 (hero_headline1, cta_btn1_text 등) |
+| `guide_docs` | 웹 사용 설명서(/guide) 원고 — 한 판이 한 줄(manuscript=원고 .md 전체, images=그림 이름→보관함 경로·크기·지문, version=기준 판). 최근 줄이 사이트에 나오고 예전 줄은 되살리기용으로 남김. service role 전용(076). 해석은 `lib/guide-manuscript.ts`(서버·브라우저 공용), 읽기·정제는 `lib/guide-doc.ts` |
 | `front_features` | 기능 카드 그리드 |
 | `front_steps` | How It Works 단계 |
 | `front_interviews` | Testimonials |
@@ -802,6 +804,7 @@ npm run lint   # ESLint
 | 2026-08-14 | 계정 셀프서비스 — 결제수단 변경 전용 화면 서명 주소 발급(`/api/subscriptions/portal`, 24시간 유효라 매번 재발급, `update_payment_method`만 열어 요금제 변경 미동기화 위험 차단) + 이메일 변경(`EmailChangeSection`, Supabase Auth `updateUser` 확인 메일 방식). `BillingTable`은 `lsSubscriptionId` 있으면 상태 무관 버튼 노출, `auth/callback`은 `type` 유니언에 `email_change` 추가, `lib/auth-error.ts`에 `isEmailInUse()` 추가 | 신규 4 · 수정 4 |
 | 2026-08-14 | 문의 첨부 공용화·사용자 목록 CSV·문의 유형 — 비회원 문의 첨부 UI를 공용 부품(`AttachmentField`+중립 모듈 `lib/attachment.ts`)로 추출해 대시보드 `TicketForm`(문의 유형·첨부 포함, 서버 액션 결과값으로 실패 표시)과 공유, 관리자 사용자 목록을 서버 페이지네이션(`query.ts` 단일 출처)으로 전환하고 CSV 내보내기(`CsvExportButton`, `admin_activity_log` 반출 기록 선행) 추가, 관리자 문의 목록·상세에 유형 표시·첨부 서명 URL 제공, `support_tickets.category`(6종 CHECK)·`support_replies` 첨부 3칸 + 비공개 storage 버킷 `support-attachments`(062, 대표님 적용 대기) 추가, `next.config.ts`에 `serverActions.bodySizeLimit '6mb'` 설정 | 신규 7 · 수정 7 · 마이그레이션 1(062, 적용 대기) |
 | 2026-12-07 | 계좌이체 지니워크 라이선스 자동 발급 + 0.19.3 반영 | `lib/bank-transfer-license.ts`·`lib/license-mail.ts`·`src/assets/guides/` 신규, confirm-deposit 라우트·주문 목록/상세(다시 보내기 버튼)·`insertLicense` source 타입 확장. DB: 상품 설명·홈 문구 기능 37→38가지·검사(4)·계약서 검토, 변경 이력 v0.17.0~v0.19.3(설치 링크), /manual 0.19.3판. 같은 날 판 정렬 보조키(version) |
+| 2026-12-16 | 사용 설명서 /guide로 통일·관리자 편집 | 예전 /docs·관리자 쪽 편집기·`/api/search`·manual_pages(075 DROP) 삭제, /docs→/guide 넘김. /guide 원고를 DB(`guide_docs`·guide 보관함, 076)로 옮기고 관리자 「사용 설명서」(`admin/content/guide`)에서 원고 올리기·내려받기(`/api/admin/guide/manuscript`)·장·절 고치기. `scripts/build-guide.mjs`·`guide-data.json`·`public/guide/` 삭제. 메뉴·꼬리 「사용 설명서」·메뉴 「부동산 계산기」는 로그인 뒤에만(`components/LoginOnly`) |
 
 ---
 

@@ -91,6 +91,8 @@ export const ACTION_LABELS: Record<string, string> = {
   'content.manual_toggle':       '사용 설명서 보임/숨김',
   'content.manual_reorder':      '사용 설명서 순서 변경',
   'content.manual_delete':       '사용 설명서 쪽 삭제',
+  'content.guide_publish':       '사용 설명서 원고 올리기',
+  'content.guide_section':       '사용 설명서 고침',
   'content.testimonial_create':  '고객 후기 추가',
   'content.testimonial_update':  '고객 후기 수정',
   'content.testimonial_delete':  '고객 후기 삭제',
