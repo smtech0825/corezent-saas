@@ -44,7 +44,7 @@ function hashColor(str: string) {
 
 interface NavbarProps {
   /** false면 머리말을 화면 위에 고정하지 않고 본문과 함께 스크롤시킨다.
-   *  매뉴얼(/docs)처럼 이미 자체 상단 띠가 두 개 더 있는 화면에서 폰 화면을 덜 가리기 위함.
+   *  자체 상단 띠가 더 있는 화면에서 폰 화면을 덜 가리기 위함(예전 /docs가 썼다).
    *  'desktop'이면 PC(lg 이상)에서만 고정한다 — 상품 상세처럼 아래 구매 바가 붙는 화면(수정계획 2-1). */
   sticky?: boolean | 'desktop'
 }

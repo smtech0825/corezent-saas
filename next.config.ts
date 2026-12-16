@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
         destination: 'https://www.corezent.com/:path*',
         permanent: true,
       },
+      // 예전 사용 설명서(/docs, 2026-12-16 삭제) — 예전 메일·즐겨찾기·검색 결과로 들어와도 새 설명서로 보낸다
+      { source: '/docs', destination: '/guide', permanent: true },
+      { source: '/docs/:path*', destination: '/guide', permanent: true },
     ]
   },
 }

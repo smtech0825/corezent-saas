@@ -7,8 +7,10 @@
 
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
+import LoginOnly from '@/components/LoginOnly'
 
-const footerLinks = {
+// loginOnly: true면 로그인한 뒤에만 보인다(2026-12-16 대표님 — 맨 위 메뉴와 같은 기준)
+const footerLinks: Record<string, { label: string; href: string; loginOnly?: boolean }[]> = {
   제품: [
     { label: '요금', href: '/pricing' },
     { label: '다운로드', href: '/download' }, // 2026-12-14 수정계획 2-5
@@ -18,7 +20,7 @@ const footerLinks = {
   ],
   자료: [
     // 새 웹 설명서(2026-12-16 대표님). PDF는 그 화면 맨 위 「사용설명서.pdf」로 연다. /docs는 관리자 화면에서만
-    { label: '사용 설명서', href: '/guide' },
+    { label: '사용 설명서', href: '/guide', loginOnly: true },
     { label: '보안·개인정보', href: '/security' },
     { label: '고객지원', href: '/dashboard/support' },
   ],
@@ -73,7 +75,8 @@ export default async function Footer() {
               {/* 링크를 블록으로 만들고 위아래 여백을 줘 손가락으로 누를 높이(약 44px)를 확보한다.
                   늘어난 여백만큼 줄 간격(space-y)을 줄여 보이는 간격은 이전과 같게 맞춘다. */}
               <ul className="space-y-0.5 -my-2">
-                {links.map((link) => (
+                {links.map((link) => {
+                  const item = (
                   <li key={link.label}>
                     {/* /manual은 페이지가 아니라 HTML을 중계하는 라우트라 Link 대신 새 탭 a로 연다 */}
                     {link.href.startsWith('http') || link.href === '/manual' ? (
@@ -94,7 +97,9 @@ export default async function Footer() {
                       </Link>
                     )}
                   </li>
-                ))}
+                  )
+                  return link.loginOnly ? <LoginOnly key={link.label}>{item}</LoginOnly> : item
+                })}
               </ul>
             </div>
           ))}
