@@ -147,7 +147,7 @@ export default function GuideNav({ toc }: { toc: TocItem[] }) {
   const active = useActiveId(ids)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [mobileOpen, setMobileOpen] = useState(false)
-  const asideRef = useRef<HTMLDivElement>(null)
+  const asideRef = useRef<HTMLElement>(null)
 
   // 지금 읽는 곳이 6장 기능이면 그 묶음을 펼친다(사용자가 접은 다른 묶음은 그대로)
   useEffect(() => {
@@ -179,14 +179,16 @@ export default function GuideNav({ toc }: { toc: TocItem[] }) {
   return (
     <>
       {/* PC — 왼쪽 목차(따라옴) */}
+      {/* 검색 상자는 늘 위에 두고, 목차만 그 아래에서 따로 넘긴다(어디를 읽든 검색 상자가 보이게) */}
       <aside className="hidden lg:block lg:col-start-1 lg:row-start-1 lg:row-span-2">
         <div
-          ref={asideRef}
-          className="sticky overflow-y-auto pt-10 pb-6 pr-2"
+          className="sticky flex flex-col pt-10 pb-4"
           style={{ top: 'var(--nav-h, 0px)', maxHeight: 'calc(100vh - var(--nav-h, 0px))' }}
         >
-          <GuideSearch />
-          <nav aria-label="설명서 목차" className="mt-5">
+          <div className="shrink-0 pr-2">
+            <GuideSearch />
+          </div>
+          <nav ref={asideRef} aria-label="설명서 목차" className="mt-5 min-h-0 flex-1 overflow-y-auto pr-2">
             <TocList toc={toc} active={active} open={open} onToggle={toggle} />
           </nav>
         </div>
