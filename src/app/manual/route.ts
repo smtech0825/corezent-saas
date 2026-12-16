@@ -6,7 +6,7 @@ import { fetchManualFileUrl } from '@/lib/manual'
  * @설명: 사용설명서 중계 통로 — 저장소의 설명서 파일(HTML 또는 PDF)을 한 글자도 고치지 않고
  *        그대로 화면으로 내보낸다(저장소 직접 주소는 HTML을 글자로만 보여주는 정책이라
  *        이 통로가 필요 — 2026-08-16 실측). 로그인 불필요: 주소만 알면 누구나.
- *        PDF(2026-12-09~, 대표님 최신 설명서)는 브라우저 PDF 보기로 바로 열리게 inline으로 보낸다.
+ *        PDF는 대신 내보내지 않고 저장소 주소로 넘겨 보낸다(2026-12-16 — 함수 응답 4.5MB 한도. 0.19.4 PDF가 14.8MB).
  *        ⚠️ 주소 조작 차단: 이 통로는 사용자 입력(쿼리·경로 파라미터)을 아예 받지 않고,
  *        관리자 설정값도 우리 저장소 공개 경로만 통과시킨다(lib/manual.ts의 잠금).
  *        파일이 없거나 못 읽으면 화면이 깨지는 대신 한국어 안내를 내보낸다.
@@ -39,6 +39,16 @@ export async function GET() {
     })
   }
 
+  // PDF는 저장소 주소로 넘겨 보낸다(2026-12-16). 서버 함수 응답은 4.5MB까지라 0.19.4 설명서(14.8MB)를
+  // 대신 내보낼 수 없다. 저장소는 PDF를 application/pdf로, 내려받기 강제 없이 보내 브라우저에서 바로 열린다(실측).
+  // 넘겨 보내는 곳은 위 fetchManualFileUrl이 우리 저장소 공개 경로만 통과시킨 주소다.
+  if (/\.pdf$/i.test(new URL(url).pathname)) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: url, 'Cache-Control': 'public, max-age=300, s-maxage=300' },
+    })
+  }
+
   try {
     // 리다이렉트 금지(검증한 주소 밖으로 새는 것 차단) + 10초 제한(저장소가 멈추면 안내로)
     const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000) })
@@ -46,19 +56,6 @@ export async function GET() {
     // 바이트 그대로 전달 — 내용 무수정. 문자셋은 문서 안의 <meta charset>이 결정하도록
     // 헤더에는 형식만 적는다(헤더 문자셋이 문서 선언을 덮어써 깨지는 일 방지)
     const body = await res.arrayBuffer()
-    // PDF는 형식만 바꿔 그대로 보낸다. sandbox를 걸면 크롬이 PDF 보기 화면을 막아 빈 화면이 되므로
-    // PDF에는 걸지 않는다(PDF는 이 사이트 쿠키·스크립트에 닿지 못한다 — nosniff로 형식 위장도 차단)
-    if (/\.pdf$/i.test(new URL(url).pathname)) {
-      return new Response(body, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent('지니워크_사용설명서.pdf')}`,
-          'Cache-Control': 'public, max-age=300, s-maxage=300',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      })
-    }
     return new Response(body, {
       status: 200,
       headers: {

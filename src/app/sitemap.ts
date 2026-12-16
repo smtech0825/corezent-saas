@@ -11,7 +11,6 @@ import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SITE_URL } from '@/lib/site'
 import { blog } from '@/lib/source'
-import { getVisibleManualPages, manualUrl } from '@/lib/manual-pages'
 import { TAX_CALCULATORS } from '@/lib/tax/calculators'
 
 // 상품 상세를 DB에서 그리므로 빌드타임 정적 생성 대신 요청 시점에 생성(다른 DB 페이지와 동일 규칙)
@@ -34,6 +33,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/trial`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/public-sector`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/security`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    // 사용 설명서 — 원고에서 만든 한 페이지(/guide). /docs는 관리자 화면에서만 열어 싣지 않는다(2026-12-16 대표님)
+    { url: `${SITE_URL}/guide`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     // /changelog는 로그인 필수 페이지라 비로그인 크롤러는 접근할 수 없어 사이트맵에서 제외(robots.ts와 동일 기준)
     { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
@@ -78,19 +79,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     productRoutes = []
   }
 
-  // 사용 설명서(/docs) — 관리자 「사용 설명서」의 보이는 쪽만(숨긴 쪽은 검색엔진에 알리지 않는다).
-  // 실패해도 사이트맵 전체가 깨지지 않도록 따로 감싼다.
-  const docsRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/docs`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
-  ]
-  try {
-    for (const p of await getVisibleManualPages()) {
-      docsRoutes.push({ url: `${SITE_URL}${manualUrl(p.slug)}`, lastModified: new Date(p.updated_at), changeFrequency: 'weekly', priority: 0.7 })
-    }
-  } catch {
-    // 쪽 목록을 못 읽으면 첫 화면만 알린다
-  }
-
   // 블로그(/blog) 전체 경로 — 컬렉션에서 동적 생성(글 추가 시 코드 수정 불필요).
   let blogRoutes: MetadataRoute.Sitemap = []
   try {
@@ -105,5 +93,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     blogRoutes = []
   }
 
-  return [...staticRoutes, ...taxRoutes, ...productRoutes, ...docsRoutes, ...blogRoutes]
+  return [...staticRoutes, ...taxRoutes, ...productRoutes, ...blogRoutes]
 }

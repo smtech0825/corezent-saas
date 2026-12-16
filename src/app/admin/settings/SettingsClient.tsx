@@ -216,7 +216,7 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
       setManualUploadError(
         /bucket not found/i.test(uploadErr.message)
           ? '설명서 보관함이 아직 만들어지지 않았습니다. 064 SQL을 먼저 실행해 주세요.'
-          : '파일 업로드에 실패했습니다. HTML 또는 PDF 파일(5MB 이하)인지 확인한 뒤 다시 시도해 주세요.',
+          : '파일 업로드에 실패했습니다. HTML 또는 PDF 파일(30MB 이하)인지 확인한 뒤 다시 시도해 주세요.',
       )
       setManualUploading(false)
       if (manualFileRef.current) manualFileRef.current.value = ''

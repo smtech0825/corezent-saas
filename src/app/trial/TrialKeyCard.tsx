@@ -75,7 +75,7 @@ export default function TrialKeyCard({ trial, fresh, installUrl }: Props) {
         <Button href={installUrl ?? '/download'} external={Boolean(installUrl)} size="lg" className="w-full sm:w-auto">
           설치 파일 받기
         </Button>
-        <Button href="/docs" variant="outline" size="lg" className="w-full sm:w-auto">사용 설명서</Button>
+        <Button href="/guide" variant="outline" size="lg" className="w-full sm:w-auto">사용 설명서</Button>
       </div>
       <ol className="mt-5 inline-block text-left text-sm text-ink-soft space-y-1 break-keep">
         <li>1. 설치 파일을 받아 PC에 설치합니다.</li>

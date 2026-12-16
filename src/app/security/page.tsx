@@ -259,7 +259,7 @@ export default function SecurityPage() {
               <span className="text-ink-soft"> — 홈페이지 회원 정보 처리 기준</span>
             </li>
             <li>
-              <Link href="/docs" className="text-mark underline underline-offset-4">사용 설명서</Link>
+              <Link href="/guide" className="text-mark underline underline-offset-4">사용 설명서</Link>
               <span className="text-ink-soft"> — 설치·AI 키 등록 방법</span>
             </li>
             <li>

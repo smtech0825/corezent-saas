@@ -161,7 +161,7 @@ export async function sendTrialMail(input: { to: string; key: string; expiresAt:
   ].map(([t, d], i) =>
     `<tr><td style="vertical-align:top;padding:6px 12px 6px 0;font-weight:700;color:#1C3A6B;white-space:nowrap;">${i + 1}. ${t}</td><td style="padding:6px 0;color:#3B4654;">${d}</td></tr>`).join('')
   const buttons = (installUrl ? button(installUrl, '설치 파일 받기', true) : button(`${siteUrl}/download`, '설치 파일 받기', true))
-    + button(`${siteUrl}/docs`, '사용 설명서', false)
+    + button(`${siteUrl}/guide`, '사용 설명서', false)
   const support = supportEmail
     ? `궁금한 점은 <a href="mailto:${esc(supportEmail)}" style="color:#1C3A6B;">${esc(supportEmail)}</a>로 메일 주세요.`
     : '궁금한 점은 사이트의 문의하기에 남겨 주세요.'

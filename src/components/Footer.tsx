@@ -17,8 +17,8 @@ const footerLinks = {
     { label: '회사소개', href: '/about' },
   ],
   자료: [
-    // 설명서 첫 화면으로(2026-12-13). 전체 설명서 파일은 그 화면 맨 위·왼쪽 목록의 「사용 설명서 전체 보기」로 연다
-    { label: '사용 설명서', href: '/docs' },
+    // 새 웹 설명서(2026-12-16 대표님). PDF는 그 화면 맨 위 「사용설명서.pdf」로 연다. /docs는 관리자 화면에서만
+    { label: '사용 설명서', href: '/guide' },
     { label: '보안·개인정보', href: '/security' },
     { label: '고객지원', href: '/dashboard/support' },
   ],

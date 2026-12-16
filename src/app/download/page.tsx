@@ -146,7 +146,7 @@ export default async function DownloadPage() {
               </h2>
               <p className="text-base text-ink-soft leading-relaxed break-keep">
                 설치 순서와 AI 키 등록 방법은{' '}
-                <Link href="/docs" className="text-mark underline underline-offset-4">사용 설명서</Link>에 있습니다.
+                <Link href="/guide" className="text-mark underline underline-offset-4">사용 설명서</Link>에 있습니다.
               </p>
             </div>
           </div>

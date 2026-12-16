@@ -94,5 +94,7 @@ export async function generateMetadata(props: DocsPageProps): Promise<Metadata> 
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'article' },
+    // 2026-12-16 대표님 : 공개 설명서는 /guide만. /docs는 관리자 화면에서만 열므로 검색엔진에 싣지 않는다
+    robots: { index: false, follow: false },
   }
 }
