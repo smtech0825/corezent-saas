@@ -106,7 +106,8 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       <div className="max-w-3xl space-y-6">
         {/* 헤더 */}
         <div>
-          <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink transition-colors">
+          {/* 탈퇴 회원은 「탈퇴 회원」 칸으로 돌아간다(2026-12-23 목록 나눔) */}
+          <Link href={profile.status === 'inactive' ? '/admin/users?tab=withdrawn' : '/admin/users'} className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink transition-colors">
             <ArrowLeft size={14} /> 회원 목록
           </Link>
           <h1 className="text-2xl font-bold font-serif text-ink mt-3">{profile.name || email}</h1>

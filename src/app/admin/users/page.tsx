@@ -8,7 +8,7 @@
 
 import type { Metadata } from 'next'
 import { parsePageParam } from '@/lib/validate'
-import { fetchUserList, type UserSort } from './query'
+import { fetchUserList, type UserSort, type UserTab } from './query'
 import UserTable from './UserTable'
 import { requireAdminPage } from '@/lib/require-admin'
 
@@ -24,21 +24,30 @@ const PAGE_SIZE = 20
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string }>
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; tab?: string }>
 }) {
   await requireAdminPage()
   const sp = await searchParams
   const page = parsePageParam(sp.page)
   const q = (sp.q ?? '').trim().slice(0, 80)
   const sort: UserSort = sp.sort === 'name' ? 'name' : 'joined'
+  // 처음 열면 활성 회원만 — 탈퇴 회원은 「탈퇴 회원」 칸(?tab=withdrawn)에서 따로 본다(2026-12-23)
+  const tab: UserTab = sp.tab === 'withdrawn' ? 'withdrawn' : 'active'
 
-  const { users, total } = await fetchUserList({
+  const { users, total, tabCounts } = await fetchUserList({
     q,
     sort,
     page,
     pageSize: PAGE_SIZE,
     withOrders: true,
+    tab,
+    withTabCounts: true,
   })
 
-  return <UserTable users={users} total={total} page={page} pageSize={PAGE_SIZE} q={q} sort={sort} />
+  return (
+    <UserTable
+      users={users} total={total} page={page} pageSize={PAGE_SIZE} q={q} sort={sort}
+      tab={tab} tabCounts={tabCounts ?? { active: 0, withdrawn: 0 }}
+    />
+  )
 }

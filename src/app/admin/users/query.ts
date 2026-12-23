@@ -12,6 +12,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 /** 정렬 종류 — joined: 가입일 최신순(기본) / name: 이름 가나다순 */
 export type UserSort = 'joined' | 'name'
 
+/** 목록 칸 — active: 활성 회원(기본) / withdrawn: 탈퇴 회원(profiles.status='inactive') — 2026-12-23 대표님 요청으로 나눔 */
+export type UserTab = 'active' | 'withdrawn'
+
 export interface UserOrderRow {
   id: string
   user_id: string
@@ -38,7 +41,9 @@ export interface UserListRow {
  * @설명: 검색·정렬 조건에 맞는 회원 목록을 조회합니다. page를 주면 그 페이지만,
  *        주지 않으면 조건에 맞는 전체(CSV용)를 돌려줍니다.
  * @매개변수: opts - q(검색어)·sort(정렬)·page/pageSize(선택)·withOrders(주문 포함 여부)
- * @반환값: { users, total } — total은 조건에 맞는 전체 인원
+ *           tab(선택) - 주면 그 칸(활성/탈퇴) 회원만. 안 주면 전부(관리자 통합 검색)
+ *           withTabCounts(선택) - tab과 함께 주면 두 칸의 인원도 센다(목록 화면 칸 숫자용)
+ * @반환값: { users, total, tabCounts } — total은 조건에 맞는 전체 인원, tabCounts는 withTabCounts일 때만
  */
 export async function fetchUserList(opts: {
   q: string
@@ -46,7 +51,9 @@ export async function fetchUserList(opts: {
   page?: number
   pageSize?: number
   withOrders?: boolean
-}): Promise<{ users: UserListRow[]; total: number }> {
+  tab?: UserTab
+  withTabCounts?: boolean
+}): Promise<{ users: UserListRow[]; total: number; tabCounts?: Record<UserTab, number> }> {
   const adminClient = createAdminClient()
   const q = opts.q.trim()
 
@@ -74,14 +81,35 @@ export async function fetchUserList(opts: {
       if (email.toLowerCase().includes(lowered)) ids.add(id)
     }
     idFilter = [...ids]
-    if (idFilter.length === 0) return { users: [], total: 0 }
+    if (idFilter.length === 0) return { users: [], total: 0, ...(opts.tab && opts.withTabCounts ? { tabCounts: { active: 0, withdrawn: 0 } } : {}) }
   }
+
+  // 칸 나눔 — 탈퇴는 status='inactive'. 활성은 그 밖 전부(status가 빈 옛 줄도 활성으로 본다 — 아래 매핑과 같은 규칙)
+  const ACTIVE_OR = 'status.is.null,status.neq.inactive'
+
+  // 두 칸 인원 — 같은 검색 조건으로 센다(다른 칸에 찾는 사람이 있으면 숫자로 보이게). 목록 화면만 쓴다(CSV는 안 셈)
+  const countTab = async (t: UserTab): Promise<number> => {
+    let c = adminClient.from('profiles').select('id', { count: 'exact', head: true })
+    if (idFilter) c = c.in('id', idFilter)
+    c = t === 'withdrawn' ? c.eq('status', 'inactive') : c.or(ACTIVE_OR)
+    const { count: n, error } = await c
+    if (error) throw new Error(`회원 수 조회 실패: ${error.message}`)
+    return n ?? 0
+  }
+  const tabCountsPromise = (async () => {
+    if (!opts.tab || !opts.withTabCounts) return undefined
+    const [active, withdrawn] = await Promise.all([countTab('active'), countTab('withdrawn')])
+    return { active, withdrawn }
+  })()
+  // 본 조회가 먼저 실패해 아래 await에 닿지 못해도 처리 안 된 거부로 새지 않게(오류는 아래 await에서 그대로 던진다)
+  tabCountsPromise.catch(() => {})
 
   // 본 조회 — 정렬·(선택) 페이지
   let query = adminClient
     .from('profiles')
     .select('id, name, role, created_at, status, payout_account_number', { count: 'exact' })
   if (idFilter) query = query.in('id', idFilter)
+  if (opts.tab) query = opts.tab === 'withdrawn' ? query.eq('status', 'inactive') : query.or(ACTIVE_OR)
   query = opts.sort === 'name'
     ? query.order('name', { ascending: true, nullsFirst: false })
     : query.order('created_at', { ascending: false })
@@ -139,5 +167,6 @@ export async function fetchUserList(opts: {
     orders:     ordersMap.get(p.id) ?? [],
   }))
 
-  return { users, total: count ?? users.length }
+  const tabCounts = await tabCountsPromise
+  return { users, total: count ?? users.length, ...(tabCounts ? { tabCounts } : {}) }
 }

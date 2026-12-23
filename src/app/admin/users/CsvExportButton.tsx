@@ -3,7 +3,7 @@
 /**
  * @컴포넌트: CsvExportButton
  * @설명: 회원 목록 CSV 내보내기 버튼 — 개인정보 파일이므로 공용 확인창(5-8)을 거친 뒤에만
- *        서버 액션(exportUsersCsv)을 부른다. 지금 화면의 검색·정렬 조건 그대로 나가고,
+ *        서버 액션(exportUsersCsv)을 부른다. 지금 화면의 검색·정렬·칸(활성/탈퇴) 조건 그대로 나가고,
  *        반출 기록이 서버에서 먼저 남는다(기록 실패 시 서버가 반출을 거부).
  *        실패는 확인창 안에 보여 주고 창을 닫지 않는다. 성공 안내는 버튼 옆에 잠시 띄운다
  *        (관리자 영역에는 토스트 표시 장치가 없다).
@@ -12,14 +12,16 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { exportUsersCsv } from './actions'
-import type { UserSort } from './query'
+import type { UserSort, UserTab } from './query'
 import { useConfirm } from '@/components/admin/ConfirmDialog'
 
-export default function CsvExportButton({ q, sort, total }: {
+export default function CsvExportButton({ q, sort, tab, total }: {
   /** 현재 화면의 검색어(없으면 빈 문자열) */
   q: string
   /** 현재 화면의 정렬 */
   sort: UserSort
+  /** 현재 화면의 칸 — 활성 회원 / 탈퇴 회원 */
+  tab: UserTab
   /** 현재 조건의 전체 인원(확인 창 안내용) */
   total: number
 }) {
@@ -36,12 +38,12 @@ export default function CsvExportButton({ q, sort, total }: {
     let count = 0
     const ok = await confirm({
       title: '회원 목록을 CSV로 내보낼까요?',
-      rows: [{ label: '대상', value: q ? `검색 「${q}」에 맞는 ${total}명` : `전체 회원 ${total}명` }],
+      rows: [{ label: '대상', value: `${tab === 'withdrawn' ? '탈퇴 회원' : '회원'} ${q ? `중 검색 「${q}」에 맞는 ` : ''}${total}명` }],
       body: '개인정보(이름·이메일)가 담긴 파일입니다. 내려받은 파일의 보관·삭제에 유의해 주세요. 누가 언제 내보냈는지 기록이 남습니다.',
       action: 'CSV 내보내기',
       run: async () => {
         try {
-          const res = await exportUsersCsv({ q, sort })
+          const res = await exportUsersCsv({ q, sort, tab })
           if (!res.ok) return res.reason
           const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8' })
           const url = URL.createObjectURL(blob)

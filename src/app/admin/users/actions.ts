@@ -89,10 +89,10 @@ export type ExportCsvResult =
  *        기록이 실패하면 반출도 하지 않습니다(누가 언제 무엇을 내보냈는지 없이는 안 나감).
  *        칸은 이름·이메일·역할·상태·가입일 5개뿐 — 비밀번호·토큰·정산 계좌는 넣지 않습니다.
  *        한글 깨짐 방지: 맨 앞에 UTF-8 BOM을 붙여 엑셀이 인코딩을 바로 인식하게 합니다.
- * @매개변수: input - q(검색어)·sort(정렬) — 화면의 조건 그대로
+ * @매개변수: input - q(검색어)·sort(정렬)·tab(활성/탈퇴 칸) — 화면의 조건 그대로
  * @반환값: { ok, csv, count } 또는 { ok: false, reason }
  */
-export async function exportUsersCsv(input: { q?: string; sort?: string }): Promise<ExportCsvResult> {
+export async function exportUsersCsv(input: { q?: string; sort?: string; tab?: string }): Promise<ExportCsvResult> {
   let actorId: string
   try {
     actorId = await requireAdminOrThrow()
@@ -102,12 +102,13 @@ export async function exportUsersCsv(input: { q?: string; sort?: string }): Prom
 
   const q = (input.q ?? '').trim().slice(0, 80)
   const sort = input.sort === 'name' ? 'name' as const : 'joined' as const
+  const tab = input.tab === 'withdrawn' ? 'withdrawn' as const : 'active' as const
 
   // 화면과 같은 조건 전체(페이지 무관) — 조회 로직은 query.ts 단일 출처
   let users
   let total = 0
   try {
-    ;({ users, total } = await fetchUserList({ q, sort }))
+    ;({ users, total } = await fetchUserList({ q, sort, tab }))
   } catch (err) {
     console.error('[users] CSV 조회 실패:', err instanceof Error ? err.message : String(err))
     return { ok: false, reason: '회원 목록을 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.' }
@@ -127,7 +128,7 @@ export async function exportUsersCsv(input: { q?: string; sort?: string }): Prom
       action: 'user.csv_export',
       target_type: 'user_list',
       target_id: 'csv',
-      detail: { q: q || null, sort, count: users.length },
+      detail: { q: q || null, sort, tab, count: users.length },
     })
     if (logErr) {
       console.error('[users] CSV 반출 기록 실패:', logErr.message)

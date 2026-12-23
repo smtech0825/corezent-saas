@@ -13,7 +13,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Receipt, Search, X, MessageSquare, ExternalLink } from 'lucide-react'
 import { formatMoney } from '@/lib/money'
-import type { UserSort } from './query'
+import type { UserSort, UserTab } from './query'
 import CsvExportButton from './CsvExportButton'
 import Pagination from '@/components/common/Pagination'
 import SelectField from '@/components/common/SelectField'
@@ -50,7 +50,17 @@ interface Props {
   pageSize: number
   q: string
   sort: UserSort
+  /** 지금 보는 칸 — 활성 회원 / 탈퇴 회원 */
+  tab: UserTab
+  /** 두 칸의 인원(지금 검색 조건 기준) */
+  tabCounts: Record<UserTab, number>
 }
+
+/** 목록 칸 — 활성 회원과 탈퇴 회원을 나눠 본다(2026-12-23 대표님 요청) */
+const TABS: { value: UserTab; label: string }[] = [
+  { value: 'active',    label: '회원' },
+  { value: 'withdrawn', label: '탈퇴 회원' },
+]
 
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', year: 'numeric' })
@@ -117,21 +127,24 @@ function IconBtn({
   )
 }
 
-export default function UserTable({ users, total, page, pageSize, q, sort }: Props) {
+export default function UserTable({ users, total, page, pageSize, q, sort, tab, tabCounts }: Props) {
   const router = useRouter()
   const [expandedId, setExpandedId]       = useState<string | null>(null)
 
   /**
    * @함수명: buildHref
-   * @설명: 검색어·정렬을 유지한 채 페이지만 바꾸는 주소를 만듭니다(페이지네이션·정렬 공용).
-   * @매개변수: p - 이동할 페이지 / overrideSort - 정렬 변경 시 지정
+   * @설명: 검색어·정렬·칸을 유지한 채 페이지만 바꾸는 주소를 만듭니다(페이지네이션·정렬·칸·검색어 지우기 공용).
+   * @매개변수: p - 이동할 페이지 / over - 바꿀 값(정렬·칸·검색어)
    * @반환값: /admin/users?... 주소 문자열
    */
-  function buildHref(p: number, overrideSort?: UserSort): string {
+  function buildHref(p: number, over: { sort?: UserSort; tab?: UserTab; q?: string } = {}): string {
     const params = new URLSearchParams()
-    if (q) params.set('q', q)
-    const s = overrideSort ?? sort
+    const qq = over.q ?? q
+    if (qq) params.set('q', qq)
+    const s = over.sort ?? sort
     if (s !== 'joined') params.set('sort', s)
+    const t = over.tab ?? tab
+    if (t !== 'active') params.set('tab', t)
     if (p > 1) params.set('page', String(p))
     const qs = params.toString()
     return qs ? `/admin/users?${qs}` : '/admin/users'
@@ -166,9 +179,10 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
               className="w-full bg-paper border border-rule rounded-xl pl-9 pr-8 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-mark transition-colors"
             />
             {sort !== 'joined' && <input type="hidden" name="sort" value={sort} />}
+            {tab !== 'active' && <input type="hidden" name="tab" value={tab} />}
             {q && (
               <Link
-                href={sort !== 'joined' ? `/admin/users?sort=${sort}` : '/admin/users'}
+                href={buildHref(1, { q: '' })}
                 title="검색어 지우기"
                 aria-label="검색어 지우기"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink transition-colors"
@@ -183,21 +197,39 @@ export default function UserTable({ users, total, page, pageSize, q, sort }: Pro
             size="md"
             aria-label="정렬 기준"
             value={sort}
-            onChange={(e) => router.push(buildHref(1, e.target.value === 'name' ? 'name' : 'joined'))}
+            onChange={(e) => router.push(buildHref(1, { sort: e.target.value === 'name' ? 'name' : 'joined' }))}
           >
             <option value="joined">가입일 최신순</option>
             <option value="name">이름순</option>
           </SelectField>
 
-          {/* CSV 내보내기 — 지금 화면의 검색 조건 그대로(확인 창·반출 기록) */}
-          <CsvExportButton q={q} sort={sort} total={total} />
+          {/* CSV 내보내기 — 지금 화면의 검색 조건·칸 그대로(확인 창·반출 기록) */}
+          <CsvExportButton q={q} sort={sort} tab={tab} total={total} />
+        </div>
+      </div>
+
+      {/* ── 칸 — 활성 회원 / 탈퇴 회원(회원 문의 화면과 같은 모양). 숫자는 지금 검색 조건 기준 ── */}
+      <div className="overflow-x-auto -mx-1 px-1">
+        <div className="flex gap-1 border border-rule bg-paper-raised rounded-xl p-1 w-max min-w-full sm:w-fit sm:min-w-0">
+          {TABS.map((t) => (
+            <Link
+              key={t.value}
+              href={buildHref(1, { tab: t.value })}
+              aria-current={tab === t.value ? 'page' : undefined}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                tab === t.value ? 'bg-mark/10 text-mark' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              {t.label} {tabCounts[t.value].toLocaleString('ko-KR')}명
+            </Link>
+          ))}
         </div>
       </div>
 
       {/* ── 테이블 ────────────────────────────────────────────── */}
       <div className="border border-rule bg-paper-raised rounded-card overflow-hidden">
         {users.length === 0 ? (
-          <EmptyState message={q ? '검색 결과가 없습니다.' : '사용자가 없습니다.'} />
+          <EmptyState message={q ? '검색 결과가 없습니다.' : tab === 'withdrawn' ? '탈퇴 회원이 없습니다.' : '사용자가 없습니다.'} />
         ) : (
           <div className="overflow-x-auto">
             {/* table-cards — 휴대폰 폭에서는 줄마다 카드(globals.css, 수정계획 5-12) */}
