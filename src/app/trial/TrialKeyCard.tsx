@@ -69,7 +69,7 @@ export default function TrialKeyCard({ trial, fresh, installUrl }: Props) {
       </div>
       <p className="mt-3 text-sm text-ink-soft break-keep">
         {until ? `${until}까지 쓸 수 있습니다 · ` : ''}
-        {fresh ? '가입하신 메일로도 보내 드립니다' : '체험 키는 한 번만 드립니다'}
+        {fresh ? '메일로도 보내 드립니다' : '체험 키는 한 번만 드립니다'}
       </p>
       <div className="mt-5 flex flex-col sm:flex-row gap-3 justify-center">
         <Button href={installUrl ?? '/download'} external={Boolean(installUrl)} size="lg" className="w-full sm:w-auto">

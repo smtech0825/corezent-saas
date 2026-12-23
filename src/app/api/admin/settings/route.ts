@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/require-admin'
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { parseTrialDailyCap, TRIAL_DAILY_CAP_KEY } from '@/lib/trial'
 import { logAdminActivity, diffKeyChanges, buildChangeDetail } from '@/lib/adminActivityLog'
 
 /** 값을 기록에 남기면 안 되는 설정 키(비밀값·민감값) — 바뀌었다는 사실만 남긴다.
@@ -32,6 +33,11 @@ export async function POST(request: Request) {
     )
     if (invalid) {
       return NextResponse.json({ error: 'Invalid payload: keys and values must be strings' }, { status: 400 })
+    }
+
+    const cap = body[TRIAL_DAILY_CAP_KEY]?.trim()
+    if (cap && parseTrialDailyCap(cap) === null) {
+      return NextResponse.json({ error: 'Invalid trial_daily_cap' }, { status: 400 })
     }
 
     const adminClient = createAdminClient()

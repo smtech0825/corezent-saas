@@ -69,7 +69,7 @@ function adminAlertHtml(title: string, rows: [string, string, boolean?][], foote
  *        같은 사건의 중복 전달(웹훅 동시 재전송 등)만 걸러진다.
  * @매개변수: kind - 알림 종류(스위치 키) / subject - 메일 제목 / html - 본문 / target - 기록용 식별자(예: order:xxxx)
  *           dedupeMinutes - 같은 제목 재발송 억제 창(분). 0·미지정이면 억제 없음
- * @반환값: 없음(항상 정상 종료)
+ * @반환값: 이번에 메일을 보냈으면 true(꺼짐·주소 없음·중복·실패는 false). 항상 정상 종료
  */
 export async function notifyAdmin(input: {
   kind: AdminNotifyKind
@@ -77,7 +77,7 @@ export async function notifyAdmin(input: {
   html: string
   target: string
   dedupeMinutes?: number
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const admin = createAdminClient()
 
@@ -91,7 +91,7 @@ export async function notifyAdmin(input: {
 
     // 스위치: 명시적으로 'false'일 때만 끔. 행이 없으면(설정한 적 없음) 켜짐.
     if ((map.get(settingKey) ?? '').trim() === 'false') {
-      return
+      return false
     }
 
     // 받는 주소가 비어 있으면 건너뛰되 기록에 남긴다 — 조용히 사라지면 안 된다.
@@ -105,7 +105,7 @@ export async function notifyAdmin(input: {
         target: input.target,
         error:  '수신 주소 없음 — 관리자 설정의 지원 이메일(support_email)이 비어 있습니다.',
       })
-      return
+      return false
     }
 
     // 같은 제목 재발송 억제(웹훅 실패 알림과 같은 방식) — sendEmail이 성공·실패 모두
@@ -121,15 +121,17 @@ export async function notifyAdmin(input: {
         .limit(1)
       if (recent && recent.length > 0) {
         console.log(`[admin-notify] 같은 제목 재발송 생략(${input.dedupeMinutes}분 창): ${input.target}`)
-        return
+        return false
       }
     }
 
     // 발송 — 성공·실패는 sendEmail이 notification_logs에 기록한다.
     await sendEmail({ to, subject: input.subject, html: input.html })
+    return true
   } catch (err) {
     // 알림 실패는 삼킨다 — 주문·문의 접수 등 본 흐름에 영향을 주지 않는다.
     console.error(`[admin-notify] 알림 발송 중 오류(무시, ${input.target}):`, err instanceof Error ? err.message : String(err))
+    return false
   }
 }
 
@@ -265,6 +267,41 @@ export async function notifyTrialMailSent(input: { email: string; expiresAt: str
     })
   } catch (err) {
     console.error('[admin-notify] 체험 메일 알림 조립 중 오류(무시):', err instanceof Error ? err.message : String(err))
+  }
+}
+
+/**
+ * @함수명: notifyTrialCapReached
+ * @설명: 오늘 체험 키가 상한만큼 나갔다는 알림. 하루(한국 날짜)에 한 번만 갑니다(상한을 올린 뒤 다시 닿아도 그날은 안 보낸다).
+ *        보내기 전에 front_settings.trial_cap_notified_on에 날짜를 먼저 적고, 적은 요청만 보냅니다(동시에 여러 명이 눌러도 한 통).
+ *        보내지 못하면 표시를 지워 다음 사람이 누를 때 다시 보냅니다.
+ * @매개변수: cap - 닿은 상한 / day - 발급을 요청한 한국 날짜(YYYY-MM-DD)
+ */
+export async function notifyTrialCapReached(cap: number, day: string): Promise<void> {
+  try {
+    const table = () => createAdminClient().from('front_settings')
+    const key = 'trial_cap_notified_on'
+    const { error: rowErr } = await table().upsert({ key, value: '' }, { onConflict: 'key', ignoreDuplicates: true })
+    if (rowErr) throw new Error(rowErr.message)
+    // value는 jsonb라 비교 값도 JSON 글자로 넣는다
+    const { data: mine, error } = await table().update({ value: day }).eq('key', key).neq('value', JSON.stringify(day)).select('key')
+    if (error) throw new Error(error.message)
+    if (!mine?.length) return
+
+    const today = formatDateKR(`${day}T00:00:00+09:00`)
+    const sent = await notifyAdmin({
+      kind: 'license_issue',
+      subject: `[지니워크] 오늘 무료 체험 키가 모두 나갔습니다 (${today})`,
+      html: adminAlertHtml(
+        '오늘 무료 체험 키가 모두 나갔습니다',
+        [['날짜', escapeHtml(today)], ['하루 상한', `${escapeHtml(cap)}개`, true]],
+        '지금부터 체험 화면에는 「내일 다시 와 주세요」가 보이고, 한국 시각 밤 12시가 지나면 다시 받을 수 있습니다. 상한은 관리자 → 설정 → 일반 설정에서 고칠 수 있습니다. 이 알림은 하루에 한 번만 갑니다.',
+      ),
+      target: 'trial_daily_cap',
+    })
+    if (!sent) await table().update({ value: '' }).eq('key', key).eq('value', JSON.stringify(day))
+  } catch (err) {
+    console.error('[admin-notify] 체험 상한 알림 조립 중 오류(무시):', err instanceof Error ? err.message : String(err))
   }
 }
 

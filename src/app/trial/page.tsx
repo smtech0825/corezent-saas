@@ -3,7 +3,7 @@
  * @설명: 지니워크 무료 체험 화면(2026-12-14 수정계획 2-4, 대표님 결정 「로그인한 회원에게 바로 발급 · 한 분당 평생 1회」).
  *        로그인 전: 로그인 단추와 조건 / 로그인 뒤: [체험 키 받기] / 받은 뒤: 키 상자(끝났으면 요금 보기).
  *        관리자 설정의 체험 주소가 /trial일 때만 발급한다 — 설문 주소로 되돌리면 이 화면은 안내만 보인다.
- *        체험 관문(front_settings.trial_gate)이 켜져 있으면 키 받기 전에 이메일 확인 → 설문 → 휴대폰 인증 순서를 보인다.
+ *        체험 관문(front_settings.trial_gate)이 켜져 있으면 키 받기 전에 이메일 확인 → 신청서 순서를 보인다.
  *        조건 숫자는 lib/trial.ts 상수로만 쓴다.
  */
 
@@ -20,7 +20,7 @@ import { buildPageMetadata } from '@/lib/seo'
 import { fetchDownloadInfo } from '@/lib/download-info'
 import { fetchTrialApplyUrl, TRIAL_PAGE_PATH, TRIAL_DAYS } from '@/lib/trial'
 import { findTrialFor, type TrialKey } from '@/lib/trial-issue'
-import { checkTrialGate, confirmedEmailOf, fetchApplication, isTrialGateOn, type TrialApplication } from '@/lib/trial-gate'
+import { confirmedEmailOf, fetchApplication, isTrialGateOn, type TrialApplication } from '@/lib/trial-gate'
 import { JsonLd, breadcrumbJsonLd } from '@/lib/jsonld'
 import TrialClaim from './TrialClaim'
 import TrialKeyCard from './TrialKeyCard'
@@ -67,15 +67,17 @@ export default async function TrialPage() {
   let gate: { app: TrialApplication | null; email: string | null; name: string } | null = null
   if (user) {
     try {
-      if (email) existing = await findTrialFor(user.id, email)
-      if (enabled && !existing && await isTrialGateOn(admin, user.id)) {
+      if (await isTrialGateOn(admin, user.id)) {
         const [app, { data: profile }] = await Promise.all([
           fetchApplication(admin, user.id),
           admin.from('profiles').select('name').eq('id', user.id).maybeSingle(),
         ])
         const confirmed = confirmedEmailOf(user, app)
-        if (confirmed && confirmed !== email) existing = await findTrialFor(user.id, confirmed)
+        // 확인되지 않은 가입 이메일로는 찾지 않는다(남의 주소로 가입한 사람에게 그 주소의 키가 보이지 않게)
+        existing = await findTrialFor(user.id, confirmed ?? '')
         gate = { app, email: confirmed, name: profile?.name ?? '' }
+      } else {
+        existing = await findTrialFor(user.id, email)
       }
     } catch {
       lookupFailed = true
@@ -115,12 +117,14 @@ export default async function TrialPage() {
     )
   } else if (gate && !gate.email) {
     body = <TrialEmailVerify initialEmail={gate.app?.pending_email ?? email} alreadySent={!!gate.app?.pending_email} />
-  } else if (gate?.email && !checkTrialGate(user, gate.app).ok) {
+  } else if (gate?.email) {
     const a = gate.app
     body = (
       <TrialSurvey
         email={gate.email}
         submitted={!!a?.submitted_at}
+        rules={<Rules />}
+        installUrl={installUrl}
         initial={{
           orgName: a?.org_name ?? '', orgType: a?.org_type ?? '', orgTypeOther: a?.org_type_other ?? '',
           department: a?.department ?? '', applicantName: a?.applicant_name ?? gate.name,
@@ -130,7 +134,7 @@ export default async function TrialPage() {
         }}
       />
     )
-  } else if (!gate && (!email || !user.email_confirmed_at)) {
+  } else if ((!email || !user.email_confirmed_at)) {
     body = (
       <div className={CARD}>
         <p className="text-base text-ink-soft break-keep">
@@ -139,7 +143,7 @@ export default async function TrialPage() {
       </div>
     )
   } else {
-    body = <TrialClaim rules={<Rules />} email={gate?.email ?? email} installUrl={installUrl} />
+    body = <TrialClaim rules={<Rules />} email={email} installUrl={installUrl} />
   }
 
   return (

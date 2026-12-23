@@ -1,7 +1,6 @@
 /**
  * @파일: admin/trial-applications/page.tsx
  * @설명: 무료 체험 신청 목록(trial_applications). 견적 요청 화면과 같은 펼침 목록이다.
- *        휴대폰 번호와 대조값은 보이지 않는다(인증 여부만).
  */
 
 import { requireAdminPage } from '@/lib/require-admin'
@@ -88,7 +87,6 @@ export default async function TrialApplicationsPage({ searchParams }: { searchPa
                     <p className="text-xs text-ink-faint mt-1 truncate">{orgTypeLabel(r)} · {r.email}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
-                    <StepBadge done={!!r.phone_verified_at} yes="휴대폰 인증함" no="휴대폰 인증 전" />
                     <StepBadge done={!!r.key_issued_at} yes="키 발급됨" no="키 발급 전" />
                     <span className="text-xs text-ink-faint whitespace-nowrap">{formatDateTimeKR(r.submitted_at)}</span>
                   </div>

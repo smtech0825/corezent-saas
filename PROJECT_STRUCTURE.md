@@ -574,7 +574,7 @@ submitTicket(formData) [서버 액션]
 | `front_sections` | 랜딩 섹션 visibility/순서 (hero/product/how_it_works/features/pricing/testimonials/faq/cta) |
 | `front_content` | key-value 일반 텍스트 (hero_headline1, cta_btn1_text 등) |
 | `guide_docs` | 웹 사용 설명서(/guide) 원고 — 한 판이 한 줄(manuscript=원고 .md 전체, images=그림 이름→보관함 경로·크기·지문, version=기준 판). 최근 줄이 사이트에 나오고 예전 줄은 되살리기용으로 남김. service role 전용(076). 해석은 `lib/guide-manuscript.ts`(서버·브라우저 공용), 읽기·정제는 `lib/guide-doc.ts` |
-| `trial_applications` | 무료 체험 관문 신청 기록(077) : 회원 한 사람에 한 줄(이메일 확인·설문 답·휴대폰 인증 시각·키 발급 시각). 읽기는 본인과 관리자(RLS), 쓰기는 서버만. 신청 1년 뒤 예약 작업 `purge-trial-applications`가 삭제, 탈퇴 때 즉시 삭제. 켜고 끄기는 `front_settings.trial_gate`(off/on/회원 번호, 처음 값 off). 확인 함수는 `lib/trial-gate.ts`의 `checkTrialGate`, 설문 규칙은 `lib/trial-survey.ts`, 관리자 화면은 `/admin/trial-applications` |
+| `trial_applications` | 무료 체험 관문 신청 기록(077) : 회원 한 사람에 한 줄(이메일 확인·설문 답·키 발급 시각. `phone_verified_at`은 2026-12-23부터 쓰지 않음). 읽기는 본인과 관리자(RLS), 쓰기는 서버만. 신청 1년 뒤 예약 작업 `purge-trial-applications`가 삭제, 탈퇴 때 즉시 삭제. 켜고 끄기는 `front_settings.trial_gate`(off/on/회원 번호, 처음 값 off). 확인 함수는 `lib/trial-gate.ts`의 `checkTrialGate`, 설문 규칙은 `lib/trial-survey.ts`, 관리자 화면은 `/admin/trial-applications`. 하루 발급 상한은 `front_settings.trial_daily_cap`(없으면 30) |
 | `front_features` | 기능 카드 그리드 |
 | `front_steps` | How It Works 단계 |
 | `front_interviews` | Testimonials |
@@ -807,6 +807,7 @@ npm run lint   # ESLint
 | 2026-12-07 | 계좌이체 지니워크 라이선스 자동 발급 + 0.19.3 반영 | `lib/bank-transfer-license.ts`·`lib/license-mail.ts`·`src/assets/guides/` 신규, confirm-deposit 라우트·주문 목록/상세(다시 보내기 버튼)·`insertLicense` source 타입 확장. DB: 상품 설명·홈 문구 기능 37→38가지·검사(4)·계약서 검토, 변경 이력 v0.17.0~v0.19.3(설치 링크), /manual 0.19.3판. 같은 날 판 정렬 보조키(version) |
 | 2026-12-16 | 사용 설명서 /guide로 통일·관리자 편집 | 예전 /docs·관리자 쪽 편집기·`/api/search`·manual_pages(075 DROP) 삭제, /docs→/guide 넘김. /guide 원고를 DB(`guide_docs`·guide 보관함, 076)로 옮기고 관리자 「사용 설명서」(`admin/content/guide`)에서 원고 올리기·내려받기(`/api/admin/guide/manuscript`)·장·절 고치기. `scripts/build-guide.mjs`·`guide-data.json`·`public/guide/` 삭제. 메뉴·꼬리 「사용 설명서」·메뉴 「부동산 계산기」는 로그인 뒤에만(`components/LoginOnly`) |
 | 2026-12-23 | 무료 체험 관문 Wave 2(꺼진 상태) | `/trial`에 이메일 확인(`/trial/confirm`)과 설문, 관리자 「체험 신청」 추가. `trial_applications`(077). 휴대폰 인증(Wave 3) 전에는 켜면 아무도 새 키를 받지 못함 |
+| 2026-12-23 | 무료 체험 관문 Wave 4(꺼진 상태) | 휴대폰 인증(Wave 3)은 하지 않기로 함 : 조건은 이메일 확인·신청서·체험 받은 적 없음. 네이버 가입자는 확인 메일을 거침. 하루 상한 20→30, 관리자 설정 `trial_daily_cap`, 닿으면 하루 한 번 알림. `findTrialFor`는 회원 번호로 만든 키를 메일이 달라도 돌려줌 |
 
 ---
 

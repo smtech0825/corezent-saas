@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *        상수는 클라이언트(설정 화면·체험 버튼)에서도 쓰지만, fetchTrialApplyUrl은 서버 전용
  *        (admin 클라이언트를 받는 쪽에서만) 호출한다. 키 발급은 lib/trial-issue.ts(서버 전용).
  *        ★ 체험 조건(2026-12-14 대표님 결정, 수정계획 2-4): 받은 날부터 14일 · PC 1대 ·
- *          한 분당 평생 한 번 · 하루 20개. 조건 글자는 아래 상수로만 쓴다(화면마다 숫자를 적지 말 것).
+ *          한 분당 평생 한 번 · 하루 30개(2026-12-23부터, 관리자 설정에서 고침). 조건 글자는 아래 상수로만 쓴다(화면마다 숫자를 적지 말 것).
  *        주소 규칙: 「/trial」(사이트 안 체험 화면 — 같은 창) 또는 http/https 바깥 주소(설문 — 새 창).
  *        폴백 규칙: 설정 행이 아예 없으면(만든 적 없음) 기본 주소, 행이 있는데 값을
  *        비웠으면 관리자가 끈 것으로 보고 빈 문자열(=버튼 숨김)을 돌려준다.
@@ -17,8 +17,31 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const TRIAL_PAGE_PATH = '/trial'
 /** 체험 기간(일) — 받은 날부터 이 날수 뒤 그날 밤 23:59:59(한국)까지 */
 export const TRIAL_DAYS = 14
-/** 하루(한국 날짜)에 내주는 체험 키 수 */
-export const TRIAL_DAILY_CAP = 20
+/** 하루(한국 날짜)에 내주는 체험 키 수의 기본값. 관리자 → 설정 → 일반 설정에서 바꾼다 */
+export const TRIAL_DAILY_CAP_DEFAULT = 30
+export const TRIAL_DAILY_CAP_KEY = 'trial_daily_cap'
+/** 설정에 넣을 수 있는 가장 큰 수(잘못 눌러 0이 더 붙는 것을 막는다) */
+export const TRIAL_DAILY_CAP_MAX = 500
+
+/**
+ * @함수명: parseTrialDailyCap
+ * @설명: 설정에 적힌 하루 상한을 숫자로 바꿉니다. 1~500의 정수가 아니면 null입니다.
+ */
+export function parseTrialDailyCap(raw: unknown): number | null {
+  const s = String(raw ?? '').trim()
+  const n = /^\d{1,3}$/.test(s) ? Number(s) : 0
+  return n >= 1 && n <= TRIAL_DAILY_CAP_MAX ? n : null
+}
+
+/**
+ * @함수명: fetchTrialDailyCap
+ * @설명: 하루 발급 상한을 읽습니다. 비었거나 읽지 못하면 기본값(30)을 씁니다. 서버 전용.
+ */
+export async function fetchTrialDailyCap(client: SupabaseClient): Promise<number> {
+  const { data, error } = await client.from('front_settings').select('value').eq('key', TRIAL_DAILY_CAP_KEY).maybeSingle()
+  if (error) console.error('[trial] 하루 상한 설정 조회 실패(기본값 사용):', error.message)
+  return parseTrialDailyCap(data?.value) ?? TRIAL_DAILY_CAP_DEFAULT
+}
 
 /** front_settings 키 — 관리자 → 설정 → 일반 설정에서 편집한다 */
 export const TRIAL_APPLY_URL_KEY = 'trial_apply_url'

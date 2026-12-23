@@ -14,7 +14,7 @@ import { Check, Loader2 } from 'lucide-react'
 import SelectField from '@/components/common/SelectField'
 import { Field } from '@/components/ui/Input'
 import { HOME_FEATURED_PRODUCT_DEFAULT } from '@/lib/front-defaults'
-import { TRIAL_APPLY_URL_DEFAULT } from '@/lib/trial'
+import { parseTrialDailyCap, TRIAL_APPLY_URL_DEFAULT, TRIAL_DAILY_CAP_DEFAULT, TRIAL_DAILY_CAP_MAX } from '@/lib/trial'
 import { createClient } from '@/lib/supabase/client'
 import SettingsToc from './SettingsToc'
 
@@ -28,7 +28,7 @@ const SECTION_KEYS: Record<Section, string[]> = {
   // 구글 폼(lib/trial.ts). ⚠️ 체험 기간·횟수 문구는 어디에도 적지 않는다(정해진 것 없음).
   // manual_file_url: 사용설명서 HTML 파일의 저장소 주소 — 손님은 /manual 중계로 연다
   // (lib/manual.ts). 비면 대시보드의 「사용설명서 보기」 버튼이 숨겨진다.
-  general: ['site_name', 'site_url', 'support_email', 'footer_copyright', 'home_featured_product', 'trial_apply_url', 'manual_file_url'],
+  general: ['site_name', 'site_url', 'support_email', 'footer_copyright', 'home_featured_product', 'trial_apply_url', 'trial_daily_cap', 'manual_file_url'],
   // 조달청 등록번호는 공공 구매담당자가 가장 먼저 찾는 값이라 푸터·기관 도입 페이지에 노출한다.
   // front_settings는 key-value 구조라 컬럼 추가(마이그레이션) 없이 키만 늘리면 된다.
   footer:  ['footer_info', 'procurement_item_number', 'procurement_class_number'],
@@ -230,8 +230,13 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
   }
 
   async function saveSection(section: Section) {
-    setSaving(section)
     setError(null)
+    const cap = (values.trial_daily_cap ?? '').trim()
+    if (section === 'general' && cap && parseTrialDailyCap(cap) === null) {
+      setError(`하루 체험 키 수는 1부터 ${TRIAL_DAILY_CAP_MAX}까지의 숫자로 써 주세요.`)
+      return
+    }
+    setSaving(section)
 
     const body: Settings = {}
     for (const key of SECTION_KEYS[section]) {
@@ -338,6 +343,19 @@ export default function SettingsClient({ initial }: { initial: Settings }) {
             「무료 체험 신청」 버튼이 여는 주소입니다. <strong>/trial</strong>이면 사이트 안 체험 화면이 같은 창에서 열리고
             로그인한 회원에게 체험 키를 바로 드립니다. 설문 같은 바깥 주소면 새 창으로 열고, 체험 화면의 바로 발급은 꺼집니다.
             비워 두고 저장하면 버튼이 사이트에서 숨겨집니다. 바꾸면 1분 안에 반영됩니다.
+          </p>
+        </SettingRow>
+        <SettingRow label="하루에 내주는 체험 키 수" htmlFor="admin-set-trial-daily-cap">
+          <input id="admin-set-trial-daily-cap"
+            type="text"
+            inputMode="numeric"
+            value={values.trial_daily_cap ?? ''}
+            onChange={(e) => update('trial_daily_cap', e.target.value)}
+            placeholder={String(TRIAL_DAILY_CAP_DEFAULT)}
+            className={INPUT_CLS}
+          />
+          <p className="text-xs text-ink-faint mt-1.5">
+            한국 날짜로 하루에 나가는 수입니다. 비워 두면 {TRIAL_DAILY_CAP_DEFAULT}개입니다. 이 수에 닿으면 그날 한 번 고객지원 이메일로 알려 드립니다.
           </p>
         </SettingRow>
         <SettingRow label="사용설명서 파일 (PDF 또는 HTML)" htmlFor="admin-set-manual-file-url">

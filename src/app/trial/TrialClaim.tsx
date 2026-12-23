@@ -18,11 +18,13 @@ interface Props {
   /** 키를 보낼 가입 메일(안내 문구용) */
   email: string
   installUrl: string | null
+  /** 신청서를 낸 뒤에만 : 단추 위에 보일 접수 안내와 [답 고치기] */
+  received?: React.ReactNode
 }
 
 const CARD = 'border border-rule bg-paper-raised rounded-xl p-5 sm:p-6 text-center'
 
-export default function TrialClaim({ rules, email, installUrl }: Props) {
+export default function TrialClaim({ rules, email, installUrl, received }: Props) {
   const [view, setView] = useState<ClaimView | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -50,6 +52,7 @@ export default function TrialClaim({ rules, email, installUrl }: Props) {
 
   return (
     <div className={CARD}>
+      {received}
       {rules}
       <div className="mt-5">
         <Button onClick={claim} disabled={pending} size="lg" className="w-full sm:w-auto">
@@ -61,7 +64,7 @@ export default function TrialClaim({ rules, email, installUrl }: Props) {
         <p className="mt-3 text-sm text-danger break-keep" role="alert">{view.message}</p>
       ) : (
         <p className="mt-3 text-sm text-ink-faint break-keep">
-          받은 키는 이 화면에 바로 나오고, 가입하신 메일({email})로도 보내 드립니다.
+          받은 키는 이 화면에 바로 나오고, {received ? '확인하신' : '가입하신'} 메일({email})로도 보내 드립니다.
         </p>
       )}
     </div>

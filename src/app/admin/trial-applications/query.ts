@@ -21,7 +21,6 @@ export interface TrialApplicationRow {
   hardest_task: string | null
   pc_count: string
   pc_env: string
-  phone_verified_at: string | null
   key_issued_at: string | null
 }
 
@@ -33,7 +32,7 @@ export interface TrialApplicationRow {
 export async function fetchTrialApplications(from: number, to: number): Promise<{ rows: TrialApplicationRow[]; total: number }> {
   const { data, count, error } = await createAdminClient()
     .from('trial_applications')
-    .select('user_id, submitted_at, org_name, org_type, org_type_other, department, applicant_name, email, doc_types, doc_other, hardest_task, pc_count, pc_env, phone_verified_at, key_issued_at', { count: 'exact' })
+    .select('user_id, submitted_at, org_name, org_type, org_type_other, department, applicant_name, email, doc_types, doc_other, hardest_task, pc_count, pc_env, key_issued_at', { count: 'exact' })
     .not('submitted_at', 'is', null)
     .order('submitted_at', { ascending: false })
     .range(from, to)

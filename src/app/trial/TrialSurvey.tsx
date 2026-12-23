@@ -2,7 +2,7 @@
 
 /**
  * @컴포넌트: TrialSurvey
- * @설명: 체험 신청 2단계 설문. 낸 뒤에는 접수 안내를 보이고, 체험 키를 받기 전에는 [답 고치기]로 다시 연다.
+ * @설명: 체험 신청 2단계 설문. 낸 뒤에는 접수 안내와 [체험 키 받기]를 보이고, 체험 키를 받기 전에는 [답 고치기]로 다시 연다.
  *        검사 규칙은 lib/trial-survey.ts 한 곳에 있고 서버가 다시 검사한다.
  */
 
@@ -17,6 +17,7 @@ import {
 } from '@/lib/trial-survey'
 import { saveTrialSurvey } from './gate-actions'
 import { ChoiceGroup, PrivacyNotice } from './SurveyParts'
+import TrialClaim from './TrialClaim'
 
 const CARD = 'border border-rule bg-paper-raised rounded-xl p-5 sm:p-6'
 const YES = '네'
@@ -27,7 +28,16 @@ const ORDER: (keyof SurveyInput)[] = [
   'orgName', 'orgType', 'orgTypeOther', 'department', 'applicantName', 'docTypes', 'docOther', 'hardestTask', 'pcCount', 'pcEnv', 'feedbackAgreed', 'privacyAgreed',
 ]
 
-export default function TrialSurvey({ initial, email, submitted }: { initial: SurveyInput; email: string; submitted: boolean }) {
+interface Props {
+  initial: SurveyInput
+  email: string
+  submitted: boolean
+  /** 아래 둘은 신청서를 낸 뒤 [체험 키 받기]에 넘긴다 */
+  rules: React.ReactNode
+  installUrl: string | null
+}
+
+export default function TrialSurvey({ initial, email, submitted, rules, installUrl }: Props) {
   const router = useRouter()
   const [form, setForm] = useState(initial)
   const [errors, setErrors] = useState<SurveyErrors>({})
@@ -72,11 +82,16 @@ export default function TrialSurvey({ initial, email, submitted }: { initial: Su
 
   if (!editing) {
     return (
-      <div className={`${CARD} text-center`} role="status">
-        <h2 className="text-lg font-bold text-ink">신청서를 받았습니다</h2>
-        <p className="mt-2 text-base text-ink-soft break-keep">다음 순서는 휴대폰 인증입니다. 지금 준비하고 있습니다.</p>
-        <div className="mt-4"><Button variant="outline" onClick={() => setEditing(true)}>답 고치기</Button></div>
-      </div>
+      <TrialClaim
+        rules={rules} email={email} installUrl={installUrl}
+        received={
+          <div className="mb-5" role="status">
+            <h2 className="text-lg font-bold text-ink">신청서를 받았습니다</h2>
+            <p className="mt-2 text-base text-ink-soft break-keep">이제 체험 키를 받을 수 있습니다. 키를 받은 뒤에는 답을 고칠 수 없습니다.</p>
+            <div className="mt-3"><Button variant="outline" onClick={() => setEditing(true)}>답 고치기</Button></div>
+          </div>
+        }
+      />
     )
   }
 

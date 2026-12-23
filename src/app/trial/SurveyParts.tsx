@@ -39,9 +39,9 @@ export function ChoiceGroup({ id, legend, type, options, selected, onPick, error
 export function PrivacyNotice() {
   return (
     <dl className="space-y-2 rounded-md border border-rule bg-paper p-4 text-sm leading-relaxed text-ink-soft break-keep">
-      <div><dt className="font-semibold text-ink">수집·이용 목적</dt><dd>무료 체험 신청 처리와 안내, 같은 사람이 여러 번 신청하는 것 막기, 제품 개선</dd></div>
-      <div><dt className="font-semibold text-ink">수집 항목</dt><dd>성함, 이메일, 소속 기관명, 소속 유형, 부서명, 휴대폰 번호, 설문 답</dd></div>
-      <div><dt className="font-semibold text-ink">보유·이용 기간</dt><dd>신청한 날부터 1년. 휴대폰 번호는 원래 번호를 저장하지 않고, 되돌릴 수 없는 대조값만 저장합니다.</dd></div>
+      <div><dt className="font-semibold text-ink">수집·이용 목적</dt><dd>무료 체험 신청 처리와 안내, 같은 사람이 여러 번 신청하는 것 막기</dd></div>
+      <div><dt className="font-semibold text-ink">수집 항목</dt><dd>성함, 이메일, 소속 기관명, 소속 유형, 부서명, 설문 답</dd></div>
+      <div><dt className="font-semibold text-ink">보유·이용 기간</dt><dd>신청한 날부터 1년</dd></div>
       <div><dt className="font-semibold text-ink">거부할 권리와 불이익</dt><dd>동의하지 않을 수 있습니다. 그때는 무료 체험을 신청할 수 없습니다.</dd></div>
     </dl>
   )

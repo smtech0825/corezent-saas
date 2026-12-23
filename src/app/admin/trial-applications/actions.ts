@@ -18,7 +18,7 @@ const MAX_ROWS = 1000
 
 const HEADER = [
   '신청일', '기관명', '소속 유형', '부서', '성함', '이메일', '주로 만드는 문서', '가장 오래 걸리는 업무',
-  '희망 PC 대수', 'PC 환경', '휴대폰 인증', '체험 키 발급',
+  '희망 PC 대수', 'PC 환경', '체험 키 발급',
 ]
 
 /**
@@ -49,7 +49,7 @@ export async function exportTrialApplicationsCsv(): Promise<ExportResult> {
     const lines = rows.map((r) => [
       formatDateTimeKR(r.submitted_at), r.org_name, orgTypeLabel(r), r.department, r.applicant_name, r.email,
       docTypesLabel(r), r.hardest_task ?? '', r.pc_count, r.pc_env,
-      r.phone_verified_at ? '인증함' : '안 함', r.key_issued_at ? '발급됨' : '안 됨',
+      r.key_issued_at ? '발급됨' : '안 됨',
     ].map(csvCell).join(','))
     // 맨 앞 BOM : 엑셀에서 한글이 깨지지 않게
     return { ok: true, csv: `\uFEFF${[HEADER.map(csvCell).join(','), ...lines].join('\n')}`, count: rows.length }
