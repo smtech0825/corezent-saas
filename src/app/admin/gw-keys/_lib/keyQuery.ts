@@ -6,6 +6,7 @@
  */
 
 import 'server-only'
+import { maskEmail } from '@/lib/mask'
 import type { GwClient } from './gwDb'
 import { kstMonthRange, SOON_DAYS, TEST_KEY_PREFIX, PURCHASE_SOURCES, TRIAL_SOURCES } from './keyRules'
 
@@ -27,6 +28,24 @@ export interface ListFilter { kind: string; state: string; month: string; like: 
  */
 export function toLike(q: string): string {
   return q.replace(/[,()*"]/g, ' ').replace(/[\\%_]/g, (m) => `\\${m}`).trim()
+}
+
+/**
+ * @함수명: maskTrialSearch
+ * @설명: 작업 기록에 남길 검색어가 무료 체험 키의 이메일(또는 @ 앞부분)이면 가립니다. 아니면 그대로 둡니다.
+ *        확인하지 못하면(접속·조회 실패) 가립니다. 대상 기준은 keyRules.isTrialMailKey와 같다.
+ * @매개변수: gw - 앱 DB 접속(없으면 null) / q - 검색어
+ */
+export async function maskTrialSearch(gw: GwClient | null, q: string): Promise<string> {
+  const like = toLike(q)
+  if (!like) return q
+  if (!gw) return maskEmail(q)
+  // @ 없는 검색어는 @ 앞부분에 걸릴 때만 — 「korea.kr」 같은 주소 뒷부분은 사람을 가리키지 않는다
+  const { count, error } = await gw.from('license_keys').select('id, gw_org_licenses(license_key)', { count: 'exact', head: true })
+    .is('gw_org_licenses', null).eq('source', 'tester').like('license_key', 'test-%').is('ls_order_id', null)
+    .ilike('buyer_email', q.includes('@') ? `%${like}%` : `%${like}%@%`)
+  if (error) console.error('[gw-keys] 검색어 확인 실패(가려서 기록):', error.message)
+  return error || count === null || count > 0 ? maskEmail(q) : q
 }
 
 /**

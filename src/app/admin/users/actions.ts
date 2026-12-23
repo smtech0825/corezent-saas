@@ -13,6 +13,8 @@ import { revalidatePath } from 'next/cache'
 import { logAdminActivity } from '@/lib/adminActivityLog'
 import { fetchUserList } from './query'
 import { csvCell } from '@/lib/csv'
+import { gwClient } from '@/app/admin/gw-keys/_lib/gwDb'
+import { maskTrialSearch } from '@/app/admin/gw-keys/_lib/keyQuery'
 import { WITHDRAWN_PROFILE_SCRUB, WITHDRAWN_METADATA_SCRUB } from '@/lib/withdraw-scrub'
 
 /** 역할 변경 */
@@ -132,7 +134,7 @@ export async function exportUsersCsv(input: { q?: string; sort?: string; tab?: s
       action: 'user.csv_export',
       target_type: 'user_list',
       target_id: 'csv',
-      detail: { q: q || null, sort, tab, count: users.length },
+      detail: { q: (await maskTrialSearch(gwClient(), q)) || null, sort, tab, count: users.length },
     })
     if (logErr) {
       console.error('[users] CSV 반출 기록 실패:', logErr.message)

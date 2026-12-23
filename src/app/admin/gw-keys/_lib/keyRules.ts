@@ -174,6 +174,18 @@ export function keyKind(licenseKey: string, source: string | null, isOrg: boolea
 }
 
 /**
+ * @함수명: isTrialMailKey
+ * @설명: 작업 기록에서 이메일을 가릴 무료 체험 키인지 판정합니다. 관리자가 만든 키(tester-admin)와
+ *        구매·기관 키는 아닙니다. ★ 이메일을 1년 뒤 지우는 DB 작업(license-migrations/013)의 대상과 같은 기준이다.
+ * @매개변수: key - 키 한 줄의 값 / isOrg - 기관 표에 이 키가 있는지
+ */
+export function isTrialMailKey(
+  key: { license_key: string; source: string | null; ls_order_id: string | null }, isOrg: boolean,
+): boolean {
+  return key.source === 'tester' && key.license_key.startsWith('test-') && !key.ls_order_id && !isOrg
+}
+
+/**
  * @함수명: kstMonthRange
  * @설명: 'YYYY-MM'(한국 달)의 시작·끝(다음 달 1일 0시) 시각을 ISO로 돌려줍니다. 형식이 틀리면 null.
  */

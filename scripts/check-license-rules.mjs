@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import {
   pcTier, tierPcCount, isYmd, kstEndOfDayIso, kstYmd, kstDateTime, kstToday, kstMonth, addMonthsYmd, keyState,
-  keyKind, kstMonthRange,
+  keyKind, kstMonthRange, isTrialMailKey,
 } from '../src/app/admin/gw-keys/_lib/keyRules.ts'
 import { csvCell } from '../src/lib/csv.ts'
+import { maskEmail } from '../src/lib/mask.ts'
 
 // PC 수 ↔ tier — 앱 DB 제약(^[0-9]{1,4}pc$) 안쪽만
 assert.equal(pcTier('30'), '30pc')
@@ -33,6 +34,20 @@ assert.equal(kstYmd(null), '')
 const kstEarly = new Date('2026-12-31T15:30:00.000Z') // 한국 2027-01-01 00:30
 assert.equal(kstToday(kstEarly), '2027-01-01')
 assert.equal(kstMonth(kstEarly), '2027-01')
+
+// 작업 기록의 이메일 — 체험 키만 가린다
+assert.equal(maskEmail('abcd@korea.kr'), 'ab***@korea.kr')
+assert.equal(maskEmail('ab@korea.kr'), '***@korea.kr')
+assert.equal(maskEmail('abcd'), 'ab***')
+assert.equal(maskEmail(''), '')
+const mailKey = (license_key, source, ls_order_id = null, org = false) => isTrialMailKey({ license_key, source, ls_order_id }, org)
+assert.equal(mailKey('test-abcd1234', 'tester'), true)
+assert.equal(mailKey('test-abcd1234', 'tester-admin'), false)
+assert.equal(mailKey('test-abcd1234', 'tester', 'order1'), false)
+assert.equal(mailKey('test-abcd1234', 'tester', null, true), false)
+assert.equal(mailKey('GW-AAAA-BBBB', 'manual'), false)
+assert.equal(mailKey('GW-AAAA-BBBB', 'lemon_squeezy', 'order1'), false)
+assert.equal(mailKey('GW-AAAA-BBBB', 'bank_transfer'), false)
 
 // 키 구분 — 시험 키가 기관보다 먼저, 무료 체험 키(test-)는 시험 키가 아니다
 assert.equal(keyKind('GW-TEST-ABCD', 'manual', true), 'test')

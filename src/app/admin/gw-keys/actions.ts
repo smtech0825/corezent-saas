@@ -13,11 +13,11 @@
 
 import { guardAdmin, dbFailure, type AdminActionResult } from '@/app/admin/_lib/adminActionResult'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { maskSecret } from '@/lib/mask'
+import { maskEmail, maskSecret } from '@/lib/mask'
 import { gwClient, logLicenseAction, parseRowId, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow } from './_lib/gwDb'
 import { loadKeyContext, termsLockOf } from './_lib/keyContext'
 import {
-  pcTier, tierPcCount, kstEndOfDayIso, kstYmd, parseEmail, PLAN_VALUES,
+  pcTier, tierPcCount, kstEndOfDayIso, kstYmd, parseEmail, isTrialMailKey, PLAN_VALUES,
 } from './_lib/keyRules'
 
 /** 실패 결과 한 줄 만들기 */
@@ -160,6 +160,10 @@ export async function updateKey(id: number, patch: KeyPatch): Promise<AdminActio
     }
   }
 
+  // 체험 키의 이메일은 가려서 적는다(DB에는 위에서 원래 값으로 저장했다)
+  if (log.buyer_email && isTrialMailKey(row, ctx.orgName !== null)) {
+    log.buyer_email = { from: row.buyer_email && maskEmail(row.buyer_email), to: email && maskEmail(email) }
+  }
   await logLicenseAction('license.app_update', maskSecret(row.license_key, 8), {
     changes: log, site_linked: ctx.site !== null, ...(warnings.length ? { warnings } : {}),
   })

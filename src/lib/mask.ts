@@ -17,6 +17,19 @@ export function maskSecret(value: string, visible = 4): string {
 }
 
 /**
+ * @함수명: maskEmail
+ * @설명: 이메일의 앞 2자와 @ 뒤만 남기고 가립니다(abcd@korea.kr → ab***@korea.kr).
+ *        @ 앞이 2자 이하면 앞부분을 모두 가립니다. @가 없는 글(검색어 일부)은 앞 2자만 남깁니다.
+ * @매개변수: value - 이메일 또는 이메일의 일부
+ */
+export function maskEmail(value: string): string {
+  if (!value) return value
+  const at = value.lastIndexOf('@')
+  const local = at < 0 ? value : value.slice(0, at)
+  return `${local.length > 2 ? local.slice(0, 2) : ''}***${at < 0 ? '' : value.slice(at)}`
+}
+
+/**
  * @함수명: maskSecretsInText
  * @설명: 오류 메시지 "문자열"에 섞여 나오는 값을 maskSecret으로 가립니다.
  *        maskPgUniqueViolation은 에러 객체(code 23505)용이라, 이미 문자열로 바뀐

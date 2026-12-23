@@ -813,6 +813,7 @@ npm run lint   # ESLint
 | 2026-12-23 | 개인정보처리방침 개정 공지·체험 키 이메일 삭제 대상 넓힘 | `PRIVACY_NOTICE_ON` = 2026-12-23, 시행 2027-01-22. 예전 Google 신청서는 2027-06-30까지 보관한 뒤 파기. `purge_gate_trial_emails()`(012)가 관문 이전의 체험 키(source `tester`)까지 발급 1년 뒤 이메일을 비운다. 관리자가 기간을 늘린 키는 늘린 기간이 끝난 날부터 1년. 방침 2장과 함께 고칠 것 |
 | 2026-12-23 | 네이버 자동 연결 막음 | 네이버 브리지(`api/auth/naver/userinfo`)가 본체 DB 함수 `naver_link_state`(079, 읽기 전용, 서버만)로 확인한 뒤, 기존 회원과 이메일이 같으면 연결하지 않고 로그인 화면에서 안내한다. 이미 연결된 회원과 새 가입은 그대로. 규칙은 `lib/naver-link.ts`, 안내는 `lib/auth-callback-error.ts`(`email_taken`). ★ Supabase 네이버 설정의 「이메일 없이도 허용」을 켜지 말 것. 079를 지우면 네이버 로그인이 모두 멈춘다 |
 | 2026-12-23 | 체험 키 이메일 기준 하나로 | 라이선스 DB 013 : 관문 전 키와 관문 키 모두 발급 1년, 기간을 늘린 키는 늘린 기간이 끝난 날부터 1년, 기한을 없앤 키는 중지한 날(`license_keys.stopped_at`, 매일 04:50 작업이 적음)부터 1년. PC 수와 결제 주기는 기준과 무관. 글은 `lib/trial.ts`의 `TRIAL_EMAIL_KEEP` 하나를 방침 2장과 신청서 동의가 함께 쓴다 |
+| 2026-12-23 | 작업 기록의 체험 키 이메일 가리기 | `admin_activity_log`에 새로 쌓이는 기록에서 무료 체험 키(013과 같은 기준, `keyRules.isTrialMailKey`)의 이메일만 `ab***@korea.kr`로 적는다(`mask.maskEmail`). 키 수정 기록과 키 목록·회원 CSV 기록의 검색어(`keyQuery.maskTrialSearch`, 확인 실패면 가림). 유료·기관·tester-admin과 이미 쌓인 기록은 그대로 |
 
 ---
 

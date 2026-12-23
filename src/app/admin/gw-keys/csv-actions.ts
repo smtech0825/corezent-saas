@@ -12,7 +12,7 @@ import { requireAdminOrThrow } from '@/lib/require-admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { csvCell } from '@/lib/csv'
 import { gwClient, GW_ENV_MISSING, KEY_COLUMNS, type KeyRow } from './_lib/gwDb'
-import { filteredKeys, parseKeyFilter, TEST_LIKE } from './_lib/keyQuery'
+import { filteredKeys, maskTrialSearch, parseKeyFilter, TEST_LIKE } from './_lib/keyQuery'
 import { keyState, keyKind, kstYmd, tierPcCount, KEY_STATE_VIEW, KEY_KIND_LABEL } from './_lib/keyRules'
 import { orgFilters, parseOrgFilter } from '@/app/admin/gw-orgs/_lib/orgQuery'
 import { ORG_STATUS_VIEW } from '@/app/admin/gw-orgs/_lib/orgRow'
@@ -78,7 +78,7 @@ export async function exportKeysCsv(input: { kind?: string; state?: string; mont
     return { ok: false, reason: `키가 ${(count ?? 0).toLocaleString('ko-KR')}개라 한 번에 내보낼 수 없습니다(한 번에 ${CAP.toLocaleString('ko-KR')}개까지). 조건으로 범위를 좁혀 주세요.` }
   }
 
-  if (!(await logExport(actorId, 'license.csv_export', 'license_list', { kind: kind || null, state: state || null, month: month || null, q: qForLog(q), test: showTest, count: rows.length }))) {
+  if (!(await logExport(actorId, 'license.csv_export', 'license_list', { kind: kind || null, state: state || null, month: month || null, q: qForLog(await maskTrialSearch(gw, q)), test: showTest, count: rows.length }))) {
     return LOG_FAILED
   }
 
