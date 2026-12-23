@@ -16,7 +16,7 @@ import {
   validateSurvey, type SurveyErrors, type SurveyInput,
 } from '@/lib/trial-survey'
 import { saveTrialSurvey } from './gate-actions'
-import { ChoiceGroup, PrivacyNotice } from './SurveyParts'
+import { ChoiceGroup, Consent } from './SurveyParts'
 import TrialClaim from './TrialClaim'
 
 const CARD = 'border border-rule bg-paper-raised rounded-xl p-5 sm:p-6'
@@ -102,7 +102,7 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
     <form onSubmit={submit} noValidate className={`${CARD} space-y-6`}>
       <div>
         <h2 className="text-lg font-bold text-ink">체험 신청서</h2>
-        <p className="mt-1 text-sm text-ink-soft"><span className="text-seal">*</span> 표시는 꼭 써 주세요.</p>
+        <p className="mt-1 text-sm text-ink-soft"><span className="text-seal">*</span> 표시는 꼭 써 주세요. (선택) 문항의 답은 12번에 동의하셔야 저장됩니다.</p>
       </div>
 
       <Field label="1. 소속 기관명" htmlFor="ts-orgName" required error={errors.orgName}>
@@ -117,7 +117,7 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
         )}
       </ChoiceGroup>
 
-      <Field label="3. 부서명" htmlFor="ts-department" required error={errors.department}>
+      <Field label="3. 부서명 (선택)" htmlFor="ts-department" error={errors.department}>
         <Input id="ts-department" maxLength={100} placeholder="예: 기획예산과, 총무과" value={form.department} onChange={(e) => set('department', e.target.value)} />
       </Field>
 
@@ -130,12 +130,12 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
       </Field>
 
       <ChoiceGroup
-        id="ts-docTypes" legend="6. 주로 만드는 문서 (여러 개 고를 수 있습니다)" type="checkbox" options={DOC_TYPES} selected={form.docTypes}
+        id="ts-docTypes" legend="6. 주로 만드는 문서 (여러 개 고를 수 있습니다)" type="checkbox" optional options={DOC_TYPES} selected={form.docTypes}
         onPick={(o) => set('docTypes', form.docTypes.includes(o) ? form.docTypes.filter((d) => d !== o) : [...form.docTypes, o])}
         error={errors.docTypes}
       >
         {form.docTypes.includes(OTHER) && (
-          <Field label="문서 직접 입력" htmlFor="ts-docOther" required error={errors.docOther} className="mt-3 flex flex-col gap-1.5">
+          <Field label="문서 직접 입력 (선택)" htmlFor="ts-docOther" error={errors.docOther} className="mt-3 flex flex-col gap-1.5">
             <Input id="ts-docOther" maxLength={100} value={form.docOther} onChange={(e) => set('docOther', e.target.value)} />
           </Field>
         )}
@@ -145,7 +145,7 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
         <Textarea id="ts-hardestTask" maxLength={1000} value={form.hardestTask} onChange={(e) => set('hardestTask', e.target.value)} />
       </Field>
 
-      <ChoiceGroup id="ts-pcCount" legend="8. 사용 희망 PC 대수" type="radio" options={PC_COUNTS} selected={[form.pcCount]} onPick={(o) => set('pcCount', o)} error={errors.pcCount} />
+      <ChoiceGroup id="ts-pcCount" legend="8. 사용 희망 PC 대수" type="radio" optional options={PC_COUNTS} selected={[form.pcCount]} onPick={(o) => set('pcCount', o)} error={errors.pcCount} />
 
       <ChoiceGroup id="ts-pcEnv" legend="9. 사용하실 PC 환경" type="radio" options={PC_ENVS} selected={[form.pcEnv]} onPick={(o) => set('pcEnv', o)} error={macError} />
 
@@ -156,15 +156,15 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
         <a href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-pen underline underline-offset-4">사용 피드백 남기러 가기</a>
       </ChoiceGroup>
 
-      <div className="space-y-2">
-        <p className="text-sm font-semibold text-ink">11. 개인정보 수집·이용 동의<span className="ml-1 text-seal">*</span></p>
-        <PrivacyNotice />
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink">
-          <input id="ts-privacyAgreed" type="checkbox" checked={form.privacyAgreed} onChange={(e) => set('privacyAgreed', e.target.checked)} className="size-4 shrink-0 accent-pen" />
-          개인정보 수집·이용에 동의합니다.
-        </label>
-        {errors.privacyAgreed && <p role="alert" className="text-xs font-medium text-seal">{errors.privacyAgreed}</p>}
-      </div>
+      <Consent
+        id="ts-privacyAgreed" kind="required" legend="11. 필수 개인정보 수집·이용 동의" label="필수 개인정보 수집·이용에 동의합니다."
+        checked={form.privacyAgreed} onChange={(v) => set('privacyAgreed', v)} error={errors.privacyAgreed}
+      />
+
+      <Consent
+        id="ts-optionalAgreed" kind="optional" legend="12. 선택 개인정보 수집·이용 동의 (선택)" label="선택 개인정보 수집·이용에 동의합니다."
+        checked={form.optionalAgreed} onChange={(v) => set('optionalAgreed', v)}
+      />
 
       <div>
         <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">

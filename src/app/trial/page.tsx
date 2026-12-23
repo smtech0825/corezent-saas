@@ -131,6 +131,7 @@ export default async function TrialPage() {
           docTypes: a?.doc_types ?? [], docOther: a?.doc_other ?? '', hardestTask: a?.hardest_task ?? '',
           pcCount: a?.pc_count ?? '', pcEnv: a?.pc_env ?? '',
           feedbackAgreed: a?.submitted_at ? true : null, privacyAgreed: !!a?.submitted_at,
+          optionalAgreed: !!a?.optional_agreed_at,
         }}
       />
     )

@@ -25,6 +25,7 @@ export interface TrialApplication {
   verified_email: string | null
   email_verified_at: string | null
   submitted_at: string | null
+  optional_agreed_at: string | null
   org_name: string | null
   org_type: string | null
   org_type_other: string | null
@@ -38,7 +39,7 @@ export interface TrialApplication {
 }
 
 const APPLICATION_COLUMNS =
-  'user_id, pending_email, email_token_hash, email_sent_at, email_sent_count, verified_email, email_verified_at, submitted_at, org_name, org_type, org_type_other, department, applicant_name, doc_types, doc_other, hardest_task, pc_count, pc_env'
+  'user_id, pending_email, email_token_hash, email_sent_at, email_sent_count, verified_email, email_verified_at, submitted_at, optional_agreed_at, org_name, org_type, org_type_other, department, applicant_name, doc_types, doc_other, hardest_task, pc_count, pc_env'
 
 /**
  * @함수명: isTrialGateOn

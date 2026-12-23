@@ -13,13 +13,14 @@ export interface TrialApplicationRow {
   org_name: string
   org_type: string
   org_type_other: string | null
-  department: string
+  /** 여기부터 null인 칸은 선택 문항이다(선택 동의를 하지 않았거나 답하지 않음) */
+  department: string | null
   applicant_name: string
   email: string
-  doc_types: string[]
+  doc_types: string[] | null
   doc_other: string | null
   hardest_task: string | null
-  pc_count: string
+  pc_count: string | null
   pc_env: string
   key_issued_at: string | null
 }
@@ -44,4 +45,4 @@ export async function fetchTrialApplications(from: number, to: number): Promise<
 export const orgTypeLabel = (r: TrialApplicationRow): string => (r.org_type_other ? `${r.org_type} (${r.org_type_other})` : r.org_type)
 
 /** 「기타」의 직접 입력을 붙인 문서 목록 */
-export const docTypesLabel = (r: TrialApplicationRow): string => `${r.doc_types.join(', ')}${r.doc_other ? ` (${r.doc_other})` : ''}`
+export const docTypesLabel = (r: TrialApplicationRow): string => `${(r.doc_types ?? []).join(', ')}${r.doc_other ? ` (${r.doc_other})` : ''}`

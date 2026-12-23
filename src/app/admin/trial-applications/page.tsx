@@ -83,7 +83,7 @@ export default async function TrialApplicationsPage({ searchParams }: { searchPa
               <summary className="px-5 py-4 cursor-pointer hover:bg-paper-shade transition-colors list-none">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-ink truncate">{r.org_name}<span className="text-ink-faint font-normal"> · {r.department} · {r.applicant_name}</span></p>
+                    <p className="text-sm font-medium text-ink truncate">{r.org_name}<span className="text-ink-faint font-normal">{r.department ? ` · ${r.department}` : ''} · {r.applicant_name}</span></p>
                     <p className="text-xs text-ink-faint mt-1 truncate">{orgTypeLabel(r)} · {r.email}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
@@ -93,9 +93,9 @@ export default async function TrialApplicationsPage({ searchParams }: { searchPa
                 </div>
               </summary>
               <div className="px-5 pb-5 pt-1 space-y-1.5">
-                <DetailRow label="주로 만드는 문서" value={docTypesLabel(r)} />
+                <DetailRow label="주로 만드는 문서" value={docTypesLabel(r) || '답 없음'} />
                 <DetailRow label="오래 걸리는 업무" value={r.hardest_task ?? '답 없음'} />
-                <DetailRow label="희망 PC 대수" value={r.pc_count} />
+                <DetailRow label="희망 PC 대수" value={r.pc_count ?? '답 없음'} />
                 <DetailRow label="PC 환경" value={r.pc_env} />
                 <DetailRow label="피드백 조건" value="동의함" />
               </div>

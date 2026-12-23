@@ -47,8 +47,8 @@ export async function exportTrialApplicationsCsv(): Promise<ExportResult> {
     }
 
     const lines = rows.map((r) => [
-      formatDateTimeKR(r.submitted_at), r.org_name, orgTypeLabel(r), r.department, r.applicant_name, r.email,
-      docTypesLabel(r), r.hardest_task ?? '', r.pc_count, r.pc_env,
+      formatDateTimeKR(r.submitted_at), r.org_name, orgTypeLabel(r), r.department ?? '', r.applicant_name, r.email,
+      docTypesLabel(r), r.hardest_task ?? '', r.pc_count ?? '', r.pc_env,
       r.key_issued_at ? '발급됨' : '안 됨',
     ].map(csvCell).join(','))
     // 맨 앞 BOM : 엑셀에서 한글이 깨지지 않게

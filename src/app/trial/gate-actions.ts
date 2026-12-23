@@ -124,6 +124,7 @@ export async function confirmTrialEmail(token: string): Promise<GateActionResult
 /**
  * @함수명: saveTrialSurvey
  * @설명: 설문을 저장합니다. 회원 한 사람에 한 줄이고, 체험 키를 받기 전에는 고칠 수 있습니다.
+ *        선택 동의가 없으면 선택 문항 칸은 비웁니다(전에 동의하고 낸 답도 함께 지워집니다).
  *        처음 낸 시각(submitted_at)은 고쳐도 그대로 둡니다(보유 기간 1년의 기준).
  */
 export async function saveTrialSurvey(raw: unknown): Promise<GateActionResult> {
@@ -142,10 +143,10 @@ export async function saveTrialSurvey(raw: unknown): Promise<GateActionResult> {
     const { error } = await admin.from('trial_applications').upsert({
       user_id: user.id, email,
       org_name: value.orgName, org_type: value.orgType, org_type_other: value.orgTypeOther || null,
-      department: value.department, applicant_name: value.applicantName,
-      doc_types: value.docTypes, doc_other: value.docOther || null, hardest_task: value.hardestTask || null,
-      pc_count: value.pcCount, pc_env: value.pcEnv, feedback_agreed: true,
-      privacy_agreed_at: now, submitted_at: app?.submitted_at ?? now, updated_at: now,
+      department: value.department || null, applicant_name: value.applicantName,
+      doc_types: value.docTypes.length > 0 ? value.docTypes : null, doc_other: value.docOther || null, hardest_task: value.hardestTask || null,
+      pc_count: value.pcCount || null, pc_env: value.pcEnv, feedback_agreed: true,
+      privacy_agreed_at: now, optional_agreed_at: value.optionalAgreed ? now : null, submitted_at: app?.submitted_at ?? now, updated_at: now,
     }, { onConflict: 'user_id' })
     if (error) throw new Error(error.message)
     return { ok: true }

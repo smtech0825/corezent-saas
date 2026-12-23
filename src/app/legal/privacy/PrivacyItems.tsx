@@ -1,17 +1,31 @@
 /**
  * @파일: app/legal/privacy/PrivacyItems.tsx
  * @설명: 개인정보 처리방침의 1장(받는 항목과 목적)·4장(처리 위탁과 국외 이전) 본문.
- *        page.tsx가 300줄을 넘지 않도록 나눈 것 — 내용은 한 문서다(2026-12-16 시행본).
+ *        PrivacyDoc.tsx가 300줄을 넘지 않도록 나눈 것 — 내용은 한 문서다(2026-12-16 시행본과 다음 개정본).
  */
 
 import type { ReactNode } from 'react'
+import type { PrivacyRevision } from '@/lib/privacy-revision'
 import { LabelBox, Bullets, P, B } from '../_components/legal-ui'
 
 /** 묶음 하나 — 제목 + 글머리 목록 */
 type ItemGroup = { label: string; items: ReactNode[] }
 
-/** 1장 — 상황별로 받는 항목과 목적 */
-const COLLECTED: ItemGroup[] = [
+/** 1장의 무료 체험 신청 — 2026-12-16 시행본 */
+const TRIAL_BEFORE: ReactNode[] = [
+  <><B>무료 체험 신청</B> — Google 설문지로 받으며, 받는 항목은 신청서에 표시됩니다.</>,
+]
+
+/** 1장의 무료 체험 신청 — 개정본. 신청서(app/trial/SurveyParts.tsx)의 동의 문구와 같아야 한다 */
+const trialRevised = (effectiveLabel: string): ReactNode[] => [
+  <><B>무료 체험 신청(필수)</B> : 성함, 이메일, 소속 기관명, 소속 유형, PC 환경, 피드백 조건 동의 여부. 목적: 무료 체험 신청 처리와 안내, 체험 대상(공공기관 종사자) 확인, 같은 사람이 여러 번 신청하는 것 막기</>,
+  <><B>무료 체험 신청(선택)</B> : 부서명, 주로 만드는 문서, 시간이 오래 걸리는 업무, 희망 PC 대수. 목적: 제품 개선과 사용 안내. 선택 동의를 하지 않아도 신청할 수 있으며, 그때는 이 항목을 저장하지 않습니다.</>,
+  <><B>무료 체험 신청 때 함께 기록</B> : 이메일 확인 일시, 신청 일시, 동의 일시, 체험 키 발급 일시. 목적: 신청 처리와 동의 확인</>,
+  <><B>예전 무료 체험 신청서</B> : {effectiveLabel} 전에 Google 설문지로 받은 신청서는 지우지 않고 보관합니다. 항목은 성함, 이메일, 소속 기관명, 소속 유형, 부서명과 설문 답입니다. 신청하신 분은 support@corezent.com 으로 열람이나 삭제를 요청하실 수 있습니다.</>,
+]
+
+/** 1장 — 상황별로 받는 항목과 목적(trial = 무료 체험 신청 항목) */
+const collected = (trial: ReactNode[]): ItemGroup[] => [
   {
     label: '회원 가입과 로그인',
     items: [
@@ -45,7 +59,7 @@ const COLLECTED: ItemGroup[] = [
       <><B>회원 본인 AI 키로 쓰는 AI 기능</B> — 작성 요청 내용과 AI 키는 회원 PC에서 AI 회사로 바로 전송되며, 회사 서버를 거치지 않습니다. 이 처리는 회원과 AI 회사 사이의 계약과 정책을 따릅니다.</>,
       <><B>기관 AI 크레딧(회사를 통해 크레딧을 구입한 기관)</B> — 회사의 AI 계정(Anthropic)으로 호출됩니다. 작성 요청 내용은 회원 PC에서 AI 회사로 바로 전송되며, 회사 서버를 거치지 않습니다. 회사는 PC별 AI 사용액만 받습니다. 목적: 크레딧 차감과 계약 관리</>,
       <><B>무료 체험 키의 AI 기능</B> — 작성 요청 내용은 회사의 중계 서버(대한민국 서울)를 거쳐 AI 회사(Anthropic)로 전달됩니다. 회사는 요청 내용을 저장하지 않고, 체험 키별 사용량(모델, 사용 토큰 수, 금액, 일시)만 기록합니다. 목적: 체험 한도 관리</>,
-      <><B>무료 체험 신청</B> — Google 설문지로 받으며, 받는 항목은 신청서에 표시됩니다.</>,
+      ...trial,
     ],
   },
   {
@@ -63,7 +77,7 @@ const COLLECTED: ItemGroup[] = [
 ]
 
 /** 4장 — 맡기는 업체 */
-const PROCESSORS: ItemGroup[] = [
+const processors = (revised: boolean): ItemGroup[] => [
   {
     label: 'Lemon Squeezy, LLC (미국)',
     items: ['맡기는 업무: 신용카드 결제, 구독, 영수증 발행, 라이선스 키 안내 메일', '이전 항목: 이메일, 이름, 국가, 결제 정보'],
@@ -72,7 +86,7 @@ const PROCESSORS: ItemGroup[] = [
     label: 'Supabase, Inc. (미국 회사)',
     items: [
       '맡기는 업무: 회원 인증과 데이터 보관',
-      '보관 위치: 회원·주문·문의 정보는 싱가포르 서버, 지니워크 라이선스와 체험 사용량은 대한민국 서울 서버, 지니스톡 라이선스는 일본 도쿄 서버',
+      `보관 위치: 회원·주문·문의${revised ? '·무료 체험 신청' : ''} 정보는 싱가포르 서버, 지니워크 라이선스와 체험 사용량은 대한민국 서울 서버, 지니스톡 라이선스는 일본 도쿄 서버`,
       '이전 항목: 1장의 항목',
     ],
   },
@@ -83,8 +97,8 @@ const PROCESSORS: ItemGroup[] = [
   {
     label: 'Google LLC (미국)',
     items: [
-      '맡기는 업무: 메일 발송(Gmail), 방문 통계(Google Analytics), 무료 체험 신청서(Google 설문지), 지니포스트 라이선스 기록(Google 스프레드시트)',
-      '이전 항목: 이메일, 메일 내용과 첨부, 방문 기록·쿠키, 체험 신청 내용, 지니포스트 라이선스 키와 PC 고유번호',
+      `맡기는 업무: 메일 발송(Gmail), 방문 통계(Google Analytics), ${revised ? '무료 체험 사용 피드백과 예전 무료 체험 신청서 보관(Google 설문지)' : '무료 체험 신청서(Google 설문지)'}, 지니포스트 라이선스 기록(Google 스프레드시트)`,
+      `이전 항목: 이메일, 메일 내용과 첨부, 방문 기록·쿠키, ${revised ? '체험 사용 피드백 내용, 예전 체험 신청 내용' : '체험 신청 내용'}, 지니포스트 라이선스 키와 PC 고유번호`,
     ],
   },
   {
@@ -100,10 +114,10 @@ const PROCESSORS: ItemGroup[] = [
  * @컴포넌트: CollectedItems
  * @설명: 1장 — 상황별 받는 항목과 목적을 묶음별 상자로 그립니다.
  */
-export function CollectedItems() {
+export function CollectedItems({ revision }: { revision?: PrivacyRevision }) {
   return (
     <>
-      {COLLECTED.map((g) => (
+      {collected(revision ? trialRevised(revision.effectiveLabel) : TRIAL_BEFORE).map((g) => (
         <LabelBox key={g.label} label={g.label}>
           <Bullets items={g.items} />
         </LabelBox>
@@ -116,14 +130,14 @@ export function CollectedItems() {
  * @컴포넌트: Processors
  * @설명: 4장 — 처리 위탁 업체·보관 위치·이전 항목과 국외 이전 거부 방법을 그립니다.
  */
-export function Processors() {
+export function Processors({ revised }: { revised: boolean }) {
   return (
     <>
       <P>
         회사는 서비스 운영을 위해 다음 업체에 업무를 맡기며, 일부는 국외에서 처리됩니다. 정보는 서비스를 이용하는 시점에 암호화된
         통신(TLS)으로 전송됩니다. 업체는 위탁 계약이 끝나면 정보를 파기하며, 그 밖의 보유 기간은 각 업체의 정책을 따릅니다.
       </P>
-      {PROCESSORS.map((g) => (
+      {processors(revised).map((g) => (
         <LabelBox key={g.label} label={g.label}>
           <Bullets items={g.items} />
         </LabelBox>

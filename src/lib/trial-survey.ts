@@ -1,6 +1,7 @@
 /**
  * @파일: lib/trial-survey.ts
  * @설명: 무료 체험 설문의 선택지와 검사 규칙. 화면과 서버가 같은 규칙을 쓴다(서버가 다시 검사한다).
+ *        선택 문항(부서명 · 주로 만드는 문서 · 오래 걸리는 업무 · 희망 PC 대수)은 선택 동의를 했을 때만 남긴다.
  *        순수 상수·함수만 둔다. 검사: node scripts/check-trial-survey.mjs
  */
 
@@ -40,6 +41,8 @@ export interface SurveyInput {
   pcEnv: string
   feedbackAgreed: boolean | null
   privacyAgreed: boolean
+  /** 선택 동의(제품 개선과 사용 안내). 하지 않아도 신청할 수 있다 */
+  optionalAgreed: boolean
 }
 
 export type SurveyErrors = Partial<Record<keyof SurveyInput, string>>
@@ -50,48 +53,54 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 /**
  * @함수명: validateSurvey
  * @설명: 설문 답을 정리하고 검사합니다. 브라우저가 보낸 값을 믿지 않으므로 모르는 선택지는 거절합니다.
+ *        선택 동의가 없으면 선택 문항의 답을 여기서 비웁니다(서버도 이 함수를 거치므로 저장되지 않습니다).
  * @매개변수: raw - 화면 또는 요청에서 온 값
  * @반환값: 정리한 답과 칸별 오류(오류가 없으면 빈 객체)
  */
 export function validateSurvey(raw: unknown): { value: SurveyInput; errors: SurveyErrors } {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const picked: unknown[] = Array.isArray(r.docTypes) ? r.docTypes : []
+  const optionalAgreed = r.optionalAgreed === true
+  const picked: unknown[] = optionalAgreed && Array.isArray(r.docTypes) ? r.docTypes : []
+  const optional = (v: unknown): string => (optionalAgreed ? text(v) : '')
   const value: SurveyInput = {
     orgName: text(r.orgName),
     orgType: text(r.orgType),
     orgTypeOther: text(r.orgTypeOther),
-    department: text(r.department),
+    department: optional(r.department),
     applicantName: text(r.applicantName),
     docTypes: DOC_TYPES.filter((d) => picked.includes(d)),
-    docOther: text(r.docOther),
-    hardestTask: text(r.hardestTask),
-    pcCount: text(r.pcCount),
+    docOther: optional(r.docOther),
+    hardestTask: optional(r.hardestTask),
+    pcCount: optional(r.pcCount),
     pcEnv: text(r.pcEnv),
     feedbackAgreed: typeof r.feedbackAgreed === 'boolean' ? r.feedbackAgreed : null,
     privacyAgreed: r.privacyAgreed === true,
+    optionalAgreed,
   }
   // 고르지 않은 「기타」의 직접 입력은 버린다
   if (value.orgType !== OTHER) value.orgTypeOther = ''
   if (!value.docTypes.includes(OTHER)) value.docOther = ''
 
   const errors: SurveyErrors = {}
-  const need = (key: 'orgName' | 'department' | 'applicantName' | 'orgTypeOther' | 'docOther', empty: string) => {
+  const short = (key: 'orgName' | 'department' | 'applicantName' | 'orgTypeOther' | 'docOther') => {
+    if (value[key].length > 100) errors[key] = '100자까지 쓸 수 있습니다.'
+  }
+  const need = (key: 'orgName' | 'applicantName' | 'orgTypeOther', empty: string) => {
     if (!value[key]) errors[key] = empty
-    else if (value[key].length > 100) errors[key] = '100자까지 쓸 수 있습니다.'
+    else short(key)
   }
   need('orgName', '소속 기관명을 써 주세요.')
   if (!(ORG_TYPES as readonly string[]).includes(value.orgType)) errors.orgType = '소속 유형을 골라 주세요.'
   if (value.orgType === OTHER) need('orgTypeOther', '소속 유형을 직접 써 주세요.')
-  need('department', '부서명을 써 주세요.')
+  short('department')
   need('applicantName', '성함을 써 주세요.')
-  if (value.docTypes.length === 0) errors.docTypes = '주로 만드는 문서를 하나 이상 골라 주세요.'
-  if (value.docTypes.includes(OTHER)) need('docOther', '주로 만드는 문서를 직접 써 주세요.')
+  short('docOther')
   if (value.hardestTask.length > 1000) errors.hardestTask = '1,000자까지 쓸 수 있습니다.'
-  if (!(PC_COUNTS as readonly string[]).includes(value.pcCount)) errors.pcCount = '사용 희망 PC 대수를 골라 주세요.'
+  if (value.pcCount && !(PC_COUNTS as readonly string[]).includes(value.pcCount)) errors.pcCount = '사용 희망 PC 대수를 골라 주세요.'
   if (!(PC_ENVS as readonly string[]).includes(value.pcEnv)) errors.pcEnv = '사용하실 PC 환경을 골라 주세요.'
   else if (value.pcEnv === PC_ENV_MAC) errors.pcEnv = MAC_MESSAGE
   if (value.feedbackAgreed === null) errors.feedbackAgreed = '네 또는 아니오를 골라 주세요.'
   else if (!value.feedbackAgreed) errors.feedbackAgreed = NO_FEEDBACK_MESSAGE
-  if (!value.privacyAgreed) errors.privacyAgreed = '개인정보 수집·이용에 동의해 주세요.'
+  if (!value.privacyAgreed) errors.privacyAgreed = '필수 개인정보 수집·이용에 동의해 주세요.'
   return { value, errors }
 }
