@@ -102,7 +102,7 @@ export async function findTrialFor(userId: string, email: string): Promise<Trial
  * @함수명: claimTrial
  * @설명: 체험 키를 한 번만 만들어 줍니다. 이미 받았으면 그 키를, 오늘 수량이 다 나갔으면 sold_out을 돌려줍니다.
  * @매개변수: userId - 회원 번호 / email - 확인된 메일(소문자) / dailyCap - 하루 상한 /
- *        viaGate - 관문을 거쳤는지. 거친 키만 발급 1년 뒤 이메일을 지운다(라이선스 DB 011의 예약 작업)
+ *        viaGate - 관문을 거쳤는지. 체험 키의 이메일은 1년 뒤 지운다(라이선스 DB 012의 예약 작업)
  */
 export async function claimTrial(userId: string, email: string, dailyCap: number, viaGate: boolean): Promise<ClaimResult> {
   try {
