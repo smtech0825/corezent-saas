@@ -7,12 +7,15 @@
  *        이 브리지가 Supabase의 Bearer 토큰을 네이버로 그대로 전달하고, 네이버의
  *        중첩 응답을 표준 클레임으로 평탄화해 반환한다.
  *        → Supabase Custom OAuth Provider의 UserInfo URL을 이 경로로 설정한다.
+ *        기존 회원과 이메일이 같으면 자동으로 연결되지 않게 여기서 막는다(규칙: lib/naver-link.ts).
  *
  * 보안: 유효한 네이버 access token(Authorization: Bearer)이 없으면 네이버가 401을 주므로
  *       토큰 없는 호출은 아무 정보도 반환하지 않는다(별도 시크릿 불필요, server-to-server 호출).
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { decideNaver } from '@/lib/naver-link'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,10 +66,21 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'naver_invalid_response' }, { status: 502 })
   }
 
+  // 이미 연결된 회원과 새로 가입하는 사람만 통과시킨다. 조회에 실패하면 연결될 수 있으므로 통과시키지 않는다.
+  const sub = String(r.id)
+  const { data: state, error } = await createAdminClient()
+    .rpc('naver_link_state', { p_sub: sub, p_email: r.email ?? '' })
+    .abortSignal(AbortSignal.timeout(4000))
+  if (error) console.error('[naver/userinfo] 회원 조회 실패:', error.code || error.name || '(코드 없음)')
+  const decision = decideNaver(state, !!error, !!r.email)
+  if (decision === 'retry') return NextResponse.json({ error: 'naver_link_check_failed' }, { status: 503 })
+  // 이미 가입된 이메일: 이메일을 빼고 답하면 Supabase가 로그인을 멈추고, 로그인 화면이 그 사정을 안내한다
+  if (decision === 'taken') return NextResponse.json({ sub })
+
   // 표준 클레임으로 평탄화. undefined 필드는 JSON 직렬화 시 자동 제외됨.
-  // email_verified=true: 네이버 계정 이메일은 검증된 값이므로 동일 이메일 자동 연결이 동작하도록 표시.
+  // email_verified=true: 새로 가입하는 사람이 확인 메일 없이 바로 들어오게 한다. 같은 이메일의 회원이 있는 경우는 위에서 막았다.
   return NextResponse.json({
-    sub: String(r.id),
+    sub,
     email: r.email ?? undefined,
     email_verified: r.email ? true : undefined,
     name: r.name ?? r.nickname ?? undefined,

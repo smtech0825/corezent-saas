@@ -19,6 +19,8 @@ import {
   classifyProviderError,
   readProviderErrorCode,
   readProviderErrorDescription,
+  refineReason,
+  rememberProvider,
   type AuthCallbackReason,
 } from '@/lib/auth-callback-error'
 import { isWrongPassword, isRateLimited } from '@/lib/auth-error'
@@ -84,7 +86,7 @@ export default function LoginForm() {
 
     // 서버가 정한 종류를 기본으로 쓰되, # 뒤에 만료 표시가 실려 왔으면 그쪽을 따른다.
     // 서버는 # 뒤를 볼 수 없어 일반 안내로 떨어지기 때문이다.
-    setError(authCallbackMessage(reasonFromHash() ?? code))
+    setError(authCallbackMessage(refineReason(reasonFromHash() ?? code)))
 
     // 이동 경로(redirect)는 남기고 오류 표시만 지운다 — 새로고침·링크 공유 시 남지 않게.
     // # 뒤 영문 표시도 함께 사라진다.
@@ -173,6 +175,7 @@ export default function LoginForm() {
   async function handleOAuth(provider: 'google' | 'github' | 'kakao' | 'naver') {
     setOauthLoading(provider)
     setError('')
+    rememberProvider(provider)
 
     // 네이버는 Supabase Custom OAuth Provider 식별자(custom:naver)로 위임
     const oauthProvider = provider === 'naver' ? 'custom:naver' : provider

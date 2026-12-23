@@ -15,6 +15,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { isRateLimited } from '@/lib/auth-error'
 import { normalizeKoreanPhone, formatPhoneForDisplay } from '@/lib/phone'
+import { rememberProvider } from '@/lib/auth-callback-error'
 import AuthSocialButton from '../_components/AuthSocialButton'
 import { EVENT, trackEvent } from '@/lib/analytics-events'
 import { SIGNUP_TRACKED_KEY } from '@/lib/signup-tracking'
@@ -133,6 +134,7 @@ export default function RegisterForm() {
     }
     setOauthLoading(provider)
     setError('')
+    rememberProvider(provider)
 
     // 네이버는 Supabase Custom OAuth Provider 식별자(custom:naver)로 위임
     const oauthProvider = provider === 'naver' ? 'custom:naver' : provider

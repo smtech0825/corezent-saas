@@ -7,7 +7,7 @@
  */
 
 /** 인증 콜백 실패 종류 — 서버가 정하고 화면이 문구를 고른다 */
-export type AuthCallbackReason = 'oauth' | 'verify' | 'missing'
+export type AuthCallbackReason = 'oauth' | 'verify' | 'missing' | 'email_taken'
 
 /**
  * @함수명: readProviderErrorCode
@@ -95,6 +95,37 @@ export function isExpiredLinkDescription(description: string | null | undefined)
 }
 
 /**
+ * @함수명: isEmailTakenDescription
+ * @설명: 네이버 브리지가 「이미 가입된 이메일」이라 이메일을 빼고 답했을 때 오는 글인지 봅니다(lib/naver-link.ts).
+ *        다른 소셜에서 이메일을 받지 못해도 같은 글이 오므로, 로그인 화면이 누른 버튼을 보고 한 번 더 거른다.
+ * @매개변수: description - 주소에 실려 온 오류 설명(없을 수 있음)
+ */
+export function isEmailTakenDescription(description: string | null | undefined): boolean {
+  return /getting user email from external provider/i.test(description ?? '')
+}
+
+/** 누른 소셜 버튼을 이 탭에 잠깐 적어 두는 자리(sessionStorage 키) — 값은 버튼 이름 하나 */
+const PROVIDER_KEY = 'cz_oauth_provider'
+
+/** 누른 소셜 버튼을 적어 둔다. 저장이 막힌 브라우저면 그냥 지나간다 */
+export function rememberProvider(provider: string): void {
+  try { sessionStorage.setItem(PROVIDER_KEY, provider) } catch { /* 안내 문구를 고르는 데만 쓴다 */ }
+}
+
+/**
+ * @함수명: refineReason
+ * @설명: 「이미 가입된 이메일」은 네이버에서만 생긴다. 다른 버튼을 누른 것이 분명하면 일반 안내로 바꿉니다.
+ *        적어 둔 것이 없으면(네이버 앱을 거쳐 다른 창으로 돌아온 경우) 그대로 둔다.
+ * @매개변수: reason - 판정된 실패 종류
+ */
+export function refineReason(reason: string): string {
+  if (reason !== 'email_taken') return reason
+  let used: string | null = null
+  try { used = sessionStorage.getItem(PROVIDER_KEY) } catch { /* 위와 같다 */ }
+  return used && used !== 'naver' ? 'missing' : reason
+}
+
+/**
  * @함수명: classifyProviderError
  * @설명: 제공자가 준 오류 코드(와 설명)를 실패 종류로 바꿉니다. 판정 순서까지 여기 한 곳에
  *        둡니다 — 서버와 화면이 각자 if 순서를 들고 있으면 같은 코드에 다른 결론을 냅니다.
@@ -106,7 +137,7 @@ export function isExpiredLinkDescription(description: string | null | undefined)
  * @매개변수: errorCode - 주소에 실려 온 오류 코드(없을 수 있음)
  *            errorDescription - 주소에 실려 온 오류 설명(없을 수 있음)
  * @반환값: 만료 링크면 'verify', 손님이 소셜 로그인을 취소했으면 'oauth',
- *          판단할 수 없으면 null(부르는 쪽이 기본값을 정한다)
+ *          네이버의 이미 가입된 이메일이면 'email_taken', 판단할 수 없으면 null(부르는 쪽이 기본값을 정한다)
  */
 export function classifyProviderError(
   errorCode: string | null | undefined,
@@ -114,6 +145,7 @@ export function classifyProviderError(
 ): AuthCallbackReason | null {
   if (isExpiredLinkCode(errorCode)) return 'verify'
   if (isExpiredLinkDescription(errorDescription)) return 'verify'
+  if (isEmailTakenDescription(errorDescription)) return 'email_taken'
   if (isUserCancelledOAuth(errorCode)) return 'oauth'
   return null
 }
@@ -131,6 +163,9 @@ export function authCallbackMessage(reason: string): string {
   }
   if (reason === 'verify') {
     return '이메일 인증을 마치지 못했습니다. 링크가 만료되었을 수 있으니 인증 메일을 다시 받아 주세요.'
+  }
+  if (reason === 'email_taken') {
+    return '이미 가입된 이메일입니다. 원래 쓰던 방법으로 로그인해 주세요.'
   }
   return '로그인 처리를 마치지 못했습니다. 다시 시도해 주세요.'
 }

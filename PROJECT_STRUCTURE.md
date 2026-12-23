@@ -811,6 +811,7 @@ npm run lint   # ESLint
 | 2026-12-23 | 체험 신청서 동의 나누기·방침 개정 준비 | 부서명·주로 만드는 문서·희망 PC 대수를 선택 문항으로. 동의를 필수와 선택으로 나누고, 선택 동의가 없으면 선택 문항의 답을 저장하지 않음(`lib/trial-survey.ts`, `trial_applications.optional_agreed_at` 078). 개인정보처리방침 본문을 `legal/privacy/PrivacyDoc.tsx`로 옮기고 개정본을 넣어 둠. 공지일은 `lib/privacy-revision.ts`의 `PRIVACY_NOTICE_ON`(지금 null = 공지 전, 관리자만 `/legal/privacy/revised` 미리보기). 시행일(30일 뒤)에 저절로 바뀜 |
 | 2026-12-23 | 체험 키 이메일 1년 뒤 지우기·상한 세는 대상 | 라이선스 DB `license_keys.trial_issuer`(011) : 비어 있음 = 사이트 발급 아님(유료·기관·관리자·예전 키), `site`, `gate`. 하루 상한은 이 칸이 채워진 키만 센다. `purge_gate_trial_emails()`가 매일 04:50(KST) `gate` 키의 `buyer_email`을 발급 1년 뒤 비운다. ★ 예전 키에 이 칸을 채우지 말 것 |
 | 2026-12-23 | 개인정보처리방침 개정 공지·체험 키 이메일 삭제 대상 넓힘 | `PRIVACY_NOTICE_ON` = 2026-12-23, 시행 2027-01-22. 예전 Google 신청서는 2027-06-30까지 보관한 뒤 파기. `purge_gate_trial_emails()`(012)가 관문 이전의 체험 키(source `tester`)까지 발급 1년 뒤 이메일을 비운다. 관리자가 기간을 늘린 키는 늘린 기간이 끝난 날부터 1년. 방침 2장과 함께 고칠 것 |
+| 2026-12-23 | 네이버 자동 연결 막음 | 네이버 브리지(`api/auth/naver/userinfo`)가 본체 DB 함수 `naver_link_state`(079, 읽기 전용, 서버만)로 확인한 뒤, 기존 회원과 이메일이 같으면 연결하지 않고 로그인 화면에서 안내한다. 이미 연결된 회원과 새 가입은 그대로. 규칙은 `lib/naver-link.ts`, 안내는 `lib/auth-callback-error.ts`(`email_taken`). ★ Supabase 네이버 설정의 「이메일 없이도 허용」을 켜지 말 것. 079를 지우면 네이버 로그인이 모두 멈춘다 |
 
 ---
 
