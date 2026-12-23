@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import type { PrivacyRevision } from '@/lib/privacy-revision'
+import { TRIAL_EMAIL_KEEP } from '@/lib/trial'
 import { LegalChrome, LegalSection, P, Bullets, LegalTable, Note, B } from '../_components/legal-ui'
 import { CollectedItems, Processors } from './PrivacyItems'
 
@@ -54,8 +55,8 @@ export default async function PrivacyDoc({ revision, updated, top }: { revision?
           <B>개정 안내</B> : 이 방침은 {revision.effectiveLabel}부터 적용되며, 그 전날까지는{' '}
           <Link href={revision.inEffect ? '/legal/privacy/2026-12-16' : '/legal/privacy'} className="text-pen hover:underline">종전 방침(2026년 12월 16일 시행)</Link>이
           적용됩니다. 주요 변경: 무료 체험 신청을 Google 설문지 대신 웹사이트에서 받으며, 받는 항목(필수와 선택), 목적, 보유 기간을
-          적었습니다. 예전에 Google 설문지로 받은 신청서는 시범 운영이 끝나는 2027년 6월 30일까지 보관한 뒤 파기하고, 신청해서 받은 무료 체험
-          키의 이메일은 1년 뒤 지운다는 것도 적었습니다.
+          적었습니다. 예전에 Google 설문지로 받은 신청서는 시범 운영이 끝나는 2027년 6월 30일까지 보관한 뒤 파기한다는 것과, 무료 체험 키의
+          이메일을 보관하는 기간도 적었습니다.
         </Note>
       ) : (
         <Note>
@@ -83,8 +84,8 @@ export default async function PrivacyDoc({ revision, updated, top }: { revision?
             ['무료 체험 AI 사용량 기록', '체험이 끝난 뒤 1년', '체험 한도 관리'],
             ...(revision ? [
               ['무료 체험 신청 기록(웹사이트 신청서)', '신청한 날부터 1년(탈퇴하면 바로 삭제)', '신청자의 동의'],
-              // 라이선스 DB 함수 purge_gate_trial_emails(license-migrations/012)와 같아야 한다
-              ['무료 체험 키의 이메일(웹사이트 신청과 시범 운영)', '키를 발급한 날부터 1년. 웹사이트 신청서를 받기 전에 나간 키 가운데 회사가 기간을 늘려 드린 키는 늘린 기간이 끝난 날부터 1년. 탈퇴해도 이 기간 동안 남습니다.', '같은 사람이 여러 번 신청하는 것 막기'],
+              // 라이선스 DB 함수 purge_gate_trial_emails(license-migrations/013)와 같아야 한다
+              ['무료 체험 키의 이메일(웹사이트 신청과 시범 운영)', TRIAL_EMAIL_KEEP, '같은 사람이 여러 번 신청하는 것 막기'],
               ['예전에 Google 설문지로 받은 무료 체험 신청서', '시범 운영이 끝나는 2027년 6월 30일까지 보관한 뒤 파기(본인이 요청하면 그 전에도 삭제)', '신청자의 동의'],
             ] : []),
             ['문의하기 스팸 방지용 IP', '1일', '부정 이용 방지'],

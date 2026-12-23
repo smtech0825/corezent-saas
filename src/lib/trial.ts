@@ -17,6 +17,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const TRIAL_PAGE_PATH = '/trial'
 /** 체험 기간(일) — 받은 날부터 이 날수 뒤 그날 밤 23:59:59(한국)까지 */
 export const TRIAL_DAYS = 14
+/** 체험 키 이메일의 보관 기간. 방침 2장과 신청서 동의가 이 글을 함께 쓴다. 실제로 지우는 기준은 라이선스 DB 함수(license-migrations/013) */
+export const TRIAL_EMAIL_KEEP =
+  '키를 발급한 날부터 1년. 회사가 기간을 늘려 드린 키는 늘린 기간이 끝난 날부터 1년, 사용 기한을 없애 드린 키는 이용이 끝난 날부터 1년. 탈퇴해도 이 기간 동안 남습니다.'
 /** 하루(한국 날짜)에 내주는 체험 키 수의 기본값. 관리자 → 설정 → 일반 설정에서 바꾼다 */
 export const TRIAL_DAILY_CAP_DEFAULT = 30
 export const TRIAL_DAILY_CAP_KEY = 'trial_daily_cap'

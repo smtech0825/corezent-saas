@@ -4,6 +4,7 @@
  */
 
 import type { ReactNode } from 'react'
+import { TRIAL_EMAIL_KEEP } from '@/lib/trial'
 
 interface ChoiceProps {
   id: string
@@ -42,7 +43,7 @@ const NOTICES = {
   required: [
     ['수집·이용 목적', '무료 체험 신청 처리와 안내, 체험 대상(공공기관 종사자) 확인, 같은 사람이 여러 번 신청하는 것 막기'],
     ['수집 항목', '성함, 이메일, 소속 기관명, 소속 유형, PC 환경, 피드백 조건 동의 여부'],
-    ['보유·이용 기간', '신청한 날부터 1년. 체험 키의 이메일은 키를 발급한 날부터 1년'],
+    ['보유·이용 기간', `신청한 날부터 1년(탈퇴하면 바로 삭제). 체험 키의 이메일은 ${TRIAL_EMAIL_KEEP}`],
     ['거부할 권리와 불이익', '동의하지 않을 수 있습니다. 그때는 무료 체험을 신청할 수 없습니다.'],
   ],
   optional: [
