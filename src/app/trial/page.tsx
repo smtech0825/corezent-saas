@@ -3,6 +3,7 @@
  * @설명: 지니워크 무료 체험 화면(2026-12-14 수정계획 2-4, 대표님 결정 「로그인한 회원에게 바로 발급 · 한 분당 평생 1회」).
  *        로그인 전: 로그인 단추와 조건 / 로그인 뒤: [체험 키 받기] / 받은 뒤: 키 상자(끝났으면 요금 보기).
  *        관리자 설정의 체험 주소가 /trial일 때만 발급한다 — 설문 주소로 되돌리면 이 화면은 안내만 보인다.
+ *        체험 관문(front_settings.trial_gate)이 켜져 있으면 키 받기 전에 이메일 확인 → 설문 → 휴대폰 인증 순서를 보인다.
  *        조건 숫자는 lib/trial.ts 상수로만 쓴다.
  */
 
@@ -19,9 +20,12 @@ import { buildPageMetadata } from '@/lib/seo'
 import { fetchDownloadInfo } from '@/lib/download-info'
 import { fetchTrialApplyUrl, TRIAL_PAGE_PATH, TRIAL_DAYS } from '@/lib/trial'
 import { findTrialFor, type TrialKey } from '@/lib/trial-issue'
+import { checkTrialGate, confirmedEmailOf, fetchApplication, isTrialGateOn, type TrialApplication } from '@/lib/trial-gate'
 import { JsonLd, breadcrumbJsonLd } from '@/lib/jsonld'
 import TrialClaim from './TrialClaim'
 import TrialKeyCard from './TrialKeyCard'
+import TrialEmailVerify from './TrialEmailVerify'
+import TrialSurvey from './TrialSurvey'
 
 // 로그인·받은 키에 따라 화면이 달라지므로 요청마다 그린다(캐시하면 남의 키가 섞인다)
 export const dynamic = 'force-dynamic'
@@ -47,9 +51,10 @@ function Rules() {
 
 export default async function TrialPage() {
   const supabase = await createClient()
+  const admin = createAdminClient()
   const [{ data: { user } }, trialUrl, { release }] = await Promise.all([
     supabase.auth.getUser(),
-    fetchTrialApplyUrl(createAdminClient()),
+    fetchTrialApplyUrl(admin),
     fetchDownloadInfo(),
   ])
   const enabled = trialUrl === TRIAL_PAGE_PATH
@@ -58,9 +63,20 @@ export default async function TrialPage() {
   // 이미 받은 체험 키 — 조회가 실패하면 「없음」으로 보지 않고 안내만 한다(새로 만들게 두지 않는다)
   let existing: TrialKey | null = null
   let lookupFailed = false
-  if (user && email) {
+  // 관문이 켜져 있을 때만 채운다
+  let gate: { app: TrialApplication | null; email: string | null; name: string } | null = null
+  if (user) {
     try {
-      existing = await findTrialFor(user.id, email)
+      if (email) existing = await findTrialFor(user.id, email)
+      if (enabled && !existing && await isTrialGateOn(admin, user.id)) {
+        const [app, { data: profile }] = await Promise.all([
+          fetchApplication(admin, user.id),
+          admin.from('profiles').select('name').eq('id', user.id).maybeSingle(),
+        ])
+        const confirmed = confirmedEmailOf(user, app)
+        if (confirmed && confirmed !== email) existing = await findTrialFor(user.id, confirmed)
+        gate = { app, email: confirmed, name: profile?.name ?? '' }
+      }
     } catch {
       lookupFailed = true
     }
@@ -97,7 +113,24 @@ export default async function TrialPage() {
         <p className="text-base text-ink-soft break-keep">체험 키를 확인하지 못했습니다. 잠시 뒤 이 화면을 새로 고쳐 주세요.</p>
       </div>
     )
-  } else if (!email || !user.email_confirmed_at) {
+  } else if (gate && !gate.email) {
+    body = <TrialEmailVerify initialEmail={gate.app?.pending_email ?? email} alreadySent={!!gate.app?.pending_email} />
+  } else if (gate?.email && !checkTrialGate(user, gate.app).ok) {
+    const a = gate.app
+    body = (
+      <TrialSurvey
+        email={gate.email}
+        submitted={!!a?.submitted_at}
+        initial={{
+          orgName: a?.org_name ?? '', orgType: a?.org_type ?? '', orgTypeOther: a?.org_type_other ?? '',
+          department: a?.department ?? '', applicantName: a?.applicant_name ?? gate.name,
+          docTypes: a?.doc_types ?? [], docOther: a?.doc_other ?? '', hardestTask: a?.hardest_task ?? '',
+          pcCount: a?.pc_count ?? '', pcEnv: a?.pc_env ?? '',
+          feedbackAgreed: a?.submitted_at ? true : null, privacyAgreed: !!a?.submitted_at,
+        }}
+      />
+    )
+  } else if (!gate && (!email || !user.email_confirmed_at)) {
     body = (
       <div className={CARD}>
         <p className="text-base text-ink-soft break-keep">
@@ -106,7 +139,7 @@ export default async function TrialPage() {
       </div>
     )
   } else {
-    body = <TrialClaim rules={<Rules />} email={email} installUrl={installUrl} />
+    body = <TrialClaim rules={<Rules />} email={gate?.email ?? email} installUrl={installUrl} />
   }
 
   return (

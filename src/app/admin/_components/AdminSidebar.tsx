@@ -40,6 +40,7 @@ import {
   History,
   Landmark,
   BookOpen,
+  ClipboardList,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { NAV_ICON_SIZE, NAV_ICON_STROKE } from '@/components/common/nav-icon'
@@ -69,6 +70,7 @@ const salesNav: NavItem[] = [
 
 const customerNav: NavItem[] = [
   { label: '회원',        href: '/admin/users',     icon: Users },
+  { label: '체험 신청',   href: '/admin/trial-applications', icon: ClipboardList },
   { label: '회원 문의',   href: '/admin/support',   icon: MessageSquare },
   { label: '비회원 문의', href: '/admin/inquiries', icon: Inbox },
 ]

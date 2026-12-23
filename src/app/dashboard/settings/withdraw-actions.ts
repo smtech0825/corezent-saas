@@ -59,6 +59,10 @@ export async function withdrawSelf(): Promise<WithdrawResult> {
   })
   if (banErr) return { ok: false, reason: 'error' }
 
+  // 체험 신청서(기관·부서·성함·설문 답)도 지운다. 실패해도 탈퇴는 끝난 상태이고, 남은 기록은 1년 뒤 자동으로 지워진다
+  const { error: trialErr } = await admin.from('trial_applications').delete().eq('user_id', user.id)
+  if (trialErr) console.error('[withdraw] 체험 신청 기록 삭제 실패:', trialErr.message)
+
   // 4) 현재 세션 쿠키 정리
   await supabase.auth.signOut()
 

@@ -66,6 +66,10 @@ export async function withdrawUser(userId: string): Promise<{ error?: string }> 
     return { error: '회원 상태는 바뀌었지만 로그인 차단에 실패했습니다. 목록을 확인한 뒤 다시 시도해 주세요.' }
   }
 
+  // 체험 신청서도 지운다(셀프 탈퇴와 같다). 실패해도 탈퇴는 끝난 상태이고, 남은 기록은 1년 뒤 자동으로 지워진다
+  const { error: trialErr } = await adminClient.from('trial_applications').delete().eq('user_id', userId)
+  if (trialErr) console.error('[users] 체험 신청 기록 삭제 실패:', trialErr.message)
+
   await logAdminActivity({
     adminUserId: actorId,
     action: 'user.withdraw',

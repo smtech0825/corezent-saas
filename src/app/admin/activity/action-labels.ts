@@ -48,6 +48,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.role_change':            '회원 역할 변경',
   'user.withdraw':               '회원 탈퇴 처리',
   'user.csv_export':             '회원 CSV 내려받기',
+  'trial_application.csv_export': '체험 신청 CSV 내려받기',
   'product.create':              '제품 생성',
   'product.update':              '제품 수정',
   'product.delete':              '제품 삭제',

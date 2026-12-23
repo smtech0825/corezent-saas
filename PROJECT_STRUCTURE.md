@@ -574,6 +574,7 @@ submitTicket(formData) [서버 액션]
 | `front_sections` | 랜딩 섹션 visibility/순서 (hero/product/how_it_works/features/pricing/testimonials/faq/cta) |
 | `front_content` | key-value 일반 텍스트 (hero_headline1, cta_btn1_text 등) |
 | `guide_docs` | 웹 사용 설명서(/guide) 원고 — 한 판이 한 줄(manuscript=원고 .md 전체, images=그림 이름→보관함 경로·크기·지문, version=기준 판). 최근 줄이 사이트에 나오고 예전 줄은 되살리기용으로 남김. service role 전용(076). 해석은 `lib/guide-manuscript.ts`(서버·브라우저 공용), 읽기·정제는 `lib/guide-doc.ts` |
+| `trial_applications` | 무료 체험 관문 신청 기록(077) : 회원 한 사람에 한 줄(이메일 확인·설문 답·휴대폰 인증 시각·키 발급 시각). 읽기는 본인과 관리자(RLS), 쓰기는 서버만. 신청 1년 뒤 예약 작업 `purge-trial-applications`가 삭제, 탈퇴 때 즉시 삭제. 켜고 끄기는 `front_settings.trial_gate`(off/on/회원 번호, 처음 값 off). 확인 함수는 `lib/trial-gate.ts`의 `checkTrialGate`, 설문 규칙은 `lib/trial-survey.ts`, 관리자 화면은 `/admin/trial-applications` |
 | `front_features` | 기능 카드 그리드 |
 | `front_steps` | How It Works 단계 |
 | `front_interviews` | Testimonials |
@@ -805,6 +806,7 @@ npm run lint   # ESLint
 | 2026-08-14 | 문의 첨부 공용화·사용자 목록 CSV·문의 유형 — 비회원 문의 첨부 UI를 공용 부품(`AttachmentField`+중립 모듈 `lib/attachment.ts`)로 추출해 대시보드 `TicketForm`(문의 유형·첨부 포함, 서버 액션 결과값으로 실패 표시)과 공유, 관리자 사용자 목록을 서버 페이지네이션(`query.ts` 단일 출처)으로 전환하고 CSV 내보내기(`CsvExportButton`, `admin_activity_log` 반출 기록 선행) 추가, 관리자 문의 목록·상세에 유형 표시·첨부 서명 URL 제공, `support_tickets.category`(6종 CHECK)·`support_replies` 첨부 3칸 + 비공개 storage 버킷 `support-attachments`(062, 대표님 적용 대기) 추가, `next.config.ts`에 `serverActions.bodySizeLimit '6mb'` 설정 | 신규 7 · 수정 7 · 마이그레이션 1(062, 적용 대기) |
 | 2026-12-07 | 계좌이체 지니워크 라이선스 자동 발급 + 0.19.3 반영 | `lib/bank-transfer-license.ts`·`lib/license-mail.ts`·`src/assets/guides/` 신규, confirm-deposit 라우트·주문 목록/상세(다시 보내기 버튼)·`insertLicense` source 타입 확장. DB: 상품 설명·홈 문구 기능 37→38가지·검사(4)·계약서 검토, 변경 이력 v0.17.0~v0.19.3(설치 링크), /manual 0.19.3판. 같은 날 판 정렬 보조키(version) |
 | 2026-12-16 | 사용 설명서 /guide로 통일·관리자 편집 | 예전 /docs·관리자 쪽 편집기·`/api/search`·manual_pages(075 DROP) 삭제, /docs→/guide 넘김. /guide 원고를 DB(`guide_docs`·guide 보관함, 076)로 옮기고 관리자 「사용 설명서」(`admin/content/guide`)에서 원고 올리기·내려받기(`/api/admin/guide/manuscript`)·장·절 고치기. `scripts/build-guide.mjs`·`guide-data.json`·`public/guide/` 삭제. 메뉴·꼬리 「사용 설명서」·메뉴 「부동산 계산기」는 로그인 뒤에만(`components/LoginOnly`) |
+| 2026-12-23 | 무료 체험 관문 Wave 2(꺼진 상태) | `/trial`에 이메일 확인(`/trial/confirm`)과 설문, 관리자 「체험 신청」 추가. `trial_applications`(077). 휴대폰 인증(Wave 3) 전에는 켜면 아무도 새 키를 받지 못함 |
 
 ---
 
