@@ -101,9 +101,10 @@ export async function findTrialFor(userId: string, email: string): Promise<Trial
 /**
  * @함수명: claimTrial
  * @설명: 체험 키를 한 번만 만들어 줍니다. 이미 받았으면 그 키를, 오늘 수량이 다 나갔으면 sold_out을 돌려줍니다.
- * @매개변수: userId - 회원 번호 / email - 확인된 메일(소문자) / dailyCap - 하루 상한
+ * @매개변수: userId - 회원 번호 / email - 확인된 메일(소문자) / dailyCap - 하루 상한 /
+ *        viaGate - 관문을 거쳤는지. 거친 키만 발급 1년 뒤 이메일을 지운다(라이선스 DB 011의 예약 작업)
  */
-export async function claimTrial(userId: string, email: string, dailyCap: number): Promise<ClaimResult> {
+export async function claimTrial(userId: string, email: string, dailyCap: number, viaGate: boolean): Promise<ClaimResult> {
   try {
     const existing = await findTrialFor(userId, email)
     if (existing) return { status: 'already', trial: existing }
@@ -111,17 +112,18 @@ export async function claimTrial(userId: string, email: string, dailyCap: number
     const gw = licenseClientFor('geniework')
     const key = trialKeyFor(userId)
 
-    // 하루 수량(한국 날짜) — 체험 출처 키 전부를 센다
+    // 하루 수량(한국 날짜) : 사이트가 발급한 체험 키만 센다. 관리자가 직접 만든 체험 키는 trial_issuer가 비어 있어 빠진다
     // ponytail: 세기와 넣기 사이에 동시에 들어온 요청은 하루 수량을 한두 개 넘길 수 있다(키당 AI 비용 상한이 따로 있음).
     const { count, error: cErr } = await gw
       .from('license_keys').select('license_key', { count: 'exact', head: true })
-      .in('source', [...TRIAL_SOURCES]).gte('issued_at', `${kstToday()}T00:00:00+09:00`)
+      .not('trial_issuer', 'is', null).gte('issued_at', `${kstToday()}T00:00:00+09:00`)
     if (cErr) throw new Error(`오늘 발급 수 확인 실패: ${cErr.message}`)
     if ((count ?? 0) >= dailyCap) return { status: 'sold_out' }
 
     const row = {
       license_key: key, tier: '1pc', product: 'geniework', source: SITE_TRIAL_SOURCE,
       buyer_email: email, expires_at: trialExpiresAt(), is_active: true, plan: null,
+      trial_issuer: viaGate ? 'gate' : 'site',
     }
     const { error } = await gw.from('license_keys').insert(row)
     if (error) {

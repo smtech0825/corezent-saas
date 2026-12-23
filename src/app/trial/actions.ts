@@ -69,7 +69,7 @@ export async function claimTrialKey(): Promise<ClaimView> {
 
   const cap = await fetchTrialDailyCap(admin)
   const day = kstToday()
-  const res = await claimTrial(user.id, email, cap)
+  const res = await claimTrial(user.id, email, cap, gateOn)
   if (res.status === 'issued') {
     const { key, expiresAt } = res.trial
     if (gateOn) {
