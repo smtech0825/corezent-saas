@@ -9,7 +9,7 @@
  */
 
 /** 공지한 날(한국 날짜 'YYYY-MM-DD'). 공지 전에는 null */
-export const PRIVACY_NOTICE_ON: string | null = null
+export const PRIVACY_NOTICE_ON: string | null = '2026-12-23'
 
 /** 방침 12장 : 중요한 변경은 30일 전에 공지 */
 const NOTICE_DAYS = 30
