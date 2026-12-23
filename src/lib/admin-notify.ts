@@ -14,7 +14,7 @@
 import { createAdminClient } from './supabase/admin'
 import { sendEmail } from './email'
 import { logNotification } from './notification-log'
-import { formatDateTimeKR } from './datetime'
+import { formatDateTimeKR, formatDateKR } from './datetime'
 import { supportPriorityLabel } from './support-categories'
 
 /** 알림 종류 — 켬/끔 스위치(front_settings notify_*)와 기록의 분류 키 */
@@ -233,6 +233,38 @@ export async function notifyNewTicket(input: {
     })
   } catch (err) {
     console.error('[admin-notify] 새 티켓 알림 조립 중 오류(무시):', err instanceof Error ? err.message : String(err))
+  }
+}
+
+/**
+ * @함수명: notifyTrialMailSent
+ * @설명: 무료 체험 키 메일을 보냈다는 알림(2026-12-23 대표님 요청). 「보냈다」 = 메일 서버가 받았다는 뜻이다.
+ *        받는 쪽 메일함이 가득 차는 등으로 전달이 늦거나 실패하면 Gmail이 보낸 계정으로 따로 알려 준다
+ *        (2026-12-22 「Delivery Status Notification (Delay)」) — 본문 끝에 그 사실을 적는다.
+ *        스위치는 체험 수량 알림과 같은 notify_license_issue('false'일 때만 끔, 기본 켜짐).
+ *        ⚠️ 체험 키는 넣지 않는다(관리자 알림에 키 전문 금지 — 키는 관리자 → 지니워크 키에서 본다).
+ * @매개변수: email - 받는 분 메일 / expiresAt - 체험 마지막 날(없으면 빈 값)
+ */
+export async function notifyTrialMailSent(input: { email: string; expiresAt: string | null }): Promise<void> {
+  try {
+    await notifyAdmin({
+      kind: 'license_issue',
+      subject: `[지니워크] 체험 키 메일을 보냈습니다 — ${String(input.email ?? '')}`,
+      html: adminAlertHtml(
+        '체험 키 메일 보냄',
+        [
+          ['받는 분', escapeHtml(input.email), true],
+          ['보낸 시각', `${formatDateTimeKR(new Date().toISOString())} (한국 시간)`],
+          ['체험 마지막 날', escapeHtml(formatDateKR(input.expiresAt))],
+        ],
+        '사이트가 메일을 보냈습니다. 받는 분 메일함이 가득 찼거나 주소가 틀려 전달이 늦어지거나 실패하면, Gmail이 이 메일 계정으로 「Delivery Status Notification」을 따로 보냅니다. 체험 키는 관리자 → 지니워크 키에서 볼 수 있습니다.',
+      ),
+      target: `trial:${String(input.email ?? '')}`,
+      // 같은 분의 중복 전달만 억제(제목=받는 분 메일 — 체험 키는 한 분당 한 번이라 다른 분은 각각 발송)
+      dedupeMinutes: 30,
+    })
+  } catch (err) {
+    console.error('[admin-notify] 체험 메일 알림 조립 중 오류(무시):', err instanceof Error ? err.message : String(err))
   }
 }
 

@@ -13,7 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { fetchTrialApplyUrl, TRIAL_PAGE_PATH, TRIAL_DAILY_CAP } from '@/lib/trial'
 import { claimTrial, type TrialKey } from '@/lib/trial-issue'
 import { sendTrialMail } from '@/lib/license-mail'
-import { notifyAdmin } from '@/lib/admin-notify'
+import { notifyAdmin, notifyTrialMailSent } from '@/lib/admin-notify'
 
 /** 화면에 돌려줄 결과 — fresh=true면 방금 만든 키 */
 export type ClaimView =
@@ -46,6 +46,8 @@ export async function claimTrialKey(): Promise<ClaimView> {
     after(async () => {
       try {
         await sendTrialMail({ to: email, key, expiresAt })
+        // 보낸 뒤에만 대표님께 알린다(2026-12-23 요청) — 보내기가 실패하면 아래로 빠져 알리지 않는다
+        await notifyTrialMailSent({ email, expiresAt })
       } catch (err) {
         console.error('[trial] 체험 키 메일 실패(키는 화면에 나옴):', err instanceof Error ? err.message : String(err))
       }
