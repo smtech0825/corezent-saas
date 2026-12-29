@@ -49,9 +49,8 @@ export async function fetchTrialDailyCap(client: SupabaseClient): Promise<number
 /** front_settings 키 — 관리자 → 설정 → 일반 설정에서 편집한다 */
 export const TRIAL_APPLY_URL_KEY = 'trial_apply_url'
 
-/** 설정이 비었을 때 쓰는 기본 신청 주소(구글 폼 — 2026-08-16 대표님 확정) */
-export const TRIAL_APPLY_URL_DEFAULT =
-  'https://docs.google.com/forms/d/e/1FAIpQLSfBv9v_TOpPv4sgBBZLdD4qIG9DJjcHn_9-Nya8CNTiftgR-w/viewform?usp=header'
+/** 설정 행이 없을 때 쓰는 기본 신청 주소 : 사이트 안 체험 화면(2026-12-29, 예전 구글 신청서 대신) */
+export const TRIAL_APPLY_URL_DEFAULT = TRIAL_PAGE_PATH
 
 /**
  * @함수명: isUsableTrialUrl
