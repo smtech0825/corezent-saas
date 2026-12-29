@@ -821,7 +821,7 @@ export default function ProductForm({ initialData, onSubmit, submitLabel }: Prop
             rows={4}
             value={form.system_requirements}
             onChange={(e) => set('system_requirements', e.target.value)}
-            placeholder="예: Windows 10 이상 · RAM 4GB · 500MB 저장 공간…"
+            placeholder="예: Windows 10 이상 · RAM 4GB · 2GB 이상 저장 공간…"
             className={inputCls + ' resize-none'}
           />
         </ProductRow>
