@@ -816,6 +816,7 @@ npm run lint   # ESLint
 | 2026-12-23 | 작업 기록의 체험 키 이메일 가리기 | `admin_activity_log`에 새로 쌓이는 기록에서 무료 체험 키(013과 같은 기준, `keyRules.isTrialMailKey`)의 이메일만 `ab***@korea.kr`로 적는다(`mask.maskEmail`). 키 수정 기록과 키 목록·회원 CSV 기록의 검색어(`keyQuery.maskTrialSearch`, 확인 실패면 가림). 유료·기관·tester-admin과 이미 쌓인 기록은 그대로 |
 | 2026-12-29 | 지니워크 0.19.8 반영·저장 공간 2GB | DB만 바꿈 : `changelogs` v0.19.8(최신, /download·/trial·메일의 설치 파일 출처), `guide_docs` 새 판(여섯 자리, 그림 06-30 둘째 장 1280×630), `front_settings.manual_file_url`, `products.system_requirements`(지니워크 500MB → 2GB 이상). 코드는 `ProductForm.tsx` 입력 예시 한 줄 |
 | 2026-12-29 | 옛 구글 신청서 링크 없앰 | 블로그 54편의 「지니워크 무료 체험 신청」과 `lib/trial.ts`의 `TRIAL_APPLY_URL_DEFAULT`(설정 행이 없을 때만 씀)를 /trial로. 신구조문대비표 글 문장 고침 |
+| 2026-12-29 | 사용 설명서 6-5-3 한 줄·PDF 교체 | DB만 바꿈 : `guide_docs` 새 판(기준 판 0.19.8 그대로), `front_settings.manual_file_url`(옛 PDF는 보관함에 남김) |
 
 ---
 
