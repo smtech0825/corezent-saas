@@ -817,6 +817,7 @@ npm run lint   # ESLint
 | 2026-12-29 | 지니워크 0.19.8 반영·저장 공간 2GB | DB만 바꿈 : `changelogs` v0.19.8(최신, /download·/trial·메일의 설치 파일 출처), `guide_docs` 새 판(여섯 자리, 그림 06-30 둘째 장 1280×630), `front_settings.manual_file_url`, `products.system_requirements`(지니워크 500MB → 2GB 이상). 코드는 `ProductForm.tsx` 입력 예시 한 줄 |
 | 2026-12-29 | 옛 구글 신청서 링크 없앰 | 블로그 54편의 「지니워크 무료 체험 신청」과 `lib/trial.ts`의 `TRIAL_APPLY_URL_DEFAULT`(설정 행이 없을 때만 씀)를 /trial로. 신구조문대비표 글 문장 고침 |
 | 2026-12-29 | 사용 설명서 6-5-3 한 줄·PDF 교체 | DB만 바꿈 : `guide_docs` 새 판(기준 판 0.19.8 그대로), `front_settings.manual_file_url`(옛 PDF는 보관함에 남김) |
+| 2027-01-02 | 지니워크 0.19.9·0.19.10 반영 | DB만 바꿈 : `changelogs` v0.19.9·v0.19.10(최신, /download·/trial·메일의 설치 파일 출처), `guide_docs` 새 판(네 자리), `front_settings.manual_file_url`. 판 차례는 날짜가 먼저라 0.19.10이 위(같은 날 두 판만 판 이름 글자 차례) |
 
 ---
 
