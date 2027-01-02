@@ -20,7 +20,7 @@ interface Props {
 // 예비값 — DB(front_steps)가 비었을 때만 쓴다. 제목(자료를 넣고 한글 파일을 받기까지)과 맞도록
 // 2026-12-09 현재 DB 공개 단계 4개를 줄여 옮겼다(설치·인증 단계로 두면 제목과 어긋난다)
 const defaultSteps: DbStep[] = [
-  { id: 'default-1', icon: null, title: '문서 종류 고르기', description: '38가지 중에서 지금 필요한 것을 고릅니다.' },
+  { id: 'default-1', icon: null, title: '문서 종류 고르기', description: '36가지 중에서 지금 필요한 것을 고릅니다.' },
   { id: 'default-2', icon: null, title: '가진 자료 넣기', description: '받은 공문, 엑셀, 영수증 사진, 회의 녹음 등 가진 것을 그대로 넣습니다.' },
   { id: 'default-3', icon: null, title: '생성하고 확인하기', description: '문서 하나에 약 11초에서 1분 정도 걸립니다.' },
   { id: 'default-4', icon: null, title: '한글 파일로 저장하기', description: 'HWPX 파일이 바로 나오고, 한/글이 설치돼 있으면 PDF도 함께 만들어집니다.' },

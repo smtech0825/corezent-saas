@@ -34,7 +34,7 @@ interface SectionHeaderProps {
   /** 네모 칸 안에 들어가는 짧은 라벨 (공문 필드 라벨 스타일) */
   label?: string
   title: string
-  sub?: string
+  sub?: ReactNode
   align?: 'left' | 'center'
   /** 제목 태그 레벨 — 이 섹션이 페이지의 주제목(h1)을 담당할 때만 'h1' 전달, 기본은 h2 */
   headingLevel?: 'h1' | 'h2'

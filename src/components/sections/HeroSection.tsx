@@ -149,7 +149,7 @@ export default function HeroSection({ content, noBottomRule = false }: Props) {
               {c.headline2}
             </span>
           </h1>
-          <p className="mt-4 sm:mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-soft break-keep">
+          <p className="mt-4 sm:mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-soft break-keep whitespace-pre-line">
             {c.subtext}
           </p>
         </div>

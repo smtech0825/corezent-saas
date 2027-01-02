@@ -38,13 +38,19 @@ export const metadata: Metadata = buildPageMetadata({
 
 const CARD = 'border border-rule bg-paper-raised rounded-xl p-5 sm:p-6 text-center'
 
-/** 체험 조건 세 줄 */
+/** 체험 조건과 준비물, AI 사용 안내. AI 안내의 근거는 체험 중계 함수 tester-ai-proxy(Anthropic만 부르고 내용은 저장하지 않음) */
 function Rules() {
   return (
     <ul className="inline-block text-left text-base text-ink-soft leading-relaxed space-y-1 break-keep">
       <li>· 기간 : 받은 날부터 {TRIAL_DAYS}일</li>
       <li>· PC : 1대</li>
       <li>· 회원 한 분당 평생 한 번만 받을 수 있습니다</li>
+      <li>· 준비물 : 인터넷에 연결된 윈도우 PC</li>
+      <li>· AI 사용 : 체험하는 동안 Claude 사용료는 정해진 한도까지 저희가 부담합니다. Claude 키는 없어도 됩니다. 녹음 받아쓰기, 사진·영수증 읽기, 자료 조사, 자료 요약실은 본인의 Gemini 키가 필요합니다</li>
+      <li>
+        · 체험판의 AI 요청은 저희 중계 서버를 거치며 내용은 저장하지 않습니다. 대외비 자료는 본인 AI 키를 등록한 뒤 다뤄 주세요
+        (<Link href="/security" className="text-mark underline underline-offset-4">보안·개인정보 안내</Link>)
+      </li>
     </ul>
   )
 }
@@ -162,7 +168,13 @@ export default async function TrialPage() {
           <SectionHeader
             label="무료 체험"
             title="지니워크 무료 체험"
-            sub={`받은 날부터 ${TRIAL_DAYS}일 동안, PC 1대에서 써 볼 수 있습니다.`}
+            sub={
+              <>
+                공무원의 문서 업무시간을 줄여 주는 프로그램입니다. 공무원과 공공기관 직원의 문서용이며, 일반 회사 문서용이 아닙니다.
+                <br />
+                {`받은 날부터 ${TRIAL_DAYS}일 동안, PC 1대에서 써 볼 수 있습니다.`}
+              </>
+            }
             headingLevel="h1"
           />
           <div className="space-y-4">
