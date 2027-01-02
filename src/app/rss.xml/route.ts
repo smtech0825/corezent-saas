@@ -6,6 +6,7 @@
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { byNewestRelease } from '@/lib/changelog-order'
 import { SITE_URL } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
@@ -43,11 +44,11 @@ export async function GET() {
     .from('changelogs')
     .select('id, version, release_date, content, products(name, slug, is_active)')
     .order('release_date', { ascending: false })
-    // 같은 날 나온 판(예: v0.19.1·v0.19.2)은 판 이름 역순 — 날짜만으로는 순서가 정해지지 않는다
+    // 30개에서 자를 때 같은 날 판이 들쭉날쭉하지 않게 — 보이는 차례는 아래 byNewestRelease가 정한다
     .order('version', { ascending: false })
     .limit(30)
 
-  const rows = ((data ?? []) as unknown as ChangelogRow[]).filter((row) => row.products?.is_active)
+  const rows = ((data ?? []) as unknown as ChangelogRow[]).filter((row) => row.products?.is_active).sort(byNewestRelease)
 
   const items = rows
     .map((row) => {

@@ -11,6 +11,7 @@ import { useConfirm } from '@/components/admin/ConfirmDialog'
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react'
 import { upsertChangelog, deleteChangelog, type ChangelogContent, type ChangelogFormData } from './changelog-actions'
 import { PLATFORMS } from '@/lib/platforms'
+import { byNewestRelease } from '@/lib/changelog-order'
 import { SHA256_RE, normalizeChecksum } from '@/lib/checksum'
 
 interface ChangelogEntry {
@@ -179,7 +180,7 @@ export default function ChangelogSection({ productId, initialChangelogs }: Props
         ...(form.is_latest ? changelogs.map((c) => ({ ...c, is_latest: false })) : changelogs),
       ]
     }
-    setChangelogs(updated.sort((a, b) => b.release_date.localeCompare(a.release_date)))
+    setChangelogs(updated.sort(byNewestRelease))
     setSaving(false)
     setMode('list')
   }
