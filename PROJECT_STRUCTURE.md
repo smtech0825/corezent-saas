@@ -575,6 +575,7 @@ submitTicket(formData) [서버 액션]
 | `front_content` | key-value 일반 텍스트 (hero_headline1, cta_btn1_text 등) |
 | `guide_docs` | 웹 사용 설명서(/guide) 원고 — 한 판이 한 줄(manuscript=원고 .md 전체, images=그림 이름→보관함 경로·크기·지문, version=기준 판). 최근 줄이 사이트에 나오고 예전 줄은 되살리기용으로 남김. service role 전용(076). 해석은 `lib/guide-manuscript.ts`(서버·브라우저 공용), 읽기·정제는 `lib/guide-doc.ts` |
 | `trial_applications` | 무료 체험 관문 신청 기록(077) : 회원 한 사람에 한 줄(이메일 확인·설문 답·키 발급 시각. `phone_verified_at`은 2026-12-23부터 쓰지 않음. `optional_agreed_at`(078)이 비면 선택 동의를 하지 않은 것이고 선택 문항 칸도 빈다). 읽기는 본인과 관리자(RLS), 쓰기는 서버만. 신청 1년 뒤 예약 작업 `purge-trial-applications`가 삭제, 탈퇴 때 즉시 삭제. 켜고 끄기는 `front_settings.trial_gate`(off/on/회원 번호, 처음 값 off). 확인 함수는 `lib/trial-gate.ts`의 `checkTrialGate`, 설문 규칙은 `lib/trial-survey.ts`, 관리자 화면은 `/admin/trial-applications`. 하루 발급 상한은 `front_settings.trial_daily_cap`(없으면 30) |
+| `trial_source_counts` | 체험 신청서 「지니워크를 어디서 보셨나요?」의 곳별 누적 숫자(080). 보기 8개의 이름(`source`)과 숫자(`total`)뿐이다. ★ 누가 무엇을 골랐는지 남기지 않는다 : 회원 번호·이메일·접속 주소·날짜를 더하지 말 것. 서버(서비스 롤)만 읽고 쓴다. 신청서 저장과 숫자 올리기는 함수 `submit_trial_survey`가 한 번에 하고, 처음 낼 때만 센다. 보기 이름은 `lib/trial-survey.ts`의 `SEEN_SOURCES`와 같아야 한다. 관리자 화면은 합계가 10(`SOURCE_MIN_TOTAL`)이 되기 전에는 곳별 숫자를 브라우저로 보내지 않는다 |
 | `front_features` | 기능 카드 그리드 |
 | `front_steps` | How It Works 단계 |
 | `front_interviews` | Testimonials |
@@ -819,6 +820,7 @@ npm run lint   # ESLint
 | 2026-12-29 | 사용 설명서 6-5-3 한 줄·PDF 교체 | DB만 바꿈 : `guide_docs` 새 판(기준 판 0.19.8 그대로), `front_settings.manual_file_url`(옛 PDF는 보관함에 남김) |
 | 2027-01-02 | 지니워크 0.19.9·0.19.10 반영 | DB만 바꿈 : `changelogs` v0.19.9·v0.19.10(최신, /download·/trial·메일의 설치 파일 출처), `guide_docs` 새 판(네 자리), `front_settings.manual_file_url`. 판 차례는 날짜가 먼저라 0.19.10이 위(같은 날 두 판만 판 이름 글자 차례) |
 | 2027-01-02 | 판 차례를 숫자로 견줌 | `lib/changelog-order.ts`의 `byNewestRelease`(날짜 먼저, 같은 날이면 판 번호 숫자) 하나를 /changelog·/rss.xml·관리자 상품 수정이 함께 씀. 검사 `scripts/check-changelog-order.mjs` |
+| 2027-01-02 | 체험 신청서에 「어디서 보셨나요?」 | 필수 문항 하나(처음 낼 때만 보임). 답은 `trial_source_counts`(080)의 숫자만 1 올리고 신청 기록·로그·메일·CSV에 남기지 않음. 신청서 저장이 upsert에서 함수 `submit_trial_survey`로 바뀜. 관리자 「체험 신청」에 곳별 숫자와 합계. 관문은 꺼진 상태 그대로 |
 
 ---
 

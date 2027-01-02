@@ -12,7 +12,7 @@ import { Loader2 } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { Field, Input, Textarea } from '@/components/ui/Input'
 import {
-  DOC_TYPES, FEEDBACK_FORM_URL, MAC_MESSAGE, NO_FEEDBACK_MESSAGE, ORG_TYPES, OTHER, PC_COUNTS, PC_ENVS, PC_ENV_MAC,
+  DOC_TYPES, FEEDBACK_FORM_URL, MAC_MESSAGE, NO_FEEDBACK_MESSAGE, ORG_TYPES, OTHER, PC_COUNTS, PC_ENVS, PC_ENV_MAC, SEEN_SOURCES,
   validateSurvey, type SurveyErrors, type SurveyInput,
 } from '@/lib/trial-survey'
 import { saveTrialSurvey } from './gate-actions'
@@ -25,7 +25,7 @@ const NO = '아니오'
 
 /** 오류가 난 첫 칸으로 옮길 때 쓰는 화면 순서 */
 const ORDER: (keyof SurveyInput)[] = [
-  'orgName', 'orgType', 'orgTypeOther', 'department', 'applicantName', 'docTypes', 'docOther', 'hardestTask', 'pcCount', 'pcEnv', 'feedbackAgreed', 'privacyAgreed',
+  'orgName', 'orgType', 'orgTypeOther', 'department', 'applicantName', 'docTypes', 'docOther', 'hardestTask', 'pcCount', 'pcEnv', 'feedbackAgreed', 'source', 'privacyAgreed',
 ]
 
 interface Props {
@@ -43,6 +43,8 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
   const [errors, setErrors] = useState<SurveyErrors>({})
   const [message, setMessage] = useState('')
   const [editing, setEditing] = useState(!submitted)
+  /** 「어디서 보셨나요?」는 처음 낼 때만 묻는다(고쳐 낼 때는 보이지 않고 다시 세지 않는다) */
+  const [askSource, setAskSource] = useState(!submitted)
   const [pending, startTransition] = useTransition()
 
   /** 한 칸을 바꾸고 그 칸의 오류를 지운다 */
@@ -62,7 +64,7 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setMessage('')
-    const { value, errors: found } = validateSurvey(form)
+    const { value, errors: found } = validateSurvey(form, askSource)
     if (Object.keys(found).length > 0) { showErrors(found); return }
     startTransition(async () => {
       try {
@@ -73,6 +75,7 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
           return
         }
         setEditing(false)
+        setAskSource(false)
         router.refresh()
       } catch {
         setMessage('연결이 끊겼습니다. 다시 눌러 주세요.')
@@ -155,6 +158,14 @@ export default function TrialSurvey({ initial, email, submitted, rules, installU
       >
         <a href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-pen underline underline-offset-4">사용 피드백 남기러 가기</a>
       </ChoiceGroup>
+
+      {/* 번호를 붙이지 않는다 : 고쳐 낼 때 사라지는 문항이고, 뒤의 동의 번호(11, 12)를 그대로 두기 위해서다 */}
+      {askSource && (
+        <ChoiceGroup
+          id="ts-source" legend="지니워크를 어디서 보셨나요?" hint="고르신 곳의 숫자만 셉니다. 신청자 정보와 함께 저장하지 않습니다."
+          type="radio" options={SEEN_SOURCES} selected={[form.source]} onPick={(o) => set('source', o)} error={errors.source}
+        />
+      )}
 
       <Consent
         id="ts-privacyAgreed" kind="required" legend="11. 필수 개인정보 수집·이용 동의" label="필수 개인정보 수집·이용에 동의합니다."

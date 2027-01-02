@@ -6,6 +6,7 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { SEEN_SOURCES } from '@/lib/trial-survey'
 
 export interface TrialApplicationRow {
   user_id: string
@@ -39,6 +40,22 @@ export async function fetchTrialApplications(from: number, to: number): Promise<
     .range(from, to)
   if (error) throw new Error(error.message)
   return { rows: (data ?? []) as TrialApplicationRow[], total: count ?? 0 }
+}
+
+/** 합계가 이 수가 되기 전에는 곳별 숫자를 보이지 않는다(신청이 적으면 누가 골랐는지 짐작할 수 있다. 대표님 결정 2027-01-02) */
+export const SOURCE_MIN_TOTAL = 10
+
+/**
+ * @함수명: fetchSourceCounts
+ * @설명: 「지니워크를 어디서 보셨나요?」의 누적 숫자를 읽습니다. 신청자와 이어진 정보는 없습니다.
+ * @반환값: 합계와 곳별 숫자(신청서 보기 순서). 합계가 SOURCE_MIN_TOTAL보다 적으면 곳별 숫자는 null입니다
+ */
+export async function fetchSourceCounts(): Promise<{ sum: number; sources: { source: string; total: number }[] | null }> {
+  const { data, error } = await createAdminClient().from('trial_source_counts').select('source, total')
+  if (error) throw new Error(error.message)
+  const sources = SEEN_SOURCES.map((source) => ({ source, total: Number(data.find((r) => r.source === source)?.total ?? 0) }))
+  const sum = sources.reduce((n, s) => n + s.total, 0)
+  return { sum, sources: sum >= SOURCE_MIN_TOTAL ? sources : null }
 }
 
 /** 「기타」의 직접 입력을 붙인 소속 유형 */

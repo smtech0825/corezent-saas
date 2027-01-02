@@ -11,7 +11,7 @@ import PageContainer from '@/components/common/PageContainer'
 import EmptyState from '@/components/common/EmptyState'
 import ListCsvButton from '../_components/ListCsvButton'
 import { exportTrialApplicationsCsv } from './actions'
-import { docTypesLabel, fetchTrialApplications, orgTypeLabel, type TrialApplicationRow } from './query'
+import { docTypesLabel, fetchSourceCounts, fetchTrialApplications, orgTypeLabel, SOURCE_MIN_TOTAL, type TrialApplicationRow } from './query'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +52,10 @@ export default async function TrialApplicationsPage({ searchParams }: { searchPa
     console.error('[trial-applications] 목록 조회 실패:', err instanceof Error ? err.message : String(err))
     failed = true
   }
+  const seen = await fetchSourceCounts().catch((err) => {
+    console.error('[trial-applications] 본 곳 숫자 조회 실패:', err instanceof Error ? err.message : String(err))
+    return null
+  })
 
   return (
     <PageContainer variant="admin" className="space-y-6">
@@ -71,6 +75,20 @@ export default async function TrialApplicationsPage({ searchParams }: { searchPa
           />
         )}
       </div>
+
+      <section className="border border-rule bg-paper-raised rounded-card p-5">
+        <h2 className="text-sm font-semibold text-ink">어디서 보셨나요</h2>
+        <p className="text-xs text-ink-faint mt-1">처음 신청할 때 고른 곳의 누적 숫자입니다. 누가 골랐는지는 저장하지 않습니다.</p>
+        {seen ? (
+          <div className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-3">
+            {seen.sources?.map((s) => <DetailRow key={s.source} label={s.source} value={String(s.total)} />)}
+            <DetailRow label="합계" value={String(seen.sum)} />
+            {!seen.sources && <DetailRow label="곳별 숫자" value={`${SOURCE_MIN_TOTAL}건이 모이면 보입니다`} />}
+          </div>
+        ) : (
+          <p className="text-sm text-caution mt-3">숫자를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+        )}
+      </section>
 
       {failed ? (
         <div className="border border-caution/20 bg-caution-soft rounded-card p-5 text-sm text-caution">체험 신청 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>

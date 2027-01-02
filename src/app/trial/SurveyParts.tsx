@@ -14,16 +14,20 @@ interface ChoiceProps {
   selected: readonly string[]
   onPick: (option: string) => void
   error?: string
+  /** 제목 아래 설명 */
+  hint?: string
   /** 선택 문항이면 별표 대신 (선택)을 붙인다 */
   optional?: boolean
   children?: ReactNode
 }
 
 /** 고르기 묶음. 휴대폰에서도 누르기 쉽게 한 줄 전체가 눌린다 */
-export function ChoiceGroup({ id, legend, type, options, selected, onPick, error, optional, children }: ChoiceProps) {
+export function ChoiceGroup({ id, legend, type, options, selected, onPick, error, hint, optional, children }: ChoiceProps) {
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
   return (
-    <fieldset id={id} tabIndex={-1} aria-describedby={error ? `${id}-error` : undefined} className="min-w-0 focus:outline-none">
+    <fieldset id={id} tabIndex={-1} aria-describedby={describedBy || undefined} className="min-w-0 focus:outline-none">
       <legend className="mb-1.5 text-sm font-semibold text-ink">{legend}{optional ? ' (선택)' : <span className="ml-1 text-seal">*</span>}</legend>
+      {hint && <p id={`${id}-hint`} className="mb-2 text-xs text-ink-faint break-keep">{hint}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <label key={o} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-rule bg-paper-raised px-3.5 py-2 text-sm text-ink break-keep has-checked:border-pen has-checked:bg-pen/5">

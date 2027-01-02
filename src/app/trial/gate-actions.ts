@@ -126,6 +126,8 @@ export async function confirmTrialEmail(token: string): Promise<GateActionResult
  * @설명: 설문을 저장합니다. 회원 한 사람에 한 줄이고, 체험 키를 받기 전에는 고칠 수 있습니다.
  *        선택 동의가 없으면 선택 문항 칸은 비웁니다(전에 동의하고 낸 답도 함께 지워집니다).
  *        처음 낸 시각(submitted_at)은 고쳐도 그대로 둡니다(보유 기간 1년의 기준).
+ *        저장과 「어디서 보셨나요?」 숫자 올리기는 DB 함수 submit_trial_survey(080)가 한 번에 합니다.
+ *        ★ 고른 곳은 처음 낼 때 p_source로만 넘기고, p_answers나 로그에 넣지 않습니다.
  */
 export async function saveTrialSurvey(raw: unknown): Promise<GateActionResult> {
   try {
@@ -135,19 +137,20 @@ export async function saveTrialSurvey(raw: unknown): Promise<GateActionResult> {
     const email = confirmedEmailOf(user, app)
     if (!email) return { ok: false, message: '이메일 확인을 먼저 끝내 주세요.' }
 
-    const { value, errors } = validateSurvey(raw)
+    const first = !app?.submitted_at
+    const { value, errors } = validateSurvey(raw, first)
     if (Object.keys(errors).length > 0) return { ok: false, message: '빠진 곳을 확인해 주세요.', errors }
     if (await findTrialFor(user.id, email)) return { ok: false, message: '체험 키를 받은 뒤에는 고칠 수 없습니다.' }
 
     const now = new Date().toISOString()
-    const { error } = await admin.from('trial_applications').upsert({
-      user_id: user.id, email,
+    const { error } = await admin.rpc('submit_trial_survey', { p_user_id: user.id, p_source: first ? value.source : null, p_answers: {
+      email,
       org_name: value.orgName, org_type: value.orgType, org_type_other: value.orgTypeOther || null,
       department: value.department || null, applicant_name: value.applicantName,
       doc_types: value.docTypes.length > 0 ? value.docTypes : null, doc_other: value.docOther || null, hardest_task: value.hardestTask || null,
       pc_count: value.pcCount || null, pc_env: value.pcEnv, feedback_agreed: true,
-      privacy_agreed_at: now, optional_agreed_at: value.optionalAgreed ? now : null, submitted_at: app?.submitted_at ?? now, updated_at: now,
-    }, { onConflict: 'user_id' })
+      privacy_agreed_at: now, optional_agreed_at: value.optionalAgreed ? now : null,
+    } })
     if (error) throw new Error(error.message)
     return { ok: true }
   } catch (err) {
