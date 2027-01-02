@@ -822,6 +822,7 @@ npm run lint   # ESLint
 | 2027-01-02 | 판 차례를 숫자로 견줌 | `lib/changelog-order.ts`의 `byNewestRelease`(날짜 먼저, 같은 날이면 판 번호 숫자) 하나를 /changelog·/rss.xml·관리자 상품 수정이 함께 씀. 검사 `scripts/check-changelog-order.mjs` |
 | 2027-01-02 | 체험 신청서에 「어디서 보셨나요?」 | 필수 문항 하나(처음 낼 때만 보임). 답은 `trial_source_counts`(080)의 숫자만 1 올리고 신청 기록·로그·메일·CSV에 남기지 않음. 신청서 저장이 upsert에서 함수 `submit_trial_survey`로 바뀜. 관리자 「체험 신청」에 곳별 숫자와 합계. 관문은 꺼진 상태 그대로 |
 | 2027-01-02 | 사이트 글 : 업무시간 중심, 기능 36가지 | 기능 개수를 모든 곳에서 36가지로(지니 학습·자료 요약실은 세지 않음). AI 비용의 「35가지 평균 약 96원」은 그대로. DB : `front_content` 첫 화면 머리글, `front_steps`(일반 문구 두 단계 공개 끔 → 4단계), `front_settings.seo_meta_description`, `front_about_stats`, `front_faqs` 2, `products` geniework 설명. 코드 : `/trial`의 `Rules()` 안내 세 줄과 제목 아래 글, `SectionHeader`의 `sub`가 글 대신 화면 조각도 받음, 첫 화면 설명 글의 줄바꿈 살림(`whitespace-pre-line`). 블로그 58편. 되돌리기 db-backup/2027-01-02_업무시간과36가지_되돌리기.sql |
+| 2027-01-02 | 이용약관 개정 예고(시행 2027-02-10)·크레딧 안내 | 약관 본문을 `legal/terms/TermsDoc.tsx`로 옮기고 공지일·시행일을 `lib/terms-revision.ts`에 둠(방침 개정과 같은 방식). 시행 전 : `/legal/terms` 맨 위 예고 + `/legal/terms/revised`. 시행일 0시(한국)부터 저절로 새 약관, 지금 약관은 `/legal/terms/2026-12-16`. 바뀌는 글은 제5조 1항과 부칙뿐. ⚠️ 그날 요금 화면과 결제 금액도 함께 바뀌어야 한다(아직 안 함). 검사 `scripts/check-terms-revision.mjs`. 기관 도입·보안 화면에 크레딧 견적 한 문장 |
 
 ---
 

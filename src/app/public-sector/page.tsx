@@ -222,7 +222,7 @@ export default async function PublicSectorPage() {
               <h3 className="text-lg font-bold font-serif text-ink mb-4">보안</h3>
               <div className="space-y-4 text-base text-ink-soft leading-relaxed">
                 <p>
-                  <b className="text-ink">AI는 본인 키로 쓰거나, 당사를 통해 크레딧을 구입해 쓸 수 있습니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
+                  <b className="text-ink">AI는 본인 키로 쓰거나, 당사를 통해 크레딧을 구입해 쓸 수 있습니다.</b> 크레딧은 제품 구독을 구입하실 때 따로 견적을 내 드립니다. 앱 안에는 당사 AI 키가 들어 있지 않습니다.
                   본인 키를 등록하면 그 PC에만 암호화되어 저장되며 당사 서버로 전송되지 않고, AI 사용 내역과 비용은 본인 계정에서 관리됩니다.
                   크레딧을 구입하면 당사 AI 계정으로 호출되고 사용액은 크레딧에서 차감됩니다. 어느 쪽이든 문서 내용은 당사 서버로 오지 않습니다.
                   (무료 체험 키만 예외로, AI 요청이 당사 중계 서버를 거칩니다.)

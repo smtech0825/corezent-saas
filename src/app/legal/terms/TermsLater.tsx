@@ -1,15 +1,17 @@
 /**
  * @파일: app/legal/terms/TermsLater.tsx
- * @설명: 이용약관 뒷부분(제6조 청약철회·환불 ~ 부칙). page.tsx가 300줄을 넘지 않도록 나눈 것 — 내용은 한 문서다.
+ * @설명: 이용약관 뒷부분(제6조 청약철회·환불 ~ 부칙). TermsDoc.tsx가 300줄을 넘지 않도록 나눈 것 — 내용은 한 문서다.
  */
 
+import type { TermsRevision } from '@/lib/terms-revision'
 import { LegalSection, P, Group, SubLabel, Bullets, OL, B } from '../_components/legal-ui'
 
 /**
  * @컴포넌트: TermsLater
  * @설명: 이용약관 제6조~제11조와 부칙을 그립니다.
+ * @매개변수: revision - 있으면 개정본의 부칙(시행일, 지금 구독의 결제 금액)으로 그린다
  */
-export default function TermsLater() {
+export default function TermsLater({ revision }: { revision?: TermsRevision }) {
   return (
     <>
       <LegalSection badge="6" title="제6조 (청약철회 및 환불)">
@@ -139,8 +141,11 @@ export default function TermsLater() {
       <LegalSection title="부칙">
         <OL
           items={[
-            '본 약관은 2026년 12월 16일부터 시행합니다.',
+            `본 약관은 ${revision?.effectiveLabel ?? '2026년 12월 16일'}부터 시행합니다.`,
             '본 약관 시행 전에 구매한 라이선스에도 본 약관을 적용합니다. 다만 종전 약관이 회원에게 더 유리한 경우에는 종전 약관을 따릅니다.',
+            ...(revision
+              ? ['시행일 전에 시작한 자동 갱신 구독은 그 구독이 이어지는 동안 종전 결제 금액을 적용합니다. 결제대행사가 바뀌어 자동 갱신을 이어 갈 수 없게 되면 미리 알려 드리며, 이미 결제하신 기간은 끝날 때까지 쓰실 수 있습니다. PC 대수나 상품을 바꾸시는 경우에는 바꾸는 때의 요금을 적용합니다.']
+              : []),
           ]}
         />
       </LegalSection>
