@@ -36,7 +36,7 @@ export default async function Footer() {
   const { data: rows } = await adminClient
     .from('front_settings')
     .select('key, value')
-    .in('key', ['footer_info', 'footer_copyright', 'procurement_item_number', 'procurement_class_number'])
+    .in('key', ['footer_info', 'footer_copyright', 'procurement_item_number', 'procurement_class_number', 'company_phone', 'company_biz_no'])
 
   const map = new Map((rows ?? []).map((r) => [r.key, r.value ?? '']))
   const footerInfo  = map.get('footer_info') ?? ''
@@ -47,6 +47,9 @@ export default async function Footer() {
     itemNo  ? `조달청 물품식별번호: ${itemNo}` : '',
     classNo ? `물품분류번호: ${classNo}` : '',
   ].filter(Boolean).join(' | ')
+  // 회사 전화와 공정거래위원회 통신판매사업자 공개 화면(사업자번호로 조회한 목록). 값이 없으면 그 항목만 뺀다
+  const phone = (map.get('company_phone') ?? '').trim()
+  const bizNo = (map.get('company_biz_no') ?? '').replace(/\D/g, '')
   const copyright   = map.get('footer_copyright') ?? `© ${new Date().getFullYear()} CoreZent Inc. All rights reserved.`
 
   return (
@@ -113,14 +116,25 @@ export default async function Footer() {
               <p className="text-xs text-ink-faint mt-1 font-mono">{procurement}</p>
             )}
           </div>
-          {footerInfo && (
-            <p
-              className="text-xs text-ink-faint sm:text-right"
-              style={{ whiteSpace: 'pre-wrap' }}
-            >
-              {footerInfo}
-            </p>
-          )}
+          <div className="text-xs text-ink-faint sm:text-right">
+            {footerInfo && <p style={{ whiteSpace: 'pre-wrap' }}>{footerInfo}</p>}
+            {(phone || bizNo) && (
+              <p>
+                {phone && <>전화: {phone}</>}
+                {phone && bizNo && ' | '}
+                {bizNo && (
+                  <a
+                    href={`https://www.ftc.go.kr/www/selectBizCommList.do?key=253&searchCnd=BRNO&searchKrwd=${bizNo}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-ink transition-colors"
+                  >
+                    사업자정보 확인
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </footer>

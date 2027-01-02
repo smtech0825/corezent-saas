@@ -201,7 +201,7 @@ export default function SecurityPage() {
           <div className="space-y-4 text-base text-ink-soft leading-relaxed">
             <p>
               <b className="text-ink">AI 키는 본인 것을 등록해 사용합니다.</b> 앱 안에는 당사 AI 키가 들어 있지 않습니다.
-              문서 작성에는 Claude 키가, 자료·법령 조회에는 Gemini 키가 필요합니다. 등록한 키는 그 PC에만 암호화되어
+              문서 작성에는 Claude 키가, 자료 조회에는 Gemini 키가 필요합니다. 등록한 키는 그 PC에만 암호화되어
               저장되며 당사 서버로 전송되지 않습니다. AI 사용 내역과 비용은 사용하시는 분의 계정에서 관리됩니다.
             </p>
             <p>

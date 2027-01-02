@@ -17,24 +17,24 @@ const PURCHASE_STEPS: [string, string][] = [
 ]
 
 /**
- * 수의계약 근거 법령 — 조문과 금액 한도는 법령에 고정된 값이라 코드 상수로 둔다.
+ * 수의계약 근거 법령 — 조문과 금액 한도는 법령에 고정된 값이라 코드 상수로 둔다(2027-01-02 국가법령정보센터 대조).
  * 화면에 흩어 놓지 않고 이 한 곳에서만 정의하고, 표는 이 배열을 그대로 그린다.
  */
-const NEGOTIATED_CONTRACT_BASIS: { scope: string; law: string; limit: string }[] = [
+const NEGOTIATED_CONTRACT_BASIS: { scope: string; law: string; limits: string[] }[] = [
   {
     scope: '국가기관·공공기관',
-    law: '「국가를 당사자로 하는 계약에 관한 법률 시행령」 제26조제1항제5호가목',
-    limit: '추정가격 5천만원 이하의 물품 제조·구매 및 용역 계약',
+    law: '「국가를 당사자로 하는 계약에 관한 법률 시행령」 제26조제1항제5호가목, 제30조',
+    limits: ['추정가격 2천만원 이하 : 견적 1곳', '2천만원 초과 1억원 이하 : 소기업·소상공인과 계약할 때, 견적 2곳 이상'],
   },
   {
     scope: '지방자치단체',
-    law: '「지방자치단체를 당사자로 하는 계약에 관한 법률 시행령」 제25조제1항제5호',
-    limit: '추정가격 2천만원 이하의 물품 제조·구매 계약',
+    law: '「지방자치단체를 당사자로 하는 계약에 관한 법률 시행령」 제25조제1항제5호, 제30조',
+    limits: ['위와 같음'],
   },
 ]
 
-/** 구매 절차 본문(칸 제목은 page.tsx의 SectionHeader) */
-export default function PurchaseSteps() {
+/** 구매 절차 본문(칸 제목은 page.tsx의 SectionHeader). companyName은 사이트 공통 상호 — 비면 그 문장만 뺀다 */
+export default function PurchaseSteps({ companyName }: { companyName: string }) {
   return (
     <>
       <ol className="space-y-4">
@@ -71,13 +71,16 @@ export default function PurchaseSteps() {
                 <tr key={row.scope}>
                   <td className="border border-ink px-4 py-3 font-serif font-bold text-ink whitespace-nowrap">{row.scope}</td>
                   <td className="border border-ink px-4 py-3 text-ink-soft">{row.law}</td>
-                  <td className="border border-ink px-4 py-3 text-ink-soft">{row.limit}</td>
+                  <td className="border border-ink px-4 py-3 text-ink-soft">{row.limits.map((l) => <p key={l}>{l}</p>)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-ink-faint mt-2">
+        <p className="text-sm text-ink-soft mt-2">
+          추정가격은 부가가치세를 뺀 금액입니다.{companyName && ` ${companyName}는 소기업(소상공인)입니다.`}
+        </p>
+        <p className="text-xs text-ink-faint mt-1">
           위 금액은 법령상 한도이며, 실제 적용 여부와 절차는 기관 계약 담당 부서의 판단에 따릅니다.
         </p>
       </div>

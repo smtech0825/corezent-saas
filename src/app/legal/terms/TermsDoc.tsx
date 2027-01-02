@@ -2,7 +2,7 @@
  * @파일: app/legal/terms/TermsDoc.tsx
  * @설명: 이용약관 본문. 2026-12-16 시행본과 다음 개정본이 이 한 파일을 함께 쓴다.
  *        2026-12-16 시행본은 대표님 승인 수정안(법률문서_수정안_2026-12-09.md 2장)을 옮긴 것.
- *        revision을 주면 개정본(시행일 · 개정 안내 · 제5조 1항 · 부칙)으로 그린다. 공지일과 시행일은 lib/terms-revision.ts.
+ *        revision을 주면 개정본(시행일 · 개정 안내 · 회사 전화 · 제5조 1·2항 · 부칙)으로 그린다. 공지일과 시행일은 lib/terms-revision.ts.
  *        ⚠️ 사실관계(결제 수단·PC 변경 횟수·환불 기준 등)가 바뀌면 이 문서도 같이 고칠 것.
  *        뒷부분(제6조~부칙)은 TermsLater.tsx — 파일 300줄 제한 때문에 나눴다.
  */
@@ -10,6 +10,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { TermsRevision } from '@/lib/terms-revision'
 import { LegalChrome, LegalSection, P, SubLabel, Group, Bullets, OL, Note, B } from '../_components/legal-ui'
 import TermsLater from './TermsLater'
@@ -21,12 +22,27 @@ import TermsLater from './TermsLater'
 export function TermsNotice({ revision }: { revision: TermsRevision }) {
   return (
     <Note>
-      <B>이용약관 개정 예고</B> : {revision.effectiveLabel}부터 이용약관이 바뀝니다({revision.noticeLabel} 공지). 그 전날까지는 아래의
-      지금 약관이 적용됩니다. 요금을 부가가치세를 뺀 금액과 실제 결제 금액(부가가치세 포함)으로 함께 표시하고(제5조), 시행일 전에
-      시작한 자동 갱신 구독의 결제 금액을 부칙에 적었습니다.{' '}
-      <Link href="/legal/terms/revised" className="text-pen hover:underline">바뀌는 약관 전체 보기</Link>
+      <B>이용약관 개정 예고</B> : {revision.effectiveLabel}부터 이용약관이 바뀝니다({revision.noticeLabel} 처음 공지,{' '}
+      {revision.updatedLabel} 고침). 그 전날까지는 아래의 지금 약관이 적용됩니다. 요금을 부가가치세를 뺀 금액과 실제 결제
+      금액(부가가치세 포함)으로 함께 표시하고(제5조), 시행일 전에 시작한 자동 갱신 구독의 결제 금액을 부칙에 적었습니다. 결제 수단
+      안내(제5조)와 회사 전화번호(제1조)도 고쳤습니다.
+      <span className="block mt-2">
+        2027년 2월 10일부터 새로 구매하시는 지니워크 요금은 부가가치세 별도로 바뀌며, 지금 요금에 부가가치세 10%를 더한 금액으로
+        결제합니다. 예를 들어 1PC 월간은 9,900원에서 10,890원으로, 1PC 연간은 99,000원에서 108,900원으로 바뀝니다. 시행일 전에
+        시작한 자동 갱신 구독은 부칙에 따라 종전 결제 금액을 적용합니다.
+      </span>
+      <span className="block mt-2">
+        결제대행사를 바꾸는 동안 지니워크의 새 구매는 신용카드 결제를 잠시 멈추고 계좌이체로 받습니다.
+      </span>
+      <Link href="/legal/terms/revised" className="inline-block mt-2 text-pen hover:underline">바뀌는 약관 전체 보기</Link>
     </Note>
   )
+}
+
+/** 회사 전화(front_settings.company_phone). 없거나 못 읽으면 빈 글자 */
+async function companyPhone(): Promise<string> {
+  const { data } = await createAdminClient().from('front_settings').select('value').eq('key', 'company_phone').maybeSingle()
+  return String(data?.value ?? '').trim()
 }
 
 /**
@@ -38,6 +54,8 @@ export default async function TermsDoc({ revision, updated, top }: { revision?: 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const supportHref = user ? '/dashboard/support' : '/auth/login'
+  // 회사 전화는 개정본(제1조 3항)에만 적는다. 사이트 설정 값이라 못 읽으면 전화 항목만 빠진다
+  const phone = revision ? await companyPhone() : ''
 
   return (
     <LegalChrome
@@ -54,7 +72,7 @@ export default async function TermsDoc({ revision, updated, top }: { revision?: 
           <B>개정 안내</B> : 이 약관은 {revision.effectiveLabel}부터 적용되며, 그 전날까지는{' '}
           <Link href={revision.inEffect ? '/legal/terms/2026-12-16' : '/legal/terms'} className="text-pen hover:underline">종전 약관(2026년 12월 16일 시행)</Link>이
           적용됩니다. 주요 변경: 요금을 부가가치세를 뺀 금액과 실제 결제 금액(부가가치세 포함)으로 함께 표시하며(제5조), 시행일 전에
-          시작한 자동 갱신 구독의 결제 금액을 부칙에 적었습니다.
+          시작한 자동 갱신 구독의 결제 금액을 부칙에 적었습니다. 결제 수단 안내(제5조)와 회사 전화번호(제1조)도 고쳤습니다.
         </Note>
       ) : (
         <Note>
@@ -94,7 +112,7 @@ export default async function TermsDoc({ revision, updated, top }: { revision?: 
             items={[
               '상호 : 주식회사 에스엠테크 · 대표자 : 유승목',
               '사업자등록번호 : 357-88-01674 · 통신판매업신고 : 2026-서울서초-2397',
-              '주소 : 서울시 서초구 바우뫼로7길 8 306-58 · 이메일 : support@corezent.com',
+              `주소 : 서울시 서초구 바우뫼로7길 8 306-58 · 이메일 : support@corezent.com${phone ? ` · 전화 : ${phone}` : ''}`,
             ]}
           />
         </Group>
@@ -202,7 +220,9 @@ export default async function TermsDoc({ revision, updated, top }: { revision?: 
             revision
               ? <><B>요금 표시</B> : 요금은 원화로, 부가가치세를 뺀 금액과 실제 결제 금액(부가가치세 포함)을 함께 표시합니다.</>
               : <><B>요금 표시</B> — 요금은 원화로, 부가가치세를 포함해 표시합니다.</>,
-            <><B>결제 수단</B> — 신용카드와 계좌이체로 결제할 수 있습니다. 신용카드 결제는 결제대행사 Lemon Squeezy(미국)가 처리하며, 영수증도 Lemon Squeezy가 발행합니다. 카드사에 따라 해외 결제 수수료가 붙을 수 있습니다.</>,
+            revision
+              ? <><B>결제 수단</B> : 신용카드와 계좌이체로 결제할 수 있습니다. 신용카드 결제는 결제 화면에 표시된 결제대행사가 처리하며, 영수증도 그 결제대행사가 발행합니다. 해외 결제대행사를 이용하는 경우 카드사에 따라 해외 결제 수수료가 붙을 수 있습니다. 일부 결제 수단을 제공하지 않을 때는 결제 화면에서 안내합니다.</>
+              : <><B>결제 수단</B> — 신용카드와 계좌이체로 결제할 수 있습니다. 신용카드 결제는 결제대행사 Lemon Squeezy(미국)가 처리하며, 영수증도 Lemon Squeezy가 발행합니다. 카드사에 따라 해외 결제 수수료가 붙을 수 있습니다.</>,
             <><B>계좌이체</B> — 로그인한 뒤 주문하고, 안내된 계좌로 <B>3일 안에</B> 입금해 주셔야 합니다. 기한 안에 입금이 확인되지 않으면 주문이 취소될 수 있습니다. 계좌이체 구매는 자동 갱신되지 않는 1회 결제이므로, 기간이 끝나면 다시 구매해야 합니다.</>,
             <><B>세금계산서</B> — 기관 수의계약과 계좌이체 구매 건은 세금계산서를 발행합니다. 대시보드 「설정」의 「기관 정보 · 세금계산서」에 기관명과 사업자등록번호를 저장해 두시면 그 정보로 발행합니다.</>,
             <><B>구독 자동 갱신</B> — 신용카드로 구매한 구독은 회원이 해지하지 않는 한 결제 주기마다 자동으로 갱신·청구됩니다. 회원은 대시보드 「결제」에서 언제든 자동 갱신을 해지할 수 있습니다.</>,

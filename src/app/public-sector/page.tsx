@@ -270,7 +270,7 @@ export default async function PublicSectorPage() {
         {/* ⑤ 구매 절차 — 견적 → 계약 → 세금계산서 → 대금 지급 → 라이선스 전달(키는 대금 확인 뒤) */}
         <Section width="text">
           <SectionHeader label="구매 절차" title="기관 예산으로 도입하실 때" />
-          <PurchaseSteps />
+          <PurchaseSteps companyName={companyName} />
         </Section>
 
         {/* ⑥ 기관용 질문 — 관리자 FAQ에서 고른 것 */}
